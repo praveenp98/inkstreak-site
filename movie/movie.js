@@ -1,209 +1,424 @@
-/* Our Shaadi Movie: landing page, onboarding questions, free poster, order and payment. */
+/* Our Shaadi Movie: landing page, onboarding questions, free poster, order and payment.
+   The questions are built for phones and for Hindi, Hinglish and English speakers:
+   one question per screen, answered by tapping (typing is always optional), follow-up questions that depend
+   on the answer, and the harder asks (names, photos, payment) at the end, after the story.
+   Every line comes in three versions: English, simple spoken Hindi, and Hinglish in English letters. */
 (function () {
   const W = window.Wedding;
-  const { el, tr, toast } = W;
+  const { el, toast } = W;
   const DRAFT = "ink-movie-draft";
   const MINE = "ink-movie-mine";
+  const LK = "ink-movie-ui";
   let cfg;
 
-  const state = Object.assign({ answers: {}, photos: {}, minutes: 2, format: "vertical", lang: W.uiLang() === "hi" ? "hi" : "en", contact: {}, consent: false, poster: null },
+  // ---------- language: "en" | "hi" | "hg" (Hinglish) ----------
+  const lang = () => localStorage.getItem(LK) || (W.uiLang() === "hi" ? "hi" : "en");
+  const T = (en, hi, hg) => { const l = lang(); return l === "hi" ? hi || en : l === "hg" ? hg || en : en; };
+  const L = (a) => (Array.isArray(a) ? T(...a) : a);
+
+  // ---------- saved draft ----------
+  const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, minutes: 2, format: "vertical", lang: lang() === "hg" ? "hinglish" : lang(), contact: {}, consent: false, poster: null },
     JSON.parse(localStorage.getItem(DRAFT) || "{}"));
+  state.picks = state.picks || {}; state.notes = state.notes || {}; state.answers = state.answers || {};
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; localStorage.setItem(DRAFT, JSON.stringify(rest)); } };
   const A = state.answers;
 
+  function setLang(l) {
+    localStorage.setItem(LK, l);
+    localStorage.setItem("ink-wedding-ui", l === "hi" ? "hi" : "en"); // shared helpers (buttons, payment sheet) follow along
+    if (!state.langPicked) state.lang = l === "hg" ? "hinglish" : l; // the film's on-screen words default to the same language
+    save();
+    applyLang();
+    W.track("movie_ui_lang", { lang: l });
+  }
+  function applyLang() {
+    W.applyLang();
+    const l = lang();
+    document.documentElement.lang = l === "hi" ? "hi" : "en";
+    if (l === "hg") document.querySelectorAll("[data-hg]").forEach((n) => { n.textContent = n.dataset.hg; });
+    document.querySelectorAll(".m-lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === l)));
+    drawTiers();
+    if (!document.getElementById("wizard").hidden) show(at);
+  }
+  const LANGS = [["en", "English"], ["hi", "हिंदी"], ["hg", "Hinglish"]];
+  const langPills = () => el("div", { class: "m-lang", role: "group", "aria-label": "Language / भाषा" },
+    ...LANGS.map(([l, name]) => el("button", { type: "button", "data-l": l, "aria-pressed": String(lang() === l), onclick: () => setLang(l) }, name)));
+
+  const gift = () => Boolean(state.picks.who) && state.picks.who !== "us";
+  // "you two" for the couple, "the couple" when someone is gifting the film.
+  const C = () => (gift() ? T("the couple", "दूल्हा-दुल्हन", "dulha-dulhan") : T("you two", "आप दोनों", "aap dono"));
+  const Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
   const TIERS = [
-    { m: 1, sku: "movie_1", en: "1 minute", hi: "1 मिनट", list: [["9 film scenes", "9 फ़िल्मी सीन"], ["2 chapters of your story", "कहानी के 2 अध्याय"], ["Perfect for WhatsApp Status", "WhatsApp स्टेटस के लिए बढ़िया"]] },
-    { m: 2, sku: "movie_2", en: "2 minutes", hi: "2 मिनट", best: true, list: [["20 film scenes", "20 फ़िल्मी सीन"], ["4 chapters, from first hello to the wedding", "4 अध्याय, पहली मुलाक़ात से शादी तक"], ["Made for the sangeet screen", "संगीत की स्क्रीन के लिए"]] },
-    { m: 3, sku: "movie_3", en: "3 minutes", hi: "3 मिनट", list: [["31 film scenes", "31 फ़िल्मी सीन"], ["5 chapters, the full story", "5 अध्याय, पूरी कहानी"], ["Your complete love story", "आपकी पूरी प्रेम कहानी"]] },
+    { m: 1, sku: "movie_1", name: ["1 minute", "1 मिनट", "1 minute"], list: [["9 film scenes", "9 फ़िल्मी सीन", "9 filmi scenes"], ["2 chapters of the story", "कहानी के 2 हिस्से", "Kahani ke 2 chapters"], ["Perfect for WhatsApp Status", "WhatsApp स्टेटस के लिए बढ़िया", "WhatsApp status ke liye perfect"]] },
+    { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], best: true, list: [["20 film scenes", "20 फ़िल्मी सीन", "20 filmi scenes"], ["4 chapters, from first hello to the wedding", "4 हिस्से, पहली मुलाक़ात से शादी तक", "4 chapters, pehli mulaqat se shaadi tak"], ["Made for the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"]] },
+    { m: 3, sku: "movie_3", name: ["3 minutes", "3 मिनट", "3 minute"], list: [["31 film scenes", "31 फ़िल्मी सीन", "31 filmi scenes"], ["5 chapters, the full story", "5 हिस्से, पूरी कहानी", "5 chapters, poori kahani"], ["The complete love story", "पूरी प्रेम कहानी", "Poori love story"]] },
   ];
   const price = (sku) => cfg?.prices?.[sku]?.rupees;
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
 
-  // ---------- reusable inputs ----------
+  // ---------- the questions ----------
+  // Options are [value, icon, en, hi, hinglish, (description en, hi, hinglish)].
+  // The value (or the step's `answer` map) is plain English: it is what the scriptwriter reads.
+  const OTHER = "other";
+  const MET_MORE = {
+    arranged: { title: () => [`Where did ${C()} first meet?`, `${Cap(C())} पहली बार कहाँ मिले?`, `${Cap(C())} pehli baar kahan mile?`], opts: [
+      ["First met over chai at home", "☕", "Over chai at home", "घर पर चाय पर", "Ghar pe chai pe"],
+      ["First met at a temple or gurudwara", "🛕", "At a temple or gurudwara", "मंदिर या गुरुद्वारे में", "Mandir ya gurudwara mein"],
+      ["First talked on a video call", "📹", "On a video call first", "पहले वीडियो कॉल पर", "Pehle video call pe"],
+      ["First met at a cafe or restaurant", "🍽️", "At a cafe or restaurant", "किसी कैफ़े या रेस्टोरेंट में", "Cafe ya restaurant mein"],
+      ["First met at a family function", "🎊", "At a family function", "किसी फ़ैमिली फ़ंक्शन में", "Family function mein"]] },
+    college: { title: ["How did it start?", "शुरुआत कैसे हुई?", "Shuruaat kaise hui?"], opts: [
+      ["Same class", "📚", "Same class", "एक ही क्लास", "Same class"],
+      ["Chats in the canteen", "🍵", "Canteen chats", "कैंटीन की बातें", "Canteen ki baatein"],
+      ["Met at the college fest", "🎤", "At the college fest", "कॉलेज फ़ेस्ट में", "College fest mein"],
+      ["Met in the library", "📖", "In the library", "लाइब्रेरी में", "Library mein"],
+      ["Common friends in the hostel", "🏫", "Common hostel friends", "हॉस्टल के कॉमन दोस्त", "Hostel ke common friends"]] },
+    work: { title: ["How did it start at work?", "ऑफ़िस में शुरुआत कैसे हुई?", "Office mein shuruaat kaise hui?"], opts: [
+      ["Same team at work", "👥", "Same team", "एक ही टीम", "Same team"],
+      ["Met on the very first day at work", "🌟", "On the very first day", "पहले ही दिन", "Pehle hi din"],
+      ["Met at an office party", "🎉", "At an office party", "ऑफ़िस पार्टी में", "Office party mein"],
+      ["Different teams, kept meeting in the lift", "🛗", "Different teams, same lift", "अलग टीम, एक ही लिफ़्ट", "Alag team, same lift"],
+      ["Shared the same office cab", "🚕", "Same office cab", "एक ही ऑफ़िस कैब", "Same office cab"]] },
+    wedding: { title: ["Whose wedding was it?", "किसकी शादी थी?", "Kiski shaadi thi?"], opts: [
+      ["Met at a cousin's wedding", "👰", "A cousin's wedding", "कज़िन की शादी", "Cousin ki shaadi"],
+      ["Met at a friend's wedding", "🥂", "A friend's wedding", "दोस्त की शादी", "Dost ki shaadi"],
+      ["Danced together at the sangeet", "💃", "Danced at the sangeet", "संगीत में साथ नाचे", "Sangeet mein saath naache"],
+      ["Met in the baraat", "🐎", "In the baraat", "बारात में", "Baraat mein"]] },
+    friends: { title: ["How did the friends play cupid?", "दोस्तों ने कैसे मिलवाया?", "Dosto ne kaise milwaya?"], opts: [
+      ["Met on a group trip", "🏔️", "A group trip", "ग्रुप ट्रिप पर", "Group trip pe"],
+      ["Met at a birthday party", "🎂", "A birthday party", "बर्थडे पार्टी में", "Birthday party mein"],
+      ["Friends set them up", "🤝", "Friends played matchmaker", "दोस्तों ने सेटिंग करवाई", "Dosto ne setting karwayi"],
+      ["Same friend circle for years", "👫", "Same friend circle for years", "सालों से एक ही ग्रुप", "Saalon se same group"]] },
+    online: { title: ["Where online?", "ऑनलाइन कहाँ?", "Online kahan?"], opts: [
+      ["Started with Instagram DMs", "📸", "Instagram DMs", "Instagram पर मैसेज", "Instagram DMs"],
+      ["Matrimony website", "💍", "Matrimony site", "मैट्रिमोनी साइट", "Matrimony site"],
+      ["Dating app", "📱", "Dating app", "डेटिंग ऐप", "Dating app"],
+      ["Met playing an online game", "🎮", "An online game", "ऑनलाइन गेम", "Online game"]] },
+    childhood: { title: ["Since when?", "कब से?", "Kab se?"], opts: [
+      ["Same school", "🎒", "Same school", "एक ही स्कूल", "Same school"],
+      ["Same building or lane", "🏘️", "Same building or gali", "एक ही बिल्डिंग या गली", "Same building ya gali"],
+      ["Their families have been friends for years", "👨‍👩‍👧", "Families are old friends", "घरवाले पुराने दोस्त हैं", "Gharwale purane dost hain"]] },
+  };
+
+  const STEPS = [
+    { id: "who", type: "pick", field: "forWhom", top: true,
+      title: () => T("Who is this film for?", "ये फ़िल्म किसके लिए है?", "Ye film kiske liye hai?"),
+      opts: [
+        ["us", "💑", "Our own wedding", "हमारी अपनी शादी", "Hamari apni shaadi"],
+        ["child", "👪", "A gift for my son or daughter", "बेटे या बेटी के लिए तोहफ़ा", "Bete ya beti ke liye gift"],
+        ["sibling", "🎁", "A gift for my brother or sister", "भाई या बहन के लिए तोहफ़ा", "Bhai ya behen ke liye gift"],
+        ["friend", "🤗", "A gift for a friend", "दोस्त के लिए तोहफ़ा", "Dost ke liye gift"]],
+      answer: { us: "The couple themselves", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift" } },
+    { id: "met", type: "pick", write: true,
+      title: () => T(`How did ${C()} meet?`, `${Cap(C())} कैसे मिले?`, `${Cap(C())} kaise mile?`),
+      opts: [
+        ["arranged", "🏠", "Families arranged it", "घरवालों ने मिलवाया", "Gharwalon ne milwaya"],
+        ["college", "🎓", "College or school", "कॉलेज या स्कूल", "College ya school"],
+        ["work", "💼", "At work", "ऑफ़िस में", "Office mein"],
+        ["wedding", "💃", "At someone's wedding", "किसी की शादी में", "Kisi ki shaadi mein"],
+        ["friends", "👫", "Through friends", "दोस्तों के ज़रिए", "Dosto ke through"],
+        ["online", "📱", "Online: Instagram, app or matrimony site", "ऑनलाइन: Instagram, ऐप या मैट्रिमोनी", "Online: Instagram, app ya matrimony"],
+        ["childhood", "🏘️", "Childhood or neighbours", "बचपन से या पड़ोसी", "Bachpan se ya padosi"],
+        [OTHER, "✍️", "Something else", "कुछ और", "Kuch aur"]],
+      answer: { arranged: "The families arranged it", college: "College or school", work: "At work", wedding: "At someone's wedding", friends: "Through friends", online: "Online", childhood: "Childhood friends or neighbours" } },
+    { id: "metMore", type: "pick", write: true, when: () => Boolean(MET_MORE[state.picks.met]),
+      title: () => { const t = MET_MORE[state.picks.met].title; return L(typeof t === "function" ? t() : t); }, opts: () => MET_MORE[state.picks.met].opts },
+    { id: "spark", type: "pick", field: "spark", write: true,
+      title: () => T(`How did it start between ${C()}?`, `${Cap(C())} के बीच शुरुआत कैसे हुई?`, `${Cap(C())} ke beech shuruaat kaise hui?`),
+      opts: [
+        ["Love at first sight", "😍", "Love at first sight", "पहली नज़र का प्यार", "Pehli nazar ka pyaar"],
+        ["Friends first, then love", "🤝", "Friends first, then love", "पहले दोस्ती, फिर प्यार", "Pehle dosti, phir pyaar"],
+        ["The rishta came first, then love", "💍", "Rishta first, then love", "पहले रिश्ता, फिर प्यार", "Pehle rishta, phir pyaar"],
+        ["Slowly, over long phone calls", "📞", "Slowly, over long phone calls", "धीरे-धीरे, लंबी फ़ोन कॉल्स पर", "Dheere dheere, lambi phone calls pe"],
+        ["It took a while: they didn't get along at first", "😤", "Took a while (didn't get along at first!)", "वक़्त लगा (पहले बनती नहीं थी!)", "Time laga (pehle banti nahi thi!)"]] },
+    { id: "laugh", type: "multi", field: "laugh", write: true,
+      title: () => T(`What do ${C()} still laugh about?`, `किस बात पर ${C()} आज भी हँसते हैं?`, `${Cap(C())} aaj bhi kis baat pe hanste hain?`),
+      hint: ["Pick any. These become the fun scenes.", "जितने चाहें चुनें। इन्हीं से मज़ेदार सीन बनेंगे।", "Jitne chahein chunein. Inhi se mazedaar scenes banenge."],
+      opts: [
+        ["One of them was super nervous at the first meeting", "😅", "Someone was super nervous at the first meeting", "पहली मुलाक़ात में कोई बहुत घबराया था", "Pehli mulaqat mein koi bahut nervous tha"],
+        ["Something went wrong on the first date", "🙈", "Something went wrong on the first date", "पहली डेट पर कुछ गड़बड़ हो गई", "Pehli date pe kuch gadbad ho gayi"],
+        ["Their parents almost caught the late-night calls", "📵", "Mummy-Papa almost caught the late-night calls", "मम्मी-पापा ने रात की कॉल्स लगभग पकड़ लीं", "Mummy-papa ne late-night calls pakad hi li thi"],
+        ["Hours-long phone calls", "⏰", "Hours-long calls", "घंटों लंबी कॉल्स", "Ghanton lambi calls"],
+        ["A big misunderstanding", "🤦", "A big misunderstanding", "एक बड़ी गलतफ़हमी", "Ek badi galatfehmi"],
+        ["Someone's lovable habit", "🥰", "Someone's lovable habit", "किसी की प्यारी सी आदत", "Kisi ki pyaari si aadat"]] },
+    { id: "proposal", type: "pick", field: "proposal", write: true,
+      title: () => T("How did it become official?", "बात पक्की कैसे हुई?", "Baat pakki kaise hui?"),
+      ph: ["The ring was hidden in a gulab jamun…", "अंगूठी गुलाब जामुन में छुपी थी…", "Ring gulab jamun mein chhupi thi…"],
+      opts: [
+        ["The groom proposed", "💍", "He proposed", "लड़के ने प्रपोज़ किया", "Ladke ne propose kiya"],
+        ["The bride proposed", "💐", "She proposed", "लड़की ने प्रपोज़ किया", "Ladki ne propose kiya"],
+        ["The families fixed the rishta", "🤝", "The families fixed the rishta", "घरवालों ने रिश्ता पक्का किया", "Gharwalon ne rishta pakka kiya"],
+        ["At the roka or sagai", "🪔", "Roka or sagai", "रोका या सगाई", "Roka ya sagai"],
+        ["They told their families together", "🏡", "They told their families together", "दोनों ने साथ में घर पर बताया", "Dono ne saath mein ghar pe bataya"]] },
+    { id: "families", type: "multi", field: "families", write: true,
+      title: () => T("And the families?", "और घरवाले?", "Aur gharwale?"),
+      opts: [
+        ["Happy from day one", "😊", "Happy from day one", "पहले दिन से खुश", "Pehle din se khush"],
+        ["Took some convincing", "🙏", "Took some convincing", "मनाने में वक़्त लगा", "Manane mein time laga"],
+        ["Mummy was the biggest fan", "👩", "Mummy was the biggest fan", "मम्मी सबसे बड़ी फ़ैन थीं", "Mummy sabse badi fan thi"],
+        ["Papa needed a few meetings to say yes", "👨", "Papa needed a few meetings", "पापा ने कुछ मुलाक़ातें लीं", "Papa ne kuch mulaqatein li"],
+        ["The siblings were secret helpers", "🤫", "Siblings were the secret helpers", "भाई-बहन ने चुपके से मदद की", "Bhai-behen ne chupke se help ki"]] },
+    { id: "together", type: "multi", field: "together", write: true,
+      title: () => T(`What do ${C()} love doing together?`, `${Cap(C())} को साथ में क्या पसंद है?`, `${Cap(C())} ko saath mein kya pasand hai?`),
+      hint: ["Pick any.", "जितने चाहें चुनें।", "Jitne chahein chunein."],
+      ph: ["Goa trips, her nani's house in Lucknow…", "गोवा की ट्रिप, लखनऊ में नानी का घर…", "Goa trips, Lucknow mein nani ka ghar…"],
+      opts: [
+        ["Long drives", "🚗", "Long drives", "लंबी ड्राइव", "Long drives"],
+        ["Street food", "🍜", "Street food", "स्ट्रीट फ़ूड", "Street food"],
+        ["Travelling", "✈️", "Travel", "घूमना", "Ghoomna"],
+        ["Bollywood movies and songs", "🎬", "Bollywood movies and songs", "बॉलीवुड फ़िल्में और गाने", "Bollywood movies aur gaane"],
+        ["Cooking", "🍳", "Cooking", "खाना बनाना", "Khana banana"],
+        ["Cricket", "🏏", "Cricket", "क्रिकेट", "Cricket"],
+        ["Temple visits", "🛕", "Temple visits", "मंदिर जाना", "Mandir jaana"],
+        ["Dancing", "💃", "Dancing", "डांस", "Dance"],
+        ["Their pet", "🐶", "Pets", "पालतू जानवर", "Pets"]] },
+    { id: "vibe", type: "pick", field: "vibe", resetsPoster: true,
+      title: () => T("Pick the feel of the film", "फ़िल्म का अंदाज़ चुनें", "Film ka andaaz chunein"),
+      opts: [
+        ["bollywood", "🌅", "Bollywood romance", "बॉलीवुड रोमांस", "Bollywood romance", "Golden light, big emotions", "सुनहरी रोशनी, बड़े जज़्बात", "Sunehri roshni, bade jazbaat"],
+        ["royal", "👑", "Royal", "शाही", "Shahi", "Palaces, gold and grandeur", "महल, सोना और शान", "Mahal, sona aur shaan"],
+        ["fairytale", "🌸", "Fairytale", "परीकथा", "Pariyon ki kahani", "Soft, dreamy and floral", "नरम और सपनों जैसी", "Soft aur sapnon jaisi"],
+        ["comedy", "😂", "Rom-com", "रोम-कॉम", "Rom-com", "Fun and light", "मज़ेदार, हल्की-फुल्की", "Mazedaar, halki-phulki"],
+        ["travel", "🗺️", "Travel diary", "सफ़रनामा", "Safarnama", "Places travelled together", "साथ घूमी जगहें", "Saath ghoomi jagah"]] },
+    { id: "wedding", render: renderWedding, valid: () => "" },
+    { id: "sound", render: renderSound, valid: () => (!A.music ? T("Pick a music mood.", "संगीत का मूड चुनें।", "Music ka mood chunein.") : "") },
+    { id: "names", render: renderNames, valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.") : "") },
+    { id: "photos", render: renderPhotos,
+      valid: () => (!state.photos.bride || !state.photos.groom ? T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")
+        : !state.consent ? T("Please tick the agreement box.", "कृपया सहमति वाला बॉक्स चुनें।", "Please agreement wala box tick karein.") : "") },
+    { id: "poster", render: renderPoster, valid: () => "" },
+    { id: "order", render: renderOrder, valid: () => "", last: true },
+  ];
+  const byId = (id) => STEPS.find((s) => s.id === id);
+  STEPS.forEach((s) => {
+    if (s.type === "pick") s.valid = () => {
+      const p = state.picks[s.id];
+      return (p && p !== OTHER) || (state.notes[s.id] || "").trim() ? "" : T("Tap one to continue.", "आगे बढ़ने के लिए एक चुनें।", "Aage badhne ke liye ek chunein.");
+    };
+    if (s.type === "multi") s.valid = () => "";
+  });
+  const optsOf = (s) => (typeof s.opts === "function" ? s.opts() : s.opts);
+  const note = (id) => (state.notes[id] || "").trim();
+
+  // Turns taps and typed notes into the plain answers the scriptwriter reads.
+  function compile(s) {
+    if (s.id === "met" || s.id === "metMore") {
+      const m = state.picks.met;
+      A.met = m && m !== OTHER ? byId("met").answer[m] : note("met") ? "Something else" : "";
+      A.metStory = [note("met"), MET_MORE[m] ? state.picks.metMore || "" : "", MET_MORE[m] ? note("metMore") : ""].filter(Boolean).join(". ");
+      if (!A.met) delete A.met;
+      if (!A.metStory) delete A.metStory;
+      return;
+    }
+    if (!s.field) return;
+    const words = [].concat(state.picks[s.id] || []).filter((v) => v !== OTHER).map((v) => (s.answer && s.answer[v]) || v);
+    const value = [...words, note(s.id)].filter(Boolean).join(". ");
+    if (value) A[s.field] = value; else delete A[s.field];
+  }
+
+  // ---------- reusable pieces ----------
+  const H = (title, hint) => [el("h2", {}, title), hint ? el("p", { class: "hint" }, L(hint)) : null];
   function field(label, key, opts = {}) {
     const input = el(opts.area ? "textarea" : "input", {
-      type: opts.type || "text", placeholder: opts.ph || "", maxlength: opts.max || (opts.area ? 900 : 120), value: A[key] || "",
+      type: opts.type || "text", placeholder: opts.ph ? L(opts.ph) : "", maxlength: opts.max || (opts.area ? 600 : 120), value: A[key] || "",
       oninput: (e) => { A[key] = e.target.value; save(); },
     });
     if (opts.area) input.value = A[key] || "";
-    return el("label", { class: "field" }, el("span", {}, label), input, opts.small ? el("small", {}, opts.small) : null);
+    return el("label", { class: "field" }, el("span", {}, L(label)), input, opts.small ? el("small", {}, L(opts.small)) : null);
   }
-  function chips(key, list, onPick) {
-    const box = el("div", { class: "chips", role: "group", style: "margin-bottom:16px" });
-    const draw = () => box.replaceChildren(...list.map(([v, en, hi]) => el("button", {
-      type: "button", class: "chip", "aria-pressed": String(A[key] === v),
-      onclick: () => { A[key] = v; save(); draw(); onPick && onPick(v); },
-    }, tr(en, hi))));
-    draw();
+  const MIC = ["🎤 Tip: tap the mic on your keyboard and just speak.", "🎤 कीबोर्ड का माइक दबाकर बोल भी सकते हैं।", "🎤 Keyboard ka mic dabakar bol bhi sakte hain."];
+  function writeBox(s, open) {
+    const box = el("div", { class: "write" });
+    const draw = (isOpen) => {
+      if (!isOpen) {
+        box.replaceChildren(el("button", { type: "button", class: "write-open", onclick: () => { draw(true); box.querySelector("textarea").focus(); } },
+          T("✍️ Write in your own words (optional)", "✍️ अपने शब्दों में लिखें (वैकल्पिक)", "✍️ Apne shabdon mein likhein (optional)")));
+        return;
+      }
+      const ta = el("textarea", { maxlength: 600, placeholder: s.ph ? L(s.ph) : T("Hindi, English or Hinglish, anything is fine", "हिंदी, English या Hinglish, कुछ भी चलेगा", "Hindi, English ya Hinglish, kuch bhi chalega"),
+        oninput: (e) => { state.notes[s.id] = e.target.value; compile(s); save(); syncNext(); } });
+      ta.value = state.notes[s.id] || "";
+      box.replaceChildren(el("label", { class: "field" }, el("span", {}, T("In your own words", "अपने शब्दों में", "Apne shabdon mein")), ta, el("small", {}, L(MIC))));
+    };
+    draw(open || Boolean(note(s.id)));
     return box;
   }
-  function options(get, set, list) {
-    const box = el("div", { class: "opt-grid", style: "margin-bottom:16px" });
-    const draw = () => box.replaceChildren(...list.map(([v, en, hi, den, dhi]) => el("button", {
-      type: "button", class: "opt", "aria-pressed": String(get() === v), onclick: () => { set(v); save(); draw(); },
-    }, el("b", {}, tr(en, hi)), den ? el("span", {}, tr(den, dhi)) : null)));
+  function renderPick(s) {
+    const multi = s.type === "multi";
+    const list = el("div", { class: "picks", role: "group" });
+    let write;
+    const isOn = (v) => (multi ? (state.picks[s.id] || []).includes(v) : state.picks[s.id] === v);
+    const draw = () => list.replaceChildren(...optsOf(s).map(([v, icon, en, hi, hg, den, dhi, dhg]) => el("button", {
+      type: "button", class: `pick${multi ? " multi" : ""}`, "aria-pressed": String(isOn(v)),
+      onclick: () => {
+        if (multi) {
+          const cur = new Set(state.picks[s.id] || []);
+          if (cur.has(v)) cur.delete(v); else cur.add(v);
+          state.picks[s.id] = [...cur];
+        } else state.picks[s.id] = v;
+        if (s.id === "met") { delete state.picks.metMore; delete state.notes.metMore; }
+        if (s.resetsPoster) state.poster = null;
+        compile(s);
+        save(); draw(); syncNext();
+        if (multi) return;
+        if (v === OTHER) { const nw = writeBox(s, true); write.replaceWith(nw); write = nw; nw.querySelector("textarea")?.focus(); return; }
+        const here = at;
+        setTimeout(() => { if (at === here) go(1); }, 260); // tapping an answer moves on, like turning a page
+      },
+    }, el("span", { class: "ic", "aria-hidden": "true" }, icon),
+      el("span", { class: "tx" }, el("b", {}, T(en, hi, hg)), den ? el("small", {}, T(den, dhi, dhg)) : null),
+      multi ? el("span", { class: "tick", "aria-hidden": "true" }, isOn(v) ? "✓" : "") : null)));
     draw();
-    return box;
+    const out = [];
+    if (s.top) {
+      out.push(langPills(), el("div", { class: "badges" },
+        el("span", {}, T("⏱ About 5 minutes", "⏱ लगभग 5 मिनट", "⏱ Bas 5 minute")),
+        el("span", {}, T("🎁 Free poster", "🎁 मुफ़्त पोस्टर", "🎁 Free poster")),
+        el("span", {}, T("🔒 Payment only at the end", "🔒 पेमेंट सबसे आख़िर में", "🔒 Payment sabse last mein"))));
+    }
+    out.push(...H(s.title(), s.hint), list);
+    if (s.write) out.push(write = writeBox(s, state.picks[s.id] === OTHER));
+    return out;
   }
-  const H = (en, hi, hintEn, hintHi) => [el("h2", {}, tr(en, hi)), hintEn ? el("p", { class: "hint" }, tr(hintEn, hintHi)) : null];
 
-  function photoBox(role, en, hi) {
+  function photoBox(role, label) {
     const input = el("input", { type: "file", accept: "image/*", hidden: true });
     const box = el("label", { class: "ph" }, input);
     const draw = () => {
       box.replaceChildren(input);
-      if (state.photos[role]) box.append(el("img", { src: state.photos[role], alt: "" }), el("span", { class: "lbl" }, tr(en, hi)));
-      else box.append(el("div", {}, el("b", {}, "📷"), tr(en, hi), el("br"), el("small", {}, tr("Tap to add", "जोड़ने के लिए छुएँ"))));
+      if (state.photos[role]) box.append(el("img", { src: state.photos[role], alt: "" }), el("span", { class: "lbl" }, L(label)));
+      else box.append(el("div", {}, el("b", {}, "📷"), L(label), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
     };
     input.addEventListener("change", async () => {
       const f = input.files[0]; if (!f) return;
-      try { state.photos[role] = await W.shrinkImage(f, 1280, 0.88); state.poster = null; save(); draw(); }
+      try { state.photos[role] = await W.shrinkImage(f, 1280, 0.88); state.poster = null; posterErr = ""; save(); draw(); }
       catch (e) { toast(e.message); }
     });
     draw();
     return box;
   }
+  function chips(key, list, onPick) {
+    const box = el("div", { class: "chips", role: "group", style: "margin-bottom:16px" });
+    const draw = () => box.replaceChildren(...list.map(([v, en, hi, hg]) => el("button", {
+      type: "button", class: "chip", "aria-pressed": String(A[key] === v),
+      onclick: () => { A[key] = v; save(); draw(); onPick && onPick(v); },
+    }, T(en, hi, hg))));
+    draw();
+    return box;
+  }
+  function options(get, set, list) {
+    const box = el("div", { class: "opt-grid", style: "margin-bottom:16px" });
+    const draw = () => box.replaceChildren(...list.map(([v, name, desc]) => el("button", {
+      type: "button", class: "opt", "aria-pressed": String(get() === v), onclick: () => { set(v); save(); draw(); },
+    }, el("b", {}, L(name)), desc ? el("span", {}, L(desc)) : null)));
+    draw();
+    return box;
+  }
 
-  // ---------- the questions ----------
-  const VIBES = [
-    ["bollywood", "Bollywood romance", "बॉलीवुड रोमांस", "Golden light, big emotions", "सुनहरी रोशनी, बड़े जज़्बात"],
-    ["royal", "Royal epic", "शाही", "Palaces, gold and grandeur", "महल, सोना और शान"],
-    ["fairytale", "Fairytale", "परीकथा", "Soft, dreamy and floral", "नरम, सपनों जैसी"],
-    ["comedy", "Rom-com", "रोम-कॉम", "Playful and fun", "मज़ेदार और हल्की-फुल्की"],
-    ["travel", "Travel diary", "सफ़रनामा", "Places you've been together", "साथ घूमी जगहें"],
-  ];
-  const STEPS = [
-    {
-      id: "photos",
-      render: () => [
-        ...H("Two photos, one of each of you", "दो फ़ोटो, आप दोनों की एक-एक", "Front-facing, good light, face clearly visible. One person per photo.", "सामने से, अच्छी रोशनी में, चेहरा साफ़। एक फ़ोटो में एक ही व्यक्ति।"),
-        el("div", { class: "photos" }, photoBox("bride", "Bride", "दुल्हन"), photoBox("groom", "Groom", "दूल्हा")),
-        el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); } }),
-          el("span", {}, tr("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।"))),
-        el("p", { class: "hint small", style: "margin-top:12px" }, tr("Photos are deleted automatically after 30 days.", "फ़ोटो 30 दिन बाद अपने आप मिट जाती हैं।")),
-      ],
-      valid: () => (!state.photos.bride || !state.photos.groom ? tr("Add both photos.", "दोनों फ़ोटो जोड़ें।") : !state.consent ? tr("Please tick the agreement box.", "कृपया सहमति वाला बॉक्स चुनें।") : ""),
-    },
-    {
-      id: "names",
-      render: () => [...H("Who are the stars?", "फ़िल्म के हीरो-हीरोइन?"),
-        field(tr("Bride's name", "दुल्हन का नाम"), "bride", { ph: "Ananya", max: 60 }),
-        field(tr("Groom's name", "दूल्हे का नाम"), "groom", { ph: "Arjun", max: 60 }),
-        field(tr("What do you call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)"), "nicknames", { ph: tr("Annu and Juju", "अन्नू और जुजु") })],
-      valid: () => (!A.bride?.trim() || !A.groom?.trim() ? tr("Add both names.", "दोनों नाम लिखें।") : ""),
-    },
-    {
-      id: "met",
-      render: () => [...H("How did you two meet?", "आप दोनों कैसे मिले?"),
-        chips("met", [["arranged", "Families arranged it", "परिवार ने मिलवाया"], ["college", "College", "कॉलेज"], ["work", "Work", "ऑफ़िस"], ["friends", "Through friends", "दोस्तों के ज़रिए"], ["app", "Dating app", "डेटिंग ऐप"], ["childhood", "Childhood", "बचपन से"], ["neighbours", "Neighbours", "पड़ोसी"], ["other", "Something else", "कुछ और"]]),
-        field(tr("Tell us the story", "कहानी बताइए"), "metStory", { area: true, ph: tr("We met at a friend's wedding in Jaipur. He spilled chai on my dupatta…", "जयपुर में एक दोस्त की शादी में मिले। उसने मेरे दुपट्टे पर चाय गिरा दी…"), small: tr("Hindi, English or Hinglish, as you like.", "हिंदी, English या Hinglish, जैसे चाहें।") })],
-      valid: () => (!A.met && !A.metStory?.trim() ? tr("Pick one or write a line.", "एक चुनें या एक लाइन लिखें।") : ""),
-    },
-    {
-      id: "first",
-      render: () => [...H("The first date, and the moment you knew", "पहली मुलाक़ात, और वो पल जब पता चला"),
-        field(tr("First date or first real conversation", "पहली डेट या पहली असली बात"), "firstDate", { area: true, ph: tr("Coffee at Marine Drive that turned into a 4-hour walk", "मरीन ड्राइव पर कॉफ़ी, जो 4 घंटे की सैर बन गई") }),
-        field(tr("The moment you knew (optional)", "वो पल जब पता चला (वैकल्पिक)"), "moment", { area: true, ph: tr("When he drove 6 hours to bring my mom's medicine", "जब वो मम्मी की दवा लेने 6 घंटे गाड़ी चलाकर आया") })],
-      valid: () => "",
-    },
-    {
-      id: "proposal",
-      render: () => [...H("The proposal or the rishta", "प्रपोज़ल या रिश्ता"),
-        field(tr("How did it happen?", "कैसे हुआ?"), "proposal", { area: true, ph: tr("On a rooftop in Udaipur at sunset, with a ring hidden in a gulab jamun", "उदयपुर की छत पर, सूरज ढलते वक़्त, गुलाब जामुन में छुपी अंगूठी") }),
-        field(tr("The families (optional)", "परिवार (वैकल्पिक)"), "families", { area: true, ph: tr("Her dad needed three meetings to say yes", "उसके पापा ने हाँ कहने से पहले तीन मुलाक़ातें कीं") })],
-      valid: () => "",
-    },
-    {
-      id: "together",
-      render: () => [...H("Your favourite things together", "साथ में आपकी पसंदीदा चीज़ें"),
-        field(tr("What do you love doing together?", "साथ में क्या करना पसंद है?"), "together", { area: true, ph: tr("Late-night drives, street momos, Sunday cricket", "रात की ड्राइव, मोमोज़, रविवार का क्रिकेट") }),
-        field(tr("Places that matter to you (optional)", "ख़ास जगहें (वैकल्पिक)"), "places", { ph: tr("Goa, Manali, her nani's house in Lucknow", "गोवा, मनाली, लखनऊ में नानी का घर") })],
-      valid: () => "",
-    },
-    {
-      id: "vibe",
-      render: () => [...H("Pick the feel of your film", "फ़िल्म का अंदाज़ चुनें"), options(() => A.vibe, (v) => { A.vibe = v; state.poster = null; }, VIBES)],
-      valid: () => (!A.vibe ? tr("Pick a style.", "एक अंदाज़ चुनें।") : ""),
-    },
-    {
-      id: "wedding",
-      render: () => [...H("The wedding", "शादी"),
-        chips("tradition", [["Hindu", "Hindu", "हिंदू"], ["Muslim", "Muslim", "मुस्लिम"], ["Sikh", "Sikh", "सिख"], ["Christian", "Christian", "ईसाई"], ["Jain", "Jain", "जैन"], ["Mixed", "Mixed", "मिश्रित"], ["", "Prefer not to say", "नहीं बताना"]]),
-        field(tr("Region or community (optional)", "क्षेत्र या समुदाय (वैकल्पिक)"), "region", { ph: tr("Punjabi, Tamil, Marwari, Bengali…", "पंजाबी, तमिल, मारवाड़ी, बंगाली…") }),
-        el("div", { class: "grid2" }, field(tr("Wedding date", "शादी की तारीख़"), "weddingDate", { type: "date" }), field(tr("City", "शहर"), "weddingCity", { ph: "Udaipur" })),
-        field(tr("Outfits (optional)", "कपड़े (वैकल्पिक)"), "outfits", { ph: tr("Red lehenga, ivory sherwani", "लाल लहंगा, आइवरी शेरवानी") }),
-        field(tr("How should the film end? (optional)", "फ़िल्म का अंत कैसा हो? (वैकल्पिक)"), "message", { ph: tr("See you at the wedding!", "शादी में ज़रूर आइए!") })],
-      valid: () => "",
-    },
-    {
-      id: "sound",
-      render: () => [...H("Music, language and screen", "संगीत, भाषा और स्क्रीन"),
-        el("span", { class: "label" }, tr("Music mood", "संगीत का मूड")),
-        chips("music", [["romantic", "Romantic", "रोमांटिक"], ["royal", "Royal and grand", "शाही"], ["sufi", "Sufi", "सूफ़ी"], ["classical", "Indian classical", "शास्त्रीय"], ["upbeat", "Upbeat and fun", "मस्ती भरा"]]),
-        el("span", { class: "label" }, tr("Words on screen", "स्क्रीन पर शब्द")),
-        options(() => state.lang, (v) => { state.lang = v; }, [["en", "English", "English"], ["hi", "हिंदी", "हिंदी"], ["hinglish", "Hinglish", "Hinglish"]]),
-        el("span", { class: "label" }, tr("Where will you play it?", "कहाँ चलाएँगे?")),
-        options(() => state.format, (v) => { state.format = v; }, [["vertical", "Phone", "फ़ोन", "Vertical, for WhatsApp and Instagram", "खड़ी, WhatsApp-Instagram के लिए"], ["wide", "Big screen", "बड़ी स्क्रीन", "Wide, for the sangeet or TV", "चौड़ी, संगीत या TV के लिए"]])],
-      valid: () => (!A.music ? tr("Pick a music mood.", "संगीत का मूड चुनें।") : ""),
-    },
-    { id: "poster", render: renderPoster, valid: () => "" },
-    { id: "order", render: renderOrder, valid: () => "", last: true },
-  ];
+  // ---------- the form-like screens ----------
+  function renderWedding() {
+    const more = el("details", { class: "more" }, el("summary", {}, T("Add more details (optional)", "और जानकारी जोड़ें (वैकल्पिक)", "Aur details add karein (optional)")),
+      field(["Region or community", "क्षेत्र या समुदाय", "Region ya community"], "region", { ph: ["Punjabi, Tamil, Marwari, Bengali…", "पंजाबी, तमिल, मारवाड़ी, बंगाली…", "Punjabi, Tamil, Marwari, Bengali…"] }),
+      field(["Outfits", "कपड़े", "Outfits"], "outfits", { ph: ["Red lehenga, ivory sherwani", "लाल लहंगा, आइवरी शेरवानी", "Laal lehenga, ivory sherwani"] }),
+      field(["How should the film end?", "फ़िल्म का अंत कैसा हो?", "Film ka end kaisa ho?"], "message", { ph: ["See you at the wedding!", "शादी में ज़रूर आइए!", "Shaadi mein zaroor aaiye!"] }));
+    if (A.region || A.outfits || A.message) more.open = true;
+    return [...H(T("The wedding", "शादी", "Shaadi"), ["All optional. It helps us get the rituals and clothes right.", "सब वैकल्पिक है। इससे रस्में और कपड़े सही बनते हैं।", "Sab optional hai. Isse rasmein aur kapde sahi bante hain."]),
+      el("span", { class: "label" }, T("Tradition", "परंपरा", "Parampara")),
+      chips("tradition", [["Hindu", "Hindu", "हिंदू", "Hindu"], ["Muslim", "Muslim", "मुस्लिम", "Muslim"], ["Sikh", "Sikh", "सिख", "Sikh"], ["Christian", "Christian", "ईसाई", "Christian"], ["Jain", "Jain", "जैन", "Jain"], ["Mixed", "Mixed", "मिली-जुली", "Mixed"], ["", "Prefer not to say", "नहीं बताना", "Nahi batana"]]),
+      el("div", { class: "grid2" }, field(["Wedding date", "शादी की तारीख़", "Shaadi ki date"], "weddingDate", { type: "date" }), field(["City", "शहर", "Shehar"], "weddingCity", { ph: ["Udaipur", "उदयपुर", "Udaipur"] })),
+      more];
+  }
+  function renderSound() {
+    return [...H(T("Music, words and screen", "संगीत, शब्द और स्क्रीन", "Music, shabd aur screen")),
+      el("span", { class: "label" }, T("Music mood", "संगीत का मूड", "Music ka mood")),
+      chips("music", [["romantic", "Romantic", "रोमांटिक", "Romantic"], ["royal", "Royal and grand", "शाही", "Shahi"], ["sufi", "Sufi", "सूफ़ी", "Sufi"], ["classical", "Indian classical", "शास्त्रीय", "Classical"], ["upbeat", "Fun and upbeat", "मस्ती भरा", "Masti bhara"]]),
+      el("span", { class: "label" }, T("Words on screen", "स्क्रीन पर शब्द", "Screen pe shabd")),
+      options(() => state.lang, (v) => { state.lang = v; state.langPicked = true; }, [["en", "English", ["Simple English", "आसान English", "Simple English"]], ["hi", "हिंदी", ["In Devanagari", "देवनागरी में", "Devanagari mein"]], ["hinglish", "Hinglish", ["Hindi in English letters", "अंग्रेज़ी अक्षरों में हिंदी", "English letters mein Hindi"]]]),
+      el("span", { class: "label" }, T("Where will it play?", "कहाँ चलाएँगे?", "Kahan chalayenge?")),
+      options(() => state.format, (v) => { state.format = v; state.poster = null; }, [["vertical", ["📱 Phone", "📱 फ़ोन", "📱 Phone"], ["For WhatsApp and Instagram", "WhatsApp-Instagram के लिए", "WhatsApp aur Instagram ke liye"]], ["wide", ["📺 Big screen", "📺 बड़ी स्क्रीन", "📺 Badi screen"], ["For the sangeet or TV", "संगीत या TV के लिए", "Sangeet ya TV ke liye"]]])];
+  }
+  function renderNames() {
+    return [...H(T("Who are the stars?", "फ़िल्म के हीरो-हीरोइन कौन?", "Film ke hero-heroine kaun?"), ["Names go on the title cards.", "नाम टाइटल में दिखेंगे।", "Naam title cards pe dikhenge."]),
+      field(["Bride's name", "दुल्हन का नाम", "Dulhan ka naam"], "bride", { ph: ["Ananya", "अनन्या", "Ananya"], max: 60 }),
+      field(["Groom's name", "दूल्हे का नाम", "Dulhe ka naam"], "groom", { ph: ["Arjun", "अर्जुन", "Arjun"], max: 60 }),
+      field(gift() ? ["What do they call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate hain? (optional)"] : ["What do you call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate ho? (optional)"], "nicknames", { ph: ["Annu and Juju", "अन्नू और जुजु", "Annu aur Juju"] })];
+  }
+  function renderPhotos() {
+    const agree = gift()
+      ? T("I have the couple's permission to use these photos for their film.", "इन फ़ोटो से फ़िल्म बनाने के लिए दूल्हा-दुल्हन की अनुमति है।", "In photos se film banane ke liye dulha-dulhan ki permission hai.")
+      : T("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।", "Hum dono in photos se apni film banane ke liye agree karte hain.");
+    return [...H(T("One photo of each", "दोनों की एक-एक फ़ोटो", "Dono ki ek-ek photo"),
+      ["Facing the camera, good light, face clearly visible, one person per photo. No sunglasses or filters.", "सामने से, अच्छी रोशनी में, चेहरा साफ़। एक फ़ोटो में एक ही व्यक्ति। काला चश्मा या फ़िल्टर नहीं।", "Saamne se, achhi roshni mein, chehra saaf. Ek photo mein ek hi insaan. Kaala chashma ya filter nahi."]),
+      el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"]), photoBox("groom", ["Groom", "दूल्हा", "Dulha"])),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); } }), el("span", {}, agree)),
+      el("p", { class: "hint small", style: "margin-top:12px" }, T("🔒 Used only for this film. Deleted automatically after 30 days.", "🔒 सिर्फ़ इसी फ़िल्म के लिए। 30 दिन बाद अपने आप मिट जाती हैं।", "🔒 Sirf isi film ke liye. 30 din baad apne aap delete ho jaati hain."))];
+  }
 
-  // ---------- free poster ----------
+  // ---------- free poster: the reveal before paying ----------
+  let posterBusy = false;
+  let posterErr = "";
+  let posterLimited = false;
   function posterView() {
     if (!state.poster) return null;
-    return el("div", { class: "poster" }, el("img", { src: state.poster, alt: tr("Your movie poster", "आपका फ़िल्म पोस्टर") }),
-      el("div", { class: "ttl" }, el("span", {}, tr("A love story", "एक प्रेम कहानी")), el("b", {}, `${A.bride || ""} & ${A.groom || ""}`)),
-      el("span", { class: "ai" }, tr("AI-generated preview", "AI से बना प्रीव्यू")));
+    return el("div", { class: "poster" }, el("img", { src: state.poster, alt: T("Your movie poster", "आपका फ़िल्म पोस्टर", "Aapka movie poster") }),
+      el("div", { class: "ttl" }, el("span", {}, T("A love story", "एक प्रेम कहानी", "Ek prem kahani")), el("b", {}, `${A.bride || ""} & ${A.groom || ""}`)),
+      el("span", { class: "ai" }, T("AI-made preview", "AI से बना प्रीव्यू", "AI se bana preview")));
   }
+  async function makePoster() {
+    if (posterBusy) return;
+    if (!cfg?.features?.movie) { posterErr = T("Free posters open very soon. You can still continue.", "मुफ़्त पोस्टर बहुत जल्द शुरू होंगे। आप आगे बढ़ सकते हैं।", "Free posters bahut jald shuru honge. Aap aage badh sakte hain."); redrawPoster(); return; }
+    posterBusy = true; posterErr = ""; redrawPoster();
+    try {
+      const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
+      state.poster = r.image; save();
+      W.track("movie_poster", { lang: lang() });
+    } catch (e) {
+      // The free-poster limits are the common case; say them in the couple's language.
+      posterErr = e.status === 429 ? T("Free posters are used up for today. You can still order your film, or come back tomorrow.", "आज के मुफ़्त पोस्टर ख़त्म हो गए। आप फ़िल्म ऑर्डर कर सकते हैं, या कल फिर आइए।", "Aaj ke free posters khatam ho gaye. Aap film order kar sakte hain, ya kal phir aaiye.") : e.message;
+      posterLimited = e.status === 429;
+    }
+    finally { posterBusy = false; redrawPoster(); }
+  }
+  const redrawPoster = () => { if (STEPS[at].id === "poster" && !document.getElementById("wizard").hidden) show(at); };
   function renderPoster() {
-    const out = el("div");
-    const status = el("div");
-    const btn = el("button", { class: "btn ghost dark block", type: "button", onclick: makePoster }, "✨ ", tr("Make our free poster", "हमारा मुफ़्त पोस्टर बनाएँ"));
-    async function makePoster() {
-      if (!cfg.features.movie) { status.replaceChildren(el("div", { class: "notice" }, tr("Posters are being set up. You can still go ahead.", "पोस्टर अभी तैयार हो रहे हैं। आप आगे बढ़ सकते हैं।"))); return; }
-      W.busy(btn, true, tr("Making your poster… about 20 seconds", "पोस्टर बन रहा है… लगभग 20 सेकंड"));
-      status.replaceChildren();
-      try {
-        const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
-        state.poster = r.image; save();
-        W.track("movie_poster");
-        draw();
-      } catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
-      finally { W.busy(btn, false); }
-    }
-    function draw() {
-      out.replaceChildren(...H("Your free movie poster", "आपका मुफ़्त फ़िल्म पोस्टर", "A taste of how you'll look in your film. Optional, and free.", "फ़िल्म में आप कैसे दिखेंगे, उसकी एक झलक। मर्ज़ी से, मुफ़्त।"),
-        posterView() || el("div", { class: "summary" }, tr("We'll put you two into a movie poster in the style you picked.", "आपके चुने अंदाज़ में आप दोनों का फ़िल्म पोस्टर बनाएँगे।")),
-        btn, status,
-        state.poster ? el("button", { class: "btn ghost dark block", style: "margin-top:10px", type: "button", onclick: async () => {
-          try { const blob = await (await fetch(state.poster)).blob(); await W.shareImage(blob, "our-movie-poster.jpg", tr("Our love story is becoming a movie! 🎬", "हमारी प्रेम कहानी फ़िल्म बन रही है! 🎬")); }
-          catch { window.open(state.poster, "_blank", "noopener"); }
-        } }, tr("Share poster", "पोस्टर भेजें")) : null);
-      if (state.poster) btn.lastChild && (btn.childNodes[1].textContent = tr("Make another", "दूसरा बनाएँ"));
-    }
-    draw();
-    return [out];
+    const share = state.poster ? el("button", { class: "btn wa block", type: "button", onclick: async () => {
+      try { const blob = await (await fetch(state.poster)).blob(); await W.shareImage(blob, "our-movie-poster.jpg", T("Our love story is becoming a movie! 🎬", "हमारी प्रेम कहानी फ़िल्म बन रही है! 🎬", "Hamari love story film ban rahi hai! 🎬")); }
+      catch { window.open(state.poster, "_blank", "noopener"); }
+    } }, T("Share on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejein")) : null;
+    if (!state.poster && !posterBusy && !posterErr && cfg?.features?.movie) setTimeout(makePoster, 200); // the reveal starts by itself
+    return [
+      ...H(state.poster ? T("Your poster is ready! 🎬", "आपका पोस्टर तैयार है! 🎬", "Aapka poster ready hai! 🎬") : T("Your free movie poster", "आपका मुफ़्त फ़िल्म पोस्टर", "Aapka free movie poster"),
+        state.poster ? ["Send it to the family. This is the look of your film.", "घरवालों को भेजिए। फ़िल्म ऐसी ही दिखेगी।", "Family ko bhejiye. Film aisi hi dikhegi."] : null),
+      posterBusy || (!state.poster && !posterErr && cfg?.features?.movie)
+        ? el("div", { class: "painting" }, el("div", { class: "spin" }), el("b", {}, T("Painting your poster…", "आपका पोस्टर बन रहा है…", "Aapka poster ban raha hai…")), el("small", {}, T("About 20 seconds", "लगभग 20 सेकंड", "Bas 20 second")))
+        : posterView() || el("div", { class: "summary" }, T("We put the two of them into a movie poster in the style you picked. Free.", "आपके चुने अंदाज़ में दोनों का फ़िल्म पोस्टर। मुफ़्त।", "Aapke chune andaaz mein dono ka movie poster. Free.")),
+      share,
+      posterErr ? el("div", { class: "notice" }, posterErr) : null,
+      !posterBusy && !posterLimited && (state.poster || posterErr) && cfg?.features?.movie ? el("button", { class: "btn ghost dark block", style: "margin-top:10px", type: "button", onclick: () => { state.poster = null; makePoster(); } },
+        state.poster ? T("Make another", "दूसरा बनाएँ", "Doosra banayein") : T("Try again", "फिर से कोशिश करें", "Phir se try karein")) : null];
   }
 
   // ---------- order ----------
   function renderOrder() {
     const status = el("div");
     const tiers = options(() => state.minutes, (v) => { state.minutes = v; payBtn.textContent = payLabel(); },
-      TIERS.map((t) => [t.m, `${tr(t.en, t.hi)} · ${rupees(price(t.sku))}`, `${tr(t.hi, t.hi)} · ${rupees(price(t.sku))}`, tr(t.list[0][0], t.list[0][1]), t.list[0][1]]));
+      TIERS.map((t) => [t.m, t.name.map((n) => `${n} · ${rupees(price(t.sku))}`), t.list[1]]));
     const phone = el("input", { type: "tel", inputmode: "tel", placeholder: "98765 43210", value: state.contact.phone || "", oninput: (e) => { state.contact.phone = e.target.value; save(); } });
     const email = el("input", { type: "email", placeholder: "you@example.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); } });
-    const payLabel = () => `${tr("Pay", "पेमेंट करें")} ${rupees(price(TIERS.find((t) => t.m === state.minutes).sku))} ${tr("and make our movie", "और फ़िल्म बनाएँ")}`;
+    const payLabel = () => { const p = rupees(price(TIERS.find((t) => t.m === state.minutes).sku)); return T(`Pay ${p} and make the film`, `${p} देकर फ़िल्म बनवाएँ`, `${p} pay karke film banwayein`); };
     const payBtn = el("button", { class: "btn gold block", type: "button", onclick: pay }, payLabel());
     async function pay() {
       status.replaceChildren();
-      if ((state.contact.phone || "").replace(/\D/g, "").length < 10) return toast(tr("Add your WhatsApp number.", "अपना WhatsApp नंबर लिखें।"));
+      STEPS.forEach(compile);
+      const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
+      if (bad) { toast(bad.valid()); return show(STEPS.indexOf(bad)); }
+      if ((state.contact.phone || "").replace(/\D/g, "").length < 10) return toast(T("Add your WhatsApp number.", "अपना WhatsApp नंबर लिखें।", "Apna WhatsApp number likhein."));
       if (!cfg.features.movie || !cfg.features.payments) {
-        status.replaceChildren(el("div", { class: "notice" }, tr("Orders open very soon. Your answers are saved on this phone, so you won't need to type them again.", "ऑर्डर बहुत जल्द शुरू होंगे। आपके जवाब इसी फ़ोन पर सेव हैं, दोबारा लिखने की ज़रूरत नहीं।")));
+        status.replaceChildren(el("div", { class: "notice" }, T("Orders open very soon. Your answers are saved on this phone, so you won't need to fill them again.", "ऑर्डर बहुत जल्द शुरू होंगे। आपके जवाब इसी फ़ोन पर सेव हैं, दोबारा भरने की ज़रूरत नहीं।", "Orders bahut jald shuru honge. Aapke jawab isi phone pe save hain, dobara bharne ki zaroorat nahi.")));
         return;
       }
-      W.busy(payBtn, true, tr("Saving your story…", "आपकी कहानी सेव हो रही है…"));
+      W.busy(payBtn, true, T("Saving your story…", "आपकी कहानी सेव हो रही है…", "Aapki kahani save ho rahi hai…"));
       try {
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
@@ -213,9 +428,9 @@
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
         }
-        W.busy(payBtn, false); W.busy(payBtn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
+        W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         await W.buy(TIERS.find((t) => t.m === state.minutes).sku, { movie: order.id, key: order.key });
-        W.track("movie_paid", { minutes: state.minutes });
+        W.track("movie_paid", { minutes: state.minutes, lang: lang(), gift: gift() });
         const link = `/movie/status/#id=${order.id}&key=${order.key}`;
         delete state.order; delete state.orderFor; save();
         location.href = link;
@@ -224,13 +439,14 @@
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
     }
-    const story = [A.bride && A.groom ? `${A.bride} & ${A.groom}` : "", VIBES.find((v) => v[0] === A.vibe)?.[tr(1, 2)] || "", A.weddingCity, A.weddingDate ? W.formatDate(A.weddingDate, W.uiLang()) : ""].filter(Boolean).join(" · ");
-    return [...H("Choose your film", "अपनी फ़िल्म चुनें"),
-      el("div", { class: "summary" }, story),
+    const vibe = byId("vibe").opts.find((o) => o[0] === A.vibe);
+    const story = [A.bride && A.groom ? `${A.bride} & ${A.groom}` : "", vibe ? T(vibe[2], vibe[3], vibe[4]) : "", A.weddingCity, A.weddingDate ? W.formatDate(A.weddingDate, lang() === "hi" ? "hi" : "en") : ""].filter(Boolean).join(" · ");
+    return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
+      story ? el("div", { class: "summary" }, story) : null,
       tiers,
-      el("label", { class: "field" }, el("span", {}, tr("WhatsApp number (we send your film here)", "WhatsApp नंबर (फ़िल्म यहीं भेजेंगे)")), phone),
-      el("label", { class: "field" }, el("span", {}, tr("Email (optional)", "ईमेल (वैकल्पिक)")), email),
-      el("p", { class: "hint small" }, tr("Ready in about 48 hours. A person on our team checks every film before you get it. UPI, cards and net banking.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है। UPI, कार्ड और नेट बैंकिंग।")),
+      el("label", { class: "field" }, el("span", {}, T("Your WhatsApp number (we send the film link here)", "आपका WhatsApp नंबर (फ़िल्म का लिंक यहीं आएगा)", "Aapka WhatsApp number (film ka link yahin aayega)")), phone),
+      el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
+      el("p", { class: "hint small" }, T("Ready in about 48 hours. A person on our team checks every film before you get it. Pay by UPI, card or net banking.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है। UPI, कार्ड या नेट बैंकिंग से पेमेंट।", "Lagbhag 48 ghante mein ready. Bhejne se pehle hamari team har film dekhti hai. UPI, card ya net banking se payment.")),
       payBtn, status];
   }
 
@@ -238,25 +454,43 @@
   let at = 0;
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
+  const visible = () => STEPS.filter((s) => (s.id === "metMore" ? state.picks.met !== OTHER : !s.when || s.when()));
+  function syncNext() {
+    const s = STEPS[at];
+    const foot = next.parentElement.parentElement;
+    let label = T("Next", "आगे", "Aage");
+    foot.hidden = Boolean(s.last);
+    if (s.type === "pick") foot.hidden = Boolean(s.valid()); // until something is picked, tapping an answer is the way on
+    if (s.type === "multi") label = (state.picks[s.id] || []).length || note(s.id) ? T("Continue", "आगे", "Aage") : T("Skip", "छोड़ें", "Skip karein");
+    if (s.id === "photos") label = T("Show my poster", "मेरा पोस्टर दिखाएँ", "Mera poster dikhao");
+    if (s.id === "poster") label = state.poster ? T("Continue to my film", "फ़िल्म की ओर आगे", "Film ki taraf aage") : T("Skip the poster", "पोस्टर छोड़ें", "Poster skip karein");
+    next.textContent = label;
+  }
   function show(i) {
     at = Math.max(0, Math.min(STEPS.length - 1, i));
+    if (STEPS[at].when && !STEPS[at].when()) return show(at + 1);
     const s = STEPS[at];
-    body.replaceChildren(...s.render().filter(Boolean));
-    document.querySelector(".wz-bar i").style.width = `${((at + 1) / STEPS.length) * 100}%`;
-    document.querySelector(".wz-count").textContent = `${at + 1}/${STEPS.length}`;
-    next.parentElement.parentElement.hidden = Boolean(s.last);
-    next.textContent = s.id === "poster" ? (state.poster ? tr("Next", "आगे") : tr("Skip for now", "अभी छोड़ें")) : tr("Next", "आगे");
-    history.replaceState(null, "", `#${s.id}`);
-    window.scrollTo(0, 0);
-    W.track("movie_step", { step: s.id });
+    body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
+    const vis = visible(); const n = vis.indexOf(s) + 1;
+    document.querySelector(".wz-bar i").style.width = `${(n / vis.length) * 100}%`;
+    document.querySelector(".wz-count").textContent = T(`Step ${n} of ${vis.length}`, `${vis.length} में से ${n}`, `Step ${n}/${vis.length}`);
+    syncNext();
+    if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: lang() }); }
   }
-  next.addEventListener("click", () => { const err = STEPS[at].valid(); if (err) return toast(err); show(at + 1); });
-  document.querySelector(".wz-back").addEventListener("click", () => (at === 0 ? close() : show(at - 1)));
+  function go(dir) {
+    if (dir > 0) { const err = STEPS[at].valid(); if (err) return toast(err); }
+    let i = at + dir;
+    while (i >= 0 && i < STEPS.length && STEPS[i].when && !STEPS[i].when()) i += dir;
+    if (i < 0) return close();
+    show(i);
+  }
+  next.addEventListener("click", () => go(1));
+  document.querySelector(".wz-back").addEventListener("click", () => go(-1));
   function open(stepId) {
     document.getElementById("landing").hidden = true;
     document.getElementById("wizard").hidden = false;
     document.querySelector(".wfoot").hidden = true;
-    const firstMissing = STEPS.findIndex((s) => s.valid());
+    const firstMissing = STEPS.findIndex((s) => (!s.when || s.when()) && s.valid());
     const want = STEPS.findIndex((s) => s.id === stepId);
     show(want >= 0 && (firstMissing < 0 || want <= firstMissing) ? want : Math.max(0, firstMissing));
   }
@@ -269,21 +503,26 @@
 
   // ---------- landing ----------
   function drawTiers() {
-    document.getElementById("tiers").replaceChildren(...TIERS.map((t) => el("div", { class: `m-tier${t.best ? " best" : ""}` },
-      t.best ? el("span", { class: "tag" }, tr("Most loved", "सबसे पसंदीदा")) : null,
-      el("h3", {}, tr(t.en, t.hi)), el("div", { class: "price" }, rupees(price(t.sku))),
-      el("ul", {}, t.list.map(([en, hi]) => el("li", {}, tr(en, hi)))),
-      el("button", { class: `btn ${t.best ? "gold" : "ghost dark"} block`, type: "button", onclick: () => { state.minutes = t.m; save(); open("photos"); } }, tr("Start", "शुरू करें")))));
+    const box = document.getElementById("tiers");
+    if (!box) return;
+    box.replaceChildren(...TIERS.map((t) => el("div", { class: `m-tier${t.best ? " best" : ""}` },
+      t.best ? el("span", { class: "tag" }, T("Most loved", "सबसे पसंदीदा", "Sabse pasandida")) : null,
+      el("h3", {}, L(t.name)), el("div", { class: "price" }, rupees(price(t.sku))),
+      el("ul", {}, t.list.map((x) => el("li", {}, L(x)))),
+      el("button", { class: `btn ${t.best ? "gold" : "ghost dark"} block`, type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
   }
-  document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open(b.dataset.start === "poster" ? "poster" : "photos")));
+  document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
+  document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.goto)?.scrollIntoView({ behavior: "smooth" })));
+  // The header gets the same three-way language switch as the first question.
+  document.querySelectorAll(".lang-toggle").forEach((b) => b.replaceWith(langPills()));
 
-  W.setupLangToggle(() => { drawTiers(); if (!document.getElementById("wizard").hidden) show(at); });
+  applyLang();
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
     cfg.prices = Object.assign({ movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
-    drawTiers();
+    applyLang();
     const step = location.hash.slice(1);
     if (step && STEPS.some((s) => s.id === step)) open(step);
   });
