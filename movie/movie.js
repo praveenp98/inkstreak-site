@@ -11,14 +11,17 @@
   const LK = "ink-movie-ui";
   let cfg;
 
-  // ---------- language: "en" | "hi" | "hg" (Hinglish) ----------
-  const lang = () => localStorage.getItem(LK) || (W.uiLang() === "hi" ? "hi" : "en");
+  // ---------- language: "en" | "hi" ----------
+  // Lines also carry a Hinglish version (third argument of T) in case it's switched back on; it isn't offered now.
+  // People can still type their answers in Hinglish.
+  const lang = () => { const l = localStorage.getItem(LK) || W.uiLang(); return l === "hi" ? "hi" : "en"; };
   const T = (en, hi, hg) => { const l = lang(); return l === "hi" ? hi || en : l === "hg" ? hg || en : en; };
   const L = (a) => (Array.isArray(a) ? T(...a) : a);
 
   // ---------- saved draft ----------
-  const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, minutes: 2, format: "vertical", lang: lang() === "hg" ? "hinglish" : lang(), contact: {}, consent: false, poster: null },
+  const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, minutes: 2, format: "vertical", lang: lang(), contact: {}, consent: false, poster: null },
     JSON.parse(localStorage.getItem(DRAFT) || "{}"));
+  if (state.lang === "hinglish" && !state.langPicked) state.lang = lang();
   state.picks = state.picks || {}; state.notes = state.notes || {}; state.answers = state.answers || {};
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; localStorage.setItem(DRAFT, JSON.stringify(rest)); } };
   const A = state.answers;
@@ -26,7 +29,7 @@
   function setLang(l) {
     localStorage.setItem(LK, l);
     localStorage.setItem("ink-wedding-ui", l === "hi" ? "hi" : "en"); // shared helpers (buttons, payment sheet) follow along
-    if (!state.langPicked) state.lang = l === "hg" ? "hinglish" : l; // the film's on-screen words default to the same language
+    if (!state.langPicked) state.lang = l; // the film's on-screen words default to the same language
     save();
     applyLang();
     W.track("movie_ui_lang", { lang: l });
@@ -35,12 +38,11 @@
     W.applyLang();
     const l = lang();
     document.documentElement.lang = l === "hi" ? "hi" : "en";
-    if (l === "hg") document.querySelectorAll("[data-hg]").forEach((n) => { n.textContent = n.dataset.hg; });
     document.querySelectorAll(".m-lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === l)));
     drawTiers();
     if (!document.getElementById("wizard").hidden) show(at);
   }
-  const LANGS = [["en", "English"], ["hi", "हिंदी"], ["hg", "Hinglish"]];
+  const LANGS = [["en", "English"], ["hi", "हिंदी"]];
   const langPills = () => el("div", { class: "m-lang", role: "group", "aria-label": "Language / भाषा" },
     ...LANGS.map(([l, name]) => el("button", { type: "button", "data-l": l, "aria-pressed": String(lang() === l), onclick: () => setLang(l) }, name)));
 
@@ -334,7 +336,7 @@
       el("span", { class: "label" }, T("Music mood", "संगीत का मूड", "Music ka mood")),
       chips("music", [["romantic", "Romantic", "रोमांटिक", "Romantic"], ["royal", "Royal and grand", "शाही", "Shahi"], ["sufi", "Sufi", "सूफ़ी", "Sufi"], ["classical", "Indian classical", "शास्त्रीय", "Classical"], ["upbeat", "Fun and upbeat", "मस्ती भरा", "Masti bhara"]]),
       el("span", { class: "label" }, T("Words on screen", "स्क्रीन पर शब्द", "Screen pe shabd")),
-      options(() => state.lang, (v) => { state.lang = v; state.langPicked = true; }, [["en", "English", ["Simple English", "आसान English", "Simple English"]], ["hi", "हिंदी", ["In Devanagari", "देवनागरी में", "Devanagari mein"]], ["hinglish", "Hinglish", ["Hindi in English letters", "अंग्रेज़ी अक्षरों में हिंदी", "English letters mein Hindi"]]]),
+      options(() => state.lang, (v) => { state.lang = v; state.langPicked = true; }, [["en", "English", ["Simple English", "आसान English", "Simple English"]], ["hi", "हिंदी", ["In Devanagari", "देवनागरी में", "Devanagari mein"]]]),
       el("span", { class: "label" }, T("Where will it play?", "कहाँ चलाएँगे?", "Kahan chalayenge?")),
       options(() => state.format, (v) => { state.format = v; state.poster = null; }, [["vertical", ["📱 Phone", "📱 फ़ोन", "📱 Phone"], ["For WhatsApp and Instagram", "WhatsApp-Instagram के लिए", "WhatsApp aur Instagram ke liye"]], ["wide", ["📺 Big screen", "📺 बड़ी स्क्रीन", "📺 Badi screen"], ["For the sangeet or TV", "संगीत या TV के लिए", "Sangeet ya TV ke liye"]]])];
   }
