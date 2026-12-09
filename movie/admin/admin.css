@@ -19,3 +19,8 @@
 .kv dt{color:var(--muted)}
 .sec{margin:26px 0 10px;font-size:1.4rem}
 .cardfields input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:6px}
+
+.cost{margin:10px 0;display:flex;flex-direction:column;gap:4px;max-width:520px}
+.cost-bar{height:8px;background:#eee4d4;border-radius:6px;overflow:hidden}
+.cost-bar i{display:block;height:100%;background:#b8893a}
+.cost-bar i.over,td.over{background:#b3261e;color:#fff}

@@ -13,7 +13,7 @@
     const res = await fetch(`${W.API}/api/wedding/${path}`, init);
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { localStorage.removeItem(KEY); login(data.error); throw new Error(data.error); }
-    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(data.error || `Error ${res.status}`), { data });
     return data;
   }
   const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -36,10 +36,10 @@
     const waiting = orders.filter((o) => ["review", "ready", "failed"].includes(o.status)).length;
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you`),
-      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "Ordered", "Paid", "WhatsApp"].map((t) => el("th", {}, t))),
+      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null),
-          el("td", {}, `${o.minutes} min`), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone))))
+          el("td", {}, `${o.minutes} min`), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -106,12 +106,20 @@
   async function detail(id) {
     clearTimeout(timer);
     history.replaceState(null, "", `#${id}`);
-    const { order: o, jobs } = await call(`movie-admin?id=${encodeURIComponent(id)}`);
+    const { order: o, jobs, cost = {} } = await call(`movie-admin?id=${encodeURIComponent(id)}`);
+    const pr = cost.prices || {};
     const busyStates = ["paid", "writing", "filming", "assembling"];
     const act = async (btn, payload, msg) => {
       W.busy(btn, true);
       try { await call("movie-admin", { id, ...payload }); if (msg) toast(msg); await detail(id); }
-      catch (e) { toast(e.message, 6000); W.busy(btn, false); }
+      catch (e) {
+        // Over the film's budget: the server asks a person to say yes first.
+        if (e.data?.overBudget && confirm(`${e.message}\n\nThis redo costs about ₹${e.data.costInr}. Do it anyway?`)) {
+          try { await call("movie-admin", { id, ...payload, overBudget: true }); if (msg) toast(msg); await detail(id); return; }
+          catch (e2) { toast(e2.message, 6000); }
+        } else if (!e.data?.overBudget) toast(e.message, 6000);
+        W.busy(btn, false);
+      }
     };
     const job = (f) => jobs[f] || {};
     const badge = (j) => el("span", { class: `badge ${j.status === "done" ? "delivered" : j.status === "failed" ? "failed" : j.status ? "filming" : ""}` }, j.status || "waiting", j.tries > 1 ? ` · try ${j.tries}` : "");
@@ -125,6 +133,9 @@
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
       el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes} min · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
+      cost.budgetInr ? el("div", { class: "cost" },
+        el("div", { class: "cost-bar" }, el("i", { style: `width:${Math.min(100, Math.round((cost.inr / cost.budgetInr) * 100))}%`, class: cost.inr > cost.budgetInr ? "over" : "" })),
+        el("span", { class: "small" }, `AI cost so far ₹${cost.inr} · planned ₹${cost.plannedInr} · limit ₹${cost.budgetInr} (estimates; check your fal.ai bill)`)) : null,
       el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0" },
         el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "advance" }, "Checked for progress") }, "Nudge production"),
         o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
@@ -140,7 +151,7 @@
       parts.push(el("h2", { class: "sec" }, `“${s.title}” · ${s.tagline}`));
       const music = job("music");
       parts.push(el("p", {}, "Music: ", badge(music), " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
-        el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, "Redo music")));
+        el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, `Redo music (~₹${pr.music ?? "?"})`)));
       s.chapters.forEach((ch, ci) => {
         parts.push(el("h3", { style: "margin:18px 0 8px" }, `Chapter ${ci + 1}: ${ch.title}`), el("p", { class: "muted small" }, ch.line));
         parts.push(el("div", { class: `shots${o.format === "wide" ? " wide" : ""}` }, s.shots.filter((x) => x.chapter === ci).map((shot) => {
@@ -154,8 +165,8 @@
               cl.url ? el("video", { src: cl.url, controls: true, muted: true, loop: true, playsinline: true, preload: "none", poster: st.url || "" }) : el("div", { class: "ph" }, cl.error || "clip")),
             img, mo,
             el("div", { class: "row" },
-              el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `still:${shot.i}`, image: img.value, motion: mo.value }, "Remaking image and clip") }, "Redo image"),
-              el("button", { class: "btn small ghost", type: "button", disabled: !st.url, onclick: (e) => act(e.currentTarget, { action: "redo", field: `clip:${shot.i}`, motion: mo.value }, "Remaking clip") }, "Redo clip")));
+              el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `still:${shot.i}`, image: img.value, motion: mo.value }, "Remaking image and clip") }, `Redo image (~₹${(pr.still || 0) + (pr.clip || 0)})`),
+              el("button", { class: "btn small ghost", type: "button", disabled: !st.url, onclick: (e) => act(e.currentTarget, { action: "redo", field: `clip:${shot.i}`, motion: mo.value }, "Remaking clip") }, `Redo clip (~₹${pr.clip ?? "?"})`)));
         })));
       });
 
