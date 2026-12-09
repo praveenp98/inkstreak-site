@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inkstreak Studio: AI wedding portraits for brides, grooms and couples</title>
+<meta name="description" content="Turn a wedding photo into a royal bridal portrait, a cinematic couple portrait or an invitation photo. Background replacement and photo enhancement. Your face stays yours.">
+<link rel="canonical" href="https://inkstreak.app/studio/">
+<meta name="theme-color" content="#7A1F2B">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Inkstreak">
+<meta property="og:title" content="Inkstreak Studio: wedding photo portraits">
+<meta property="og:description" content="Royal, bridal, cinematic and studio portraits from your own wedding photos.">
+<meta property="og:url" content="https://inkstreak.app/studio/"><meta property="og:image" content="https://inkstreak.app/wedding/og-wedding.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Mukta:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/studio/studio.css">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="fe1f036c-1ed7-4bc9-9ce5-910496a35b1e"></script>
+</head>
+<body>
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/wedding/"><span class="mark">✦</span><span>Inkstreak <small>Studio</small></span></a>
+  <nav class="wnav" aria-label="Wedding"><a href="/create/">Create</a><a href="/shaadi/">Shaadi</a><a href="/studio/" aria-current="page">Studio</a><a href="/wedding/#pricing">Pricing</a></nav>
+  <button class="lang-toggle" type="button">हिंदी</button>
+</div></header>
+
+<main class="wrap narrow st-main">
+  <div class="center" style="padding:22px 0 8px">
+    <span class="eyebrow" data-hi="इंकस्ट्रीक स्टूडियो">Inkstreak Studio</span>
+    <h1 style="font-size:clamp(2rem,6.5vw,3.2rem)" data-hi="शादी की फ़ोटो को पोर्ट्रेट बनाइए">Make your wedding photo a portrait</h1>
+    <p class="muted" data-hi="फ़ोटो चुनिए, स्टाइल चुनिए, बनाइए। आपका चेहरा वैसा ही रहता है।">Choose a photo, pick a style, generate. Your face stays exactly yours.</p>
+  </div>
+
+  <div id="status"></div>
+
+  <section class="step-card" id="s-upload">
+    <h2><span class="n">1</span> <span data-hi="फ़ोटो चुनें">Choose a photo</span></h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <img id="src-img" alt="" hidden>
+      <span id="drop-hint"><b>📷</b><br><span data-hi="फ़ोटो चुनने के लिए छुएँ">Tap to choose a photo</span><br><small class="muted" data-hi="साफ़ चेहरा, अच्छी रोशनी। JPG या PNG।">Clear face, good light. JPG or PNG.</small></span>
+    </label>
+    <div class="chips" id="subject" role="group" aria-label="Who's in the photo" style="margin-top:12px"></div>
+  </section>
+
+  <section class="step-card">
+    <h2><span class="n">2</span> <span data-hi="क्या करना है?">What should we do?</span></h2>
+    <div class="tiles" id="tasks"></div>
+  </section>
+
+  <section class="step-card">
+    <h2><span class="n">3</span> <span data-hi="स्टाइल">Style</span></h2>
+    <div class="tiles styles" id="styles"></div>
+  </section>
+
+  <section class="step-card" id="s-go">
+    <label class="check"><input type="checkbox" id="consent"> <span data-hi="इस फ़ोटो में जो लोग हैं, उनकी अनुमति मेरे पास है।">I have permission from everyone in this photo to use it.</span></label>
+    <div id="credit-line" class="small muted" style="margin:12px 0 0"></div>
+    <button class="btn block" id="go" type="button" style="margin-top:12px">✨ <span data-hi="AI से बनाएँ">Generate with AI</span></button>
+    <p class="muted small center" style="margin:10px 0 0" data-hi="हर बार बनाने पर 1 क्रेडिट लगता है। बनने में न आए तो क्रेडिट वापस।">Each generation uses 1 credit. If it fails, the credit comes back.</p>
+  </section>
+
+  <section class="step-card" id="result" hidden>
+    <h2 data-hi="आपका पोर्ट्रेट">Your portrait</h2>
+    <div class="ba-wrap" id="ba"><img id="after" alt="Result"><div class="ba-before" id="ba-before"><img id="before" alt="Original"></div><input type="range" id="ba-range" min="0" max="100" value="50" aria-label="Compare before and after"></div>
+    <p class="muted small" id="result-label"></p>
+    <div class="stack">
+      <button class="btn wa block" id="r-share" type="button" data-hi="WhatsApp पर भेजें">Send on WhatsApp</button>
+      <div class="grid2"><button class="btn ghost" id="r-dl" type="button" data-hi="डाउनलोड">Download</button><button class="btn ghost" id="r-card" type="button" data-hi="कार्ड में लगाएँ">Use in a card</button></div>
+    </div>
+  </section>
+
+  <section class="step-card" id="touch">
+    <h2 data-hi="मुफ़्त टच-अप (AI नहीं)">Free quick touch-up <small class="muted" style="font-family:var(--sans);font-size:.85rem">(not AI)</small></h2>
+    <p class="muted small" data-hi="रोशनी और रंग ठीक करने के लिए साधारण फ़िल्टर। आपके फ़ोन पर ही बनता है।">Simple light and colour filters, made on your phone. Nothing is uploaded.</p>
+    <canvas id="touch-canvas" hidden></canvas>
+    <div id="touch-ctl" hidden>
+      <label class="field"><span data-hi="रोशनी">Brightness</span><input type="range" id="t-b" min="70" max="140" value="106"></label>
+      <label class="field"><span data-hi="कंट्रास्ट">Contrast</span><input type="range" id="t-c" min="70" max="140" value="108"></label>
+      <label class="field"><span data-hi="रंग">Colour</span><input type="range" id="t-s" min="50" max="160" value="112"></label>
+      <label class="field"><span data-hi="गर्माहट">Warmth</span><input type="range" id="t-w" min="0" max="40" value="12"></label>
+      <label class="check"><input type="checkbox" id="t-frame" checked> <span data-hi="सुनहरा फ़्रेम">Gold frame</span></label>
+      <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="t-dl" type="button" data-hi="डाउनलोड">Download</button><button class="btn wa" id="t-share" type="button" data-hi="WhatsApp">WhatsApp</button></div>
+      <button class="btn ghost block" id="t-card" type="button" style="margin-top:8px" data-hi="कार्ड में लगाएँ">Use in a card</button>
+    </div>
+    <p class="muted small" id="touch-empty" data-hi="ऊपर फ़ोटो चुनिए।">Choose a photo above first.</p>
+  </section>
+
+  <section class="step-card privacy">
+    <h2 style="font-size:1.3rem">🔒 <span data-hi="आपकी फ़ोटो सुरक्षित है">Your photo is safe</span></h2>
+    <ul class="small" style="margin:0;padding-left:1.1em;color:var(--ink-2)">
+      <li data-hi="फ़ोटो फ़ोन पर ही छोटी की जाती है और उसकी लोकेशन जानकारी हट जाती है।">Your photo is shrunk on your phone first, which also removes location data.</li>
+      <li data-hi="AI बनाने के लिए फ़ोटो एक बार हमारे AI पार्टनर को सुरक्षित तरीके से भेजी जाती है। हम उसे सेव नहीं करते।">For AI, it is sent once, encrypted, to our AI image provider to make your portrait. We don't store it on our servers.</li>
+      <li data-hi="नतीजा सीधे आपके फ़ोन पर आता है।">The result comes straight back to your phone.</li>
+      <li data-hi="टच-अप फ़िल्टर पूरी तरह फ़ोन पर चलता है।">The touch-up filter never leaves your phone.</li>
+    </ul>
+    <p class="small" style="margin:8px 0 0"><a href="/wedding/privacy.html" data-hi="पूरी गोपनीयता नीति">Full privacy details</a></p>
+  </section>
+</main>
+
+<footer class="wfoot"><div class="wrap row">
+  <span>© Inkstreak</span>
+  <nav><a href="/wedding/">Wedding home</a><a href="/create/">Cards</a><a href="/shaadi/">Wedding website</a><a href="/wedding/privacy.html">Privacy</a><a href="mailto:support@inkstreak.app">Help</a></nav>
+</div></footer>
+
+<script src="/wedding/common.js"></script>
+<script src="/studio/studio.js"></script>
+</body>
+</html>

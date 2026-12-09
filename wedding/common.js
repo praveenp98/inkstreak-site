@@ -1,0 +1,347 @@
+/* Inkstreak Wedding: shared browser helpers (config, analytics, sharing, payments, language). */
+(function () {
+  const host = location.hostname;
+  const API = (host === "localhost" || host === "127.0.0.1") ? "http://localhost:8081" : "https://print.inkstreak.app";
+  const SITE = (host === "localhost" || host === "127.0.0.1") ? location.origin : "https://inkstreak.app";
+
+  // Shown until /api/wedding/config answers (or if it can't be reached). Real prices live on the server.
+  const DEFAULT_CONFIG = {
+    prices: {
+      create_10: { product: "create", credits: 10, rupees: 49, label: "10 premium downloads" },
+      create_30: { product: "create", credits: 30, rupees: 99, label: "30 premium downloads" },
+      studio_3: { product: "studio", credits: 3, rupees: 49, label: "3 photo transformations" },
+      studio_10: { product: "studio", credits: 10, rupees: 99, label: "10 photo transformations" },
+      studio_25: { product: "studio", credits: 25, rupees: 199, label: "25 photo transformations" },
+      shaadi_premium: { product: "shaadi", tier: "premium", rupees: 99, label: "Premium wedding invitation" },
+      shaadi_site: { product: "shaadi", tier: "microsite", rupees: 199, label: "Premium wedding microsite" },
+    },
+    features: { storage: false, payments: false, aiText: false, studio: null },
+    freeCreatesPerDay: 10,
+    offline: true,
+  };
+
+  let configPromise;
+  function config() {
+    configPromise = configPromise || fetch(`${API}/api/wedding/config`).then((r) => r.json()).catch(() => DEFAULT_CONFIG);
+    return configPromise;
+  }
+
+  async function api(path, opts = {}) {
+    const init = { method: opts.method || (opts.body ? "POST" : "GET"), headers: {} };
+    if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+    let res;
+    try { res = await fetch(`${API}/api/wedding/${path}`, init); }
+    catch { throw Object.assign(new Error(tr("No internet connection. Check your network and try again.", "इंटरनेट नहीं मिल रहा। नेटवर्क देखकर फिर कोशिश करें।")), { status: 0 }); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
+    return data;
+  }
+
+  // ---------- analytics (Umami, cookieless; never sends names or photos) ----------
+  function track(event, data) {
+    try { window.umami && window.umami.track(event, data); } catch {}
+  }
+
+  // ---------- language ----------
+  const LKEY = "ink-wedding-ui";
+  function uiLang() { return localStorage.getItem(LKEY) || ((navigator.language || "").startsWith("hi") ? "hi" : "en"); }
+  function tr(en, hi) { return uiLang() === "hi" && hi ? hi : en; }
+  function applyLang(root = document) {
+    const hi = uiLang() === "hi";
+    document.documentElement.lang = hi ? "hi" : "en";
+    root.querySelectorAll("[data-hi]").forEach((el) => {
+      if (el.dataset.en === undefined) el.dataset.en = el.textContent;
+      el.textContent = hi ? el.dataset.hi : el.dataset.en;
+    });
+    root.querySelectorAll("[data-hi-ph]").forEach((el) => {
+      if (el.dataset.enPh === undefined) el.dataset.enPh = el.placeholder;
+      el.placeholder = hi ? el.dataset.hiPh : el.dataset.enPh;
+    });
+    document.querySelectorAll(".lang-toggle").forEach((b) => { b.textContent = hi ? "English" : "हिंदी"; });
+  }
+  function setupLangToggle(onChange) {
+    document.querySelectorAll(".lang-toggle").forEach((b) => b.addEventListener("click", () => {
+      localStorage.setItem(LKEY, uiLang() === "hi" ? "en" : "hi");
+      applyLang();
+      track("wedding_ui_lang", { lang: uiLang() });
+      onChange && onChange(uiLang());
+    }));
+    applyLang();
+  }
+
+  // ---------- little UI pieces ----------
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return n;
+  }
+
+  let toastTimer;
+  function toast(msg, ms = 3200) {
+    document.querySelectorAll(".toast").forEach((t) => t.remove());
+    const t = el("div", { class: "toast", role: "status" }, msg);
+    document.body.append(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.remove(), ms);
+  }
+
+  function sheet(title, ...content) {
+    const close = () => { bg.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => e.key === "Escape" && close();
+    const box = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title },
+      el("button", { class: "close", "aria-label": "Close", onclick: close }, "×"),
+      el("h3", {}, title), ...content);
+    const bg = el("div", { class: "sheet-bg", onclick: (e) => e.target === bg && close() }, box);
+    document.body.append(bg);
+    document.addEventListener("keydown", esc);
+    return { close, box };
+  }
+
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = ""; btn.append(el("span", { class: "spin" }), label || tr("Please wait…", "रुकिए…")); }
+    else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+  }
+
+  // ---------- sharing ----------
+  const SHARE = {
+    create: {
+      en: "Create beautiful wedding invitations and share them with everyone. Try Inkstreak: {link}",
+      hi: "शादी के सुंदर कार्ड और शुभकामनाएँ मिनटों में बनाइए और सबको भेजिए। Inkstreak आज़माइए: {link}",
+      hinglish: "Shaadi ke sundar cards aur wishes minutes mein banao aur sabko bhejo! Try Inkstreak: {link}",
+    },
+    shaadi: {
+      en: "Make your own wedding invitation website in just 2 minutes. Try Inkstreak Shaadi: {link}",
+      hi: "सिर्फ़ 2 मिनट में अपनी शादी की इनविटेशन वेबसाइट बनाइए! Inkstreak Shaadi आज़माइए: {link}",
+      hinglish: "Apni wedding invitation website sirf 2 minute mein banao! Try Inkstreak Shaadi: {link}",
+    },
+    studio: {
+      en: "Turn your wedding photos into beautiful portraits. Try Inkstreak Studio: {link}",
+      hi: "अपनी शादी की फ़ोटो को सुंदर पोर्ट्रेट में बदलिए। Inkstreak Studio आज़माइए: {link}",
+      hinglish: "Apni shaadi ki photos ko royal portraits mein badlo! Try Inkstreak Studio: {link}",
+    },
+    collection: {
+      en: "Wedding cards, wedding websites and photo portraits, all in one place. Made for Indian weddings: {link}",
+      hi: "शादी के कार्ड, शादी की वेबसाइट और फ़ोटो पोर्ट्रेट, सब एक जगह। भारतीय शादियों के लिए: {link}",
+      hinglish: "Wedding cards, wedding website aur photo portraits, sab ek jagah! Indian shaadiyon ke liye: {link}",
+    },
+  };
+  function shareMessage(kind, lang, link) {
+    const set = SHARE[kind] || SHARE.collection;
+    return (set[lang] || set.en).replace("{link}", link);
+  }
+  function waLink(text) { return `https://wa.me/?text=${encodeURIComponent(text)}`; }
+  function openWhatsApp(text) { window.open(waLink(text), "_blank", "noopener"); }
+
+  /// Shares an image to WhatsApp (or any app) where the phone allows it; otherwise downloads it
+  /// and opens WhatsApp with the text, so the person can attach the saved picture.
+  async function shareImage(blob, filename, text) {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return "shared"; }
+      catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
+    }
+    download(blob, filename);
+    toast(tr("Picture saved. Attach it in WhatsApp from your gallery.", "फ़ोटो सेव हो गई। WhatsApp में गैलरी से लगाइए।"), 4500);
+    setTimeout(() => openWhatsApp(text), 600);
+    return "downloaded";
+  }
+
+  function download(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = el("a", { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast(tr("Copied", "कॉपी हो गया")); }
+    catch { prompt(tr("Copy this:", "इसे कॉपी करें:"), text); }
+  }
+
+  // ---------- images ----------
+  /// Shrinks a photo in the browser (also removes location data, since it's redrawn).
+  function shrinkImage(file, maxSide = 1400, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error(tr("Please choose a photo.", "कृपया फ़ोटो चुनें।")));
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr("That photo couldn't be opened. Try another.", "यह फ़ोटो नहीं खुली। दूसरी आज़माइए।"))); };
+      img.src = url;
+    });
+  }
+  function loadImage(src) {
+    return new Promise((resolve, reject) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+  }
+
+  // ---------- dates ----------
+  function formatDate(iso, lang = "en", opts = {}) {
+    if (!iso) return "";
+    const d = new Date(`${iso}T12:00:00`);
+    if (isNaN(d)) return "";
+    const locale = lang === "hi" ? "hi-IN" : "en-IN";
+    return d.toLocaleDateString(locale, { weekday: opts.weekday === false ? undefined : "long", day: "numeric", month: "long", year: "numeric" });
+  }
+  function formatTime(t, lang = "en") {
+    if (!/^\d{2}:\d{2}$/.test(t || "")) return "";
+    const [h, m] = t.split(":").map(Number);
+    const d = new Date(2000, 0, 1, h, m);
+    return d.toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" });
+  }
+
+  // ---------- credits & payments (Razorpay) ----------
+  const PKEY = "ink-wedding-pass";
+  const getPass = () => localStorage.getItem(PKEY) || "";
+  const setPass = (p) => p && localStorage.setItem(PKEY, p);
+
+  async function credits() {
+    const pass = getPass();
+    if (!pass) return { create: 0, studio: 0 };
+    try { return await api(`pass?pass=${encodeURIComponent(pass)}`); } catch { return { create: 0, studio: 0, error: true }; }
+  }
+
+  function loadRazorpay() {
+    if (window.Razorpay) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = el("script", { src: "https://checkout.razorpay.com/v1/checkout.js" });
+      s.onload = resolve; s.onerror = () => reject(new Error(tr("Payment page couldn't load. Check your internet.", "पेमेंट पेज नहीं खुला। इंटरनेट देखें।")));
+      document.head.append(s);
+    });
+  }
+
+  /// Runs a real Razorpay payment. Resolves only after our server has verified it with Razorpay.
+  async function buy(sku, extra = {}) {
+    const cfg = await config();
+    if (!cfg.features.payments) throw new Error(tr("Payments open very soon. Nothing has been charged.", "पेमेंट बहुत जल्द शुरू होगा। कोई पैसा नहीं कटा।"));
+    track("wedding_checkout_start", { sku });
+    const order = await api("order", { body: { sku, pass: getPass(), ...extra } });
+    if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
+    await loadRazorpay();
+    return new Promise((resolve, reject) => {
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Inkstreak",
+        description: order.label,
+        theme: { color: "#7A1F2B" },
+        handler: async (r) => {
+          try {
+            const done = await api("verify", { body: { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature } });
+            track("wedding_purchase", { sku });
+            resolve(done);
+          } catch (e) { reject(e); }
+        },
+        modal: { ondismiss: () => reject(Object.assign(new Error(tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।")), { cancelled: true })) },
+      });
+      rzp.on("payment.failed", (resp) => reject(new Error(resp?.error?.description || tr("Payment failed. Nothing was charged.", "पेमेंट नहीं हुआ।"))));
+      rzp.open();
+    });
+  }
+
+  /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
+  async function buySheet(product, title, note) {
+    const cfg = await config();
+    const packs = Object.entries(cfg.prices).filter(([, p]) => p.product === product);
+    return new Promise((resolve) => {
+      const status = el("div");
+      const s = sheet(title,
+        note ? el("p", { class: "muted small" }, note) : null,
+        !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
+        el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
+          class: `pack${i === packs.length - 1 ? " best" : ""}`,
+          disabled: !cfg.features.payments,
+          onclick: async (e) => {
+            const btn = e.currentTarget;
+            status.replaceChildren();
+            busy(btn, true);
+            try { const r = await buy(id); s.close(); resolve(r); }
+            catch (err) { status.replaceChildren(el("div", { class: `notice${err.cancelled ? "" : " bad"}` }, err.message)); }
+            finally { busy(btn, false); }
+          },
+        }, el("span", {}, el("strong", {}, p.label), el("br"), el("span", { class: "muted small" }, p.credits ? `₹${(p.rupees / p.credits).toFixed(1)} ${tr("each", "प्रति")}` : "")), el("b", {}, `₹${p.rupees}`)))),
+        status,
+        el("p", { class: "muted small", style: "margin-top:10px" }, tr("Secure payment by Razorpay: UPI, cards, net banking. Credits are saved on this phone.", "Razorpay से सुरक्षित पेमेंट: UPI, कार्ड, नेट बैंकिंग। क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
+      );
+    });
+  }
+
+
+  // ---------- wedding sites (Shaadi) ----------
+  // Page themes. "card" is the Create design used for the downloadable invitation.
+  const THEMES = {
+    ivory: { en: "Ivory", hi: "आइवरी", bg: "#FBF6EC", bg2: "#F3E7D2", ink: "#2A1A16", accent: "#B8893A", hero: ["#FBF6EC", "#F0E0C4"], heroInk: "#2A1A16", card: "minimal" },
+    marigold: { en: "Marigold", hi: "गेंदा", bg: "#FFF7E8", bg2: "#FDE7BF", ink: "#4A1F10", accent: "#D9731A", hero: ["#F7A531", "#D9661A"], heroInk: "#FFF8EA", card: "punjabi" },
+    royal: { en: "Royal maroon", hi: "शाही मैरून", bg: "#FBF4EC", bg2: "#F2E0CF", ink: "#2A1A16", accent: "#B8893A", hero: ["#86202F", "#4A0C16"], heroInk: "#F8E9C6", card: "traditional" },
+    rose: { en: "Blush rose", hi: "गुलाबी", bg: "#FFF6F3", bg2: "#F9E1DB", ink: "#4A2228", accent: "#C26A78", hero: ["#F7D8D2", "#EDB9B5"], heroInk: "#4A2228", card: "floral" },
+    emerald: { en: "Emerald", hi: "पन्ना", bg: "#F6F8F3", bg2: "#E2ECE3", ink: "#14302A", accent: "#B8913E", hero: ["#145347", "#0A2E27"], heroInk: "#F5E7C6", card: "muslim" },
+    temple: { en: "Temple gold", hi: "मंदिर सुनहरा", bg: "#FBF6EA", bg2: "#EFE2C4", ink: "#1E2A1F", accent: "#B8893A", hero: ["#0F4A36", "#083024"], heroInk: "#FBEFD2", card: "south" },
+    midnight: { en: "Midnight gold", hi: "रात सुनहरी", bg: "#F7F4EE", bg2: "#E9E2D3", ink: "#1A1714", accent: "#B8913E", hero: ["#1D1E2C", "#0C0D15"], heroInk: "#E9CD82", card: "gold" },
+  };
+
+  function inviteText(site, lang, link, guest) {
+    const date = formatDate(site.date, lang === "hi" ? "hi" : "en");
+    const venue = site.venue ? `\n📍 ${site.venue}` : "";
+    const g = guest ? (lang === "hi" ? `प्रिय ${guest},\n` : `Dear ${guest},\n`) : "";
+    if (lang === "hi") return `${g}💌 ${site.bride} और ${site.groom} के शुभ विवाह में आप सादर आमंत्रित हैं\n📅 ${date}${venue}\n\nपूरी जानकारी, लोकेशन और RSVP:\n${link}`;
+    if (lang === "hinglish") return `${g}💌 ${site.bride} aur ${site.groom} ki shaadi mein aap sab aamantrit hain!\n📅 ${date}${venue}\n\nDetails, location aur RSVP:\n${link}`;
+    return `${g}💌 You're invited to the wedding of ${site.bride} & ${site.groom}\n📅 ${date}${venue}\n\nDetails, location & RSVP:\n${link}`;
+  }
+
+  function siteLink(slug, guest) {
+    return `${SITE}/w/${slug}${guest ? `?to=${encodeURIComponent(guest)}` : ""}`;
+  }
+
+  /// Draws a QR code for `text` onto a new canvas (uses qrcode.js, MIT).
+  function qrCanvas(text, px = 512, dark = "#2A1A16") {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), quiet = 4, cell = Math.floor(px / (n + quiet * 2));
+    const c = document.createElement("canvas");
+    c.width = c.height = cell * (n + quiet * 2);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = dark;
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) ctx.fillRect((col + quiet) * cell, (r + quiet) * cell, cell, cell);
+    return c;
+  }
+
+  function directionsUrl(mapUrl, venue) {
+    if (mapUrl) return mapUrl;
+    return venue ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(venue)}` : "";
+  }
+  function mapEmbedUrl(venue) {
+    return venue ? `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed` : "";
+  }
+  function calendarUrl(title, date, time, venue, details) {
+    if (!date) return "";
+    const d = date.replace(/-/g, "");
+    let dates;
+    if (/^\d{2}:\d{2}$/.test(time || "")) {
+      const start = new Date(`${date}T${time}:00+05:30`), end = new Date(start.getTime() + 4 * 3600e3);
+      const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      dates = `${z(start)}/${z(end)}`;
+    } else {
+      const next = new Date(`${date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+      dates = `${d}/${next.toISOString().slice(0, 10).replace(/-/g, "")}`;
+    }
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
+  }
+
+  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet };
+})();

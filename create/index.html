@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inkstreak Create: free wedding invitation & Shaadi Mubarak card maker</title>
+<meta name="description" content="Make wedding invitations, Haldi, Mehendi, Sangeet and reception cards, Shaadi Mubarak wishes and WhatsApp status images in Hindi, English or Hinglish. Free, on your phone, ready for WhatsApp.">
+<link rel="canonical" href="https://inkstreak.app/create/">
+<meta name="theme-color" content="#7A1F2B">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Inkstreak">
+<meta property="og:title" content="Make a wedding card in 1 minute, free">
+<meta property="og:description" content="Invitations, Shaadi Mubarak wishes, Haldi, Mehendi, Sangeet cards and WhatsApp status. Hindi, English, Hinglish.">
+<meta property="og:url" content="https://inkstreak.app/create/"><meta property="og:image" content="https://inkstreak.app/wedding/og-wedding.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Mukta:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/create/create.css">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="fe1f036c-1ed7-4bc9-9ce5-910496a35b1e"></script>
+</head>
+<body>
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/wedding/"><span class="mark">✦</span><span>Inkstreak <small>Create</small></span></a>
+  <nav class="wnav" aria-label="Wedding"><a href="/create/" aria-current="page">Create</a><a href="/shaadi/">Shaadi</a><a href="/studio/">Studio</a><a href="/wedding/#pricing">Pricing</a></nav>
+  <button class="lang-toggle" type="button">हिंदी</button>
+</div></header>
+
+<main>
+  <!-- Step 1: pick what to make -->
+  <section id="picker" class="section" style="padding-top:28px">
+    <div class="wrap">
+      <span class="eyebrow" data-hi="इंकस्ट्रीक क्रिएट">Inkstreak Create</span>
+      <h1 style="font-size:clamp(2rem,6vw,3.2rem)" data-hi="आज क्या बनाना है?">What do you want to make?</h1>
+      <p class="muted" data-hi="एक चुनिए। नाम और तारीख़ भरिए, और WhatsApp पर भेजिए। मुफ़्त।">Pick one. Add names and the date, then send it on WhatsApp. Free.</p>
+      <div id="types" class="types"></div>
+    </div>
+  </section>
+
+  <!-- Step 2: edit & preview -->
+  <section id="editor" class="editor" hidden>
+    <div class="wrap ed-grid">
+      <div class="ed-preview">
+        <div class="pv-frame"><canvas id="card" aria-label="Card preview"></canvas><div class="pv-loading" id="pv-loading" hidden><span class="spin"></span></div></div>
+        <p class="muted small center" id="pv-note" data-hi="यह असली साइज़ की झलक है।">This is exactly what you'll download.</p>
+      </div>
+
+      <div class="ed-controls">
+        <div class="ed-head">
+          <button class="linkbtn" id="change-type" type="button">← <span data-hi="दूसरा कार्ड चुनें">Choose another card</span></button>
+          <h2 id="type-title" style="margin:.3em 0 .1em">Wedding invitation</h2>
+        </div>
+
+        <div class="ctl">
+          <span class="label" data-hi="डिज़ाइन">Design</span>
+          <div id="styles" class="styles" role="group" aria-label="Design"></div>
+        </div>
+
+        <div class="ctl two">
+          <div><span class="label" data-hi="भाषा">Language</span>
+            <div class="seg" id="lang" role="group" aria-label="Card language">
+              <button type="button" data-v="en" aria-pressed="true">English</button><button type="button" data-v="hi" aria-pressed="false">हिंदी</button><button type="button" data-v="hinglish" aria-pressed="false">Hinglish</button>
+            </div></div>
+          <div><span class="label" data-hi="साइज़">Size</span>
+            <div class="seg" id="format" role="group" aria-label="Size"></div></div>
+        </div>
+
+        <div class="ctl">
+          <div class="grid2">
+            <label class="field"><span id="l-bride" data-hi="दुल्हन का नाम">Bride's name</span><input type="text" id="bride" maxlength="40" autocomplete="off" placeholder="Priya" data-hi-ph="प्रिया"></label>
+            <label class="field"><span id="l-groom" data-hi="दूल्हे का नाम">Groom's name</span><input type="text" id="groom" maxlength="40" autocomplete="off" placeholder="Rahul" data-hi-ph="राहुल"></label>
+          </div>
+          <div class="grid2" id="row-date">
+            <label class="field"><span data-hi="तारीख़">Date</span><input type="date" id="date"></label>
+            <label class="field" id="f-time"><span data-hi="समय">Time</span><input type="time" id="time"></label>
+          </div>
+          <label class="field" id="f-years" hidden><span data-hi="कितने साल?">How many years?</span><input type="number" id="years" min="1" max="80" inputmode="numeric" placeholder="25"></label>
+          <label class="field" id="f-venue"><span data-hi="जगह">Venue</span><input type="text" id="venue" maxlength="120" placeholder="Hotel Rajmahal, Jaipur" data-hi-ph="होटल राजमहल, जयपुर"></label>
+          <label class="field"><span id="l-from" data-hi="किसकी ओर से (वैकल्पिक)">From (optional)</span><input type="text" id="from" maxlength="80" placeholder="Sharma family" data-hi-ph="शर्मा परिवार"></label>
+        </div>
+
+        <div class="ctl">
+          <div class="row-between"><span class="label" data-hi="लिखावट">Words on the card</span>
+            <span><button class="btn ghost small" type="button" id="next-line">↻ <span data-hi="दूसरी लाइन">Another line</span></button>
+            <button class="btn gold small" type="button" id="ai-write">✨ <span data-hi="AI से लिखवाएँ">Write with AI</span></button></span></div>
+          <label class="field"><span class="small muted" data-hi="शीर्षक">Heading</span><input type="text" id="title" maxlength="80"></label>
+          <label class="field" id="f-kicker"><span class="small muted" data-hi="ऊपर की लाइन">Top line</span><input type="text" id="kicker" maxlength="140"></label>
+          <label class="field"><span class="small muted" data-hi="संदेश">Message</span><textarea id="message" maxlength="240" rows="2"></textarea></label>
+          <label class="field"><span class="small muted" data-hi="आशीर्वाद की लाइन (वैकल्पिक)">Blessing line (optional)</span><select id="blessing"></select>
+            <small data-hi="अपने परिवार की परंपरा के अनुसार चुनें।">Choose one that fits your family, or leave it out.</small></label>
+        </div>
+
+        <div class="ctl">
+          <span class="label" data-hi="फ़ोटो (वैकल्पिक)">Photo (optional)</span>
+          <div class="photo-row">
+            <label class="btn ghost small"><input type="file" id="photo" accept="image/*" hidden>📷 <span data-hi="फ़ोटो लगाएँ">Add a photo</span></label>
+            <div class="seg" id="shape" role="group" aria-label="Photo shape" hidden><button type="button" data-v="circle" aria-pressed="true" data-hi="गोल">Round</button><button type="button" data-v="arch" aria-pressed="false" data-hi="मेहराब">Arch</button></div>
+            <button class="linkbtn small" id="photo-remove" type="button" hidden data-hi="हटाएँ">Remove</button>
+          </div>
+          <p class="muted small" style="margin-top:8px" data-hi="फ़ोटो आपके फ़ोन पर ही रहती है; कहीं अपलोड नहीं होती।">Your photo stays on your phone. It isn't uploaded anywhere. <a href="/studio/">Make it a portrait with Studio →</a></p>
+        </div>
+
+        <div class="ctl credits" id="credit-line"></div>
+      </div>
+    </div>
+
+    <div class="actionbar">
+      <div class="wrap ab-row">
+        <button class="btn wa" id="share" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg> <span>WhatsApp</span></button>
+        <button class="btn ghost" id="download" type="button">⬇ <span data-hi="डाउनलोड">Download</span></button>
+        <button class="btn gold" id="premium" type="button">★ <span data-hi="बिना निशान">No mark</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wfoot" id="foot"><div class="wrap row">
+  <span>© Inkstreak · <span data-hi="भारतीय शादियों के लिए बनाया">Made for Indian weddings</span></span>
+  <nav><a href="/wedding/">Wedding home</a><a href="/shaadi/">Wedding website</a><a href="/studio/">Photo studio</a><a href="/wedding/privacy.html">Privacy</a><a href="mailto:support@inkstreak.app">Help</a></nav>
+</div></footer>
+
+<script src="/wedding/common.js"></script>
+<script src="/wedding/cards.js"></script>
+<script src="/create/create.js"></script>
+</body>
+</html>
