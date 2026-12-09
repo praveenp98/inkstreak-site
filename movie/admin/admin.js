@@ -1,0 +1,204 @@
+/* Shaadi Movie admin: watch production, redo weak scenes, render title cards, assemble, approve and deliver.
+   The admin key never lives in the code: you type it once and it stays in this browser only. */
+(function () {
+  const W = window.Wedding;
+  const { el, toast } = W;
+  const app = document.getElementById("app");
+  const KEY = "ink-movie-admin";
+  let timer;
+
+  async function call(path, body) {
+    const init = { method: body ? "POST" : "GET", headers: { "x-admin-key": localStorage.getItem(KEY) || "" } };
+    if (body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(body); }
+    const res = await fetch(`${W.API}/api/wedding/${path}`, init);
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { localStorage.removeItem(KEY); login(data.error); throw new Error(data.error); }
+    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+    return data;
+  }
+  const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
+
+  function login(msg) {
+    clearTimeout(timer);
+    const input = el("input", { type: "password", placeholder: "MOVIE_ADMIN_KEY", style: "width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit" });
+    app.replaceChildren(el("div", { class: "panel", style: "max-width:420px;margin:40px auto" }, el("h2", {}, "Admin sign in"),
+      msg ? el("div", { class: "notice bad" }, msg) : null, input,
+      el("button", { class: "btn block", style: "margin-top:12px", type: "button", onclick: () => { localStorage.setItem(KEY, input.value.trim()); list().catch(() => {}); } }, "Sign in")));
+  }
+  document.getElementById("logout").onclick = () => { localStorage.removeItem(KEY); login(); };
+
+  async function list() {
+    clearTimeout(timer);
+    if (!localStorage.getItem(KEY)) return login();
+    history.replaceState(null, "", location.pathname);
+    app.replaceChildren(el("p", {}, "Loading…"));
+    const { orders } = await call("movie-admin?list=1");
+    const waiting = orders.filter((o) => ["review", "ready", "failed"].includes(o.status)).length;
+    app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
+      el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you`),
+      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "Ordered", "Paid", "WhatsApp"].map((t) => el("th", {}, t))),
+        ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
+          el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null),
+          el("td", {}, `${o.minutes} min`), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone))))
+        : el("p", {}, "No orders yet."));
+    timer = setTimeout(list, 60000);
+  }
+
+  // ---------- title cards (rendered here so Hindi text and our fonts come out right) ----------
+  const isDeva = (s) => /[ऀ-ॿ]/.test(s);
+  function wrap(ctx, text, maxW) {
+    const words = String(text || "").split(/\s+/); const lines = []; let line = "";
+    for (const w of words) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    return lines;
+  }
+  async function renderCard(canvas, format, kind, eyebrow, title, line) {
+    const wide = format === "wide";
+    const Wd = wide ? 1920 : 1080, Ht = wide ? 1080 : 1920;
+    canvas.width = Wd; canvas.height = Ht;
+    const c = canvas.getContext("2d");
+    const g = c.createRadialGradient(Wd / 2, Ht * 0.42, 40, Wd / 2, Ht / 2, Math.max(Wd, Ht) * 0.75);
+    g.addColorStop(0, "#5A1422"); g.addColorStop(0.55, "#2A0910"); g.addColorStop(1, "#0E0406");
+    c.fillStyle = g; c.fillRect(0, 0, Wd, Ht);
+    const m = Math.round(Math.min(Wd, Ht) * 0.05);
+    c.strokeStyle = "rgba(217,183,106,.55)"; c.lineWidth = 3; c.strokeRect(m, m, Wd - 2 * m, Ht - 2 * m);
+    c.strokeStyle = "rgba(217,183,106,.25)"; c.lineWidth = 1.5; c.strokeRect(m + 14, m + 14, Wd - 2 * m - 28, Ht - 2 * m - 28);
+    const fTitle = isDeva(title) ? "Rozha One" : kind === "chapter" ? "Cormorant Garamond" : "Great Vibes";
+    const fLine = isDeva(line) ? "Tiro Devanagari Hindi" : "Cormorant Garamond";
+    const fEye = isDeva(eyebrow) ? "Tiro Devanagari Hindi" : "Poppins";
+    const base = Math.min(Wd, Ht);
+    const sizes = { eye: base * 0.03, title: base * (kind === "chapter" ? 0.085 : fTitle === "Great Vibes" ? 0.12 : 0.09), line: base * 0.045 };
+    await Promise.all([`600 ${sizes.title}px "${fTitle}"`, `${sizes.title}px "${fTitle}"`, `italic 500 ${sizes.line}px "${fLine}"`, `500 ${sizes.line}px "${fLine}"`, `600 ${sizes.eye}px "${fEye}"`].map((f) => document.fonts.load(f).catch(() => {})));
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const maxW = Wd - m * 4;
+    c.font = `${fTitle === "Great Vibes" || fTitle === "Rozha One" ? "" : "600 "}${sizes.title}px "${fTitle}"`;
+    const tl = wrap(c, title, maxW);
+    c.font = `${isDeva(line) ? "" : "italic "}500 ${sizes.line}px "${fLine}"`;
+    const ll = wrap(c, line, maxW * 0.85);
+    const block = sizes.eye * 2.2 + tl.length * sizes.title * 1.15 + sizes.line * 1.2 + ll.length * sizes.line * 1.4;
+    let y = Ht / 2 - block / 2;
+    if (eyebrow) {
+      c.font = `600 ${sizes.eye}px "${fEye}"`; c.fillStyle = "#E3C27A";
+      if (!isDeva(eyebrow) && "letterSpacing" in c) c.letterSpacing = `${Math.round(sizes.eye * 0.3)}px`;
+      c.fillText(isDeva(eyebrow) ? eyebrow : eyebrow.toUpperCase(), Wd / 2, y + sizes.eye / 2);
+      if ("letterSpacing" in c) c.letterSpacing = "0px";
+    }
+    y += sizes.eye * 2.2;
+    c.font = `${fTitle === "Great Vibes" || fTitle === "Rozha One" ? "" : "600 "}${sizes.title}px "${fTitle}"`; c.fillStyle = "#FFF4DC";
+    for (const t of tl) { c.fillText(t, Wd / 2, y + sizes.title * 0.55); y += sizes.title * 1.15; }
+    y += sizes.line * 0.3;
+    c.strokeStyle = "#B8893A"; c.lineWidth = 2; c.beginPath(); c.moveTo(Wd / 2 - base * 0.12, y); c.lineTo(Wd / 2 + base * 0.12, y); c.stroke();
+    c.fillStyle = "#D9B76A"; c.beginPath(); c.arc(Wd / 2, y, 6, 0, Math.PI * 2); c.fill();
+    y += sizes.line * 0.9;
+    c.font = `${isDeva(line) ? "" : "italic "}500 ${sizes.line}px "${fLine}"`; c.fillStyle = "#EAD7B6";
+    for (const t of ll) { c.fillText(t, Wd / 2, y + sizes.line * 0.6); y += sizes.line * 1.4; }
+  }
+  function cardSpecs(o, edits) {
+    const s = o.script;
+    const hi = o.lang === "hi";
+    const out = [{ name: "open", kind: "open", eyebrow: hi ? "एक प्रेम कहानी" : "A love story", title: s.title, line: s.tagline }];
+    s.chapters.forEach((ch, i) => out.push({ name: `ch${i}`, kind: "chapter", eyebrow: hi ? `अध्याय ${i + 1}` : `Chapter ${i + 1}`, title: ch.title, line: ch.line }));
+    out.push({ name: "close", kind: "close", eyebrow: "", title: s.closing.title, line: s.closing.line });
+    return out.map((c) => ({ ...c, ...(edits[c.name] || {}) }));
+  }
+
+  // ---------- one order ----------
+  async function detail(id) {
+    clearTimeout(timer);
+    history.replaceState(null, "", `#${id}`);
+    const { order: o, jobs } = await call(`movie-admin?id=${encodeURIComponent(id)}`);
+    const busyStates = ["paid", "writing", "filming", "assembling"];
+    const act = async (btn, payload, msg) => {
+      W.busy(btn, true);
+      try { await call("movie-admin", { id, ...payload }); if (msg) toast(msg); await detail(id); }
+      catch (e) { toast(e.message, 6000); W.busy(btn, false); }
+    };
+    const job = (f) => jobs[f] || {};
+    const badge = (j) => el("span", { class: `badge ${j.status === "done" ? "delivered" : j.status === "failed" ? "failed" : j.status ? "filming" : ""}` }, j.status || "waiting", j.tries > 1 ? ` · try ${j.tries}` : "");
+    const a = o.answers || {};
+    const statusLink = `${W.SITE}/movie/status/#id=${o.id}&key=${o.key || ""}`;
+    const phone = (o.contact?.phone || "").replace(/\D/g, "");
+    const waPhone = phone.length === 10 ? `91${phone}` : phone;
+
+    const head = el("div", {},
+      el("button", { class: "btn small ghost", type: "button", onclick: list }, "← All orders"),
+      el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
+      el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes} min · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
+      o.note ? el("div", { class: "notice bad" }, o.note) : null,
+      el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0" },
+        el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "advance" }, "Checked for progress") }, "Nudge production"),
+        o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
+        el("a", { class: "btn small ghost", href: statusLink, target: "_blank", rel: "noopener" }, "Couple's page"),
+        waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
+
+    const story = el("details", {}, el("summary", {}, "Their answers"), el("dl", { class: "kv" }, ...Object.entries(a).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
+      el("div", { style: "display:flex;gap:10px;margin-top:10px" }, ...["bride", "groom"].map((r) => el("img", { src: o.photos?.[r], alt: r, style: "width:120px;border-radius:8px" }))));
+
+    const parts = [head, story];
+    if (o.script) {
+      const s = o.script;
+      parts.push(el("h2", { class: "sec" }, `“${s.title}” · ${s.tagline}`));
+      const music = job("music");
+      parts.push(el("p", {}, "Music: ", badge(music), " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
+        el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, "Redo music")));
+      s.chapters.forEach((ch, ci) => {
+        parts.push(el("h3", { style: "margin:18px 0 8px" }, `Chapter ${ci + 1}: ${ch.title}`), el("p", { class: "muted small" }, ch.line));
+        parts.push(el("div", { class: `shots${o.format === "wide" ? " wide" : ""}` }, s.shots.filter((x) => x.chapter === ci).map((shot) => {
+          const st = job(`still:${shot.i}`), cl = job(`clip:${shot.i}`);
+          const img = el("textarea", { "aria-label": "Image prompt" }); img.value = shot.image;
+          const mo = el("textarea", { "aria-label": "Motion prompt", style: "min-height:44px" }); mo.value = shot.motion;
+          return el("div", { class: "shot" },
+            el("div", { class: "small" }, el("b", {}, `Scene ${shot.i + 1}`), ` · ${shot.who} · image `, badge(st), " clip ", badge(cl)),
+            el("div", { class: "media" },
+              st.url ? el("a", { href: st.url, target: "_blank", rel: "noopener" }, el("img", { src: st.url, alt: "", loading: "lazy" })) : el("div", { class: "ph" }, st.error || "image"),
+              cl.url ? el("video", { src: cl.url, controls: true, muted: true, loop: true, playsinline: true, preload: "none", poster: st.url || "" }) : el("div", { class: "ph" }, cl.error || "clip")),
+            img, mo,
+            el("div", { class: "row" },
+              el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `still:${shot.i}`, image: img.value, motion: mo.value }, "Remaking image and clip") }, "Redo image"),
+              el("button", { class: "btn small ghost", type: "button", disabled: !st.url, onclick: (e) => act(e.currentTarget, { action: "redo", field: `clip:${shot.i}`, motion: mo.value }, "Remaking clip") }, "Redo clip")));
+        })));
+      });
+
+      if (["review", "ready", "assembling"].includes(o.status)) {
+        const edits = {};
+        const wrapCards = el("div", { class: "cards" });
+        const fields = el("div", { class: "cardfields" });
+        const draw = async () => {
+          const specs = cardSpecs(o, edits);
+          wrapCards.replaceChildren(...specs.map((c) => { const cv = el("canvas", { "data-name": c.name }); renderCard(cv, o.format, c.kind, c.eyebrow, c.title, c.line); return cv; }));
+        };
+        cardSpecs(o, {}).forEach((c) => {
+          const t = el("input", { value: c.title, oninput: (e) => { edits[c.name] = { ...(edits[c.name] || {}), title: e.target.value }; draw(); } });
+          const l = el("input", { value: c.line, oninput: (e) => { edits[c.name] = { ...(edits[c.name] || {}), line: e.target.value }; draw(); } });
+          fields.append(el("div", { class: "small muted" }, c.name), t, l);
+        });
+        draw();
+        const go = el("button", { class: "btn", type: "button", disabled: o.status === "assembling", onclick: async () => {
+          W.busy(go, true, "Uploading title cards…");
+          try {
+            for (const cv of wrapCards.querySelectorAll("canvas")) {
+              await call("movie-admin", { id, action: "card", name: cv.dataset.name, image: cv.toDataURL("image/jpeg", 0.92) });
+            }
+            W.busy(go, false); W.busy(go, true, "Joining the film…");
+            await call("movie-admin", { id, action: "assemble" });
+            toast("Assembling. This takes a few minutes.");
+            await detail(id);
+          } catch (e) { toast(e.message, 6000); W.busy(go, false); }
+        } }, o.status === "ready" ? "Re-assemble with these cards" : "Assemble the film");
+        parts.push(el("h2", { class: "sec" }, "Title cards"), el("p", { class: "muted small" }, "Edit the words if needed. Failed scenes are left out of the film automatically; redo them first if you want them in."), fields, wrapCards, go);
+      }
+      if (o.status === "ready" || o.status === "delivered") {
+        parts.push(el("h2", { class: "sec" }, o.status === "ready" ? "Watch it all the way through, then deliver" : "Delivered"),
+          el("video", { src: o.final, controls: true, playsinline: true, style: `width:100%;max-width:${o.format === "wide" ? 900 : 420}px;border-radius:12px;background:#000` }));
+        if (o.status === "ready") parts.push(el("div", { style: "margin-top:10px" }, el("button", { class: "btn gold", type: "button", onclick: (e) => act(e.currentTarget, { action: "deliver" }, "Delivered. Now send the couple their link on WhatsApp.") }, "Approve and deliver")));
+      }
+    } else if (busyStates.includes(o.status)) parts.push(el("p", { class: "muted" }, "Writing the script…"));
+
+    app.replaceChildren(...parts);
+    if (busyStates.includes(o.status)) timer = setTimeout(async () => { await call("movie-admin", { id, action: "advance" }).catch(() => {}); detail(id); }, 15000);
+  }
+
+  const start = location.hash.slice(1);
+  if (!localStorage.getItem(KEY)) login();
+  else (start ? detail(start) : list()).catch((e) => app.replaceChildren(el("div", { class: "notice bad" }, e.message)));
+})();

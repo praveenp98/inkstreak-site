@@ -13,7 +13,8 @@
 .fan.f2{left:21%;z-index:2;transform:translateY(-4px)}
 .hero-art:hover .f1{transform:rotate(-11deg) translate(-8px,30px)}.hero-art:hover .f3{transform:rotate(11deg) translate(8px,30px)}
 .prod-grid{display:grid;gap:18px;margin-top:24px}
-@media (min-width:860px){.prod-grid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:620px){.prod-grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.prod-grid{grid-template-columns:repeat(4,1fr)}}
 .prod{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column}
 .prod h3{font-size:1.9rem;margin:14px 0 0}
 .prod-sub{color:var(--maroon);font-weight:600;margin:0 0 8px}
