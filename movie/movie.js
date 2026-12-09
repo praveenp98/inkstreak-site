@@ -246,6 +246,13 @@
     draw(open || Boolean(note(s.id)));
     return box;
   }
+  /// 3D picture for an answer (Fluent Emoji, MIT licence, served from /movie/emoji/). Falls back to the plain emoji.
+  function pic(icon) {
+    const code = [...icon].map((c) => c.codePointAt(0).toString(16)).join("-");
+    const img = el("img", { src: `/movie/emoji/${code}.webp`, alt: "", loading: "lazy", decoding: "async", width: "44", height: "44" });
+    img.onerror = () => img.replaceWith(icon);
+    return img;
+  }
   function renderPick(s) {
     const multi = s.type === "multi";
     const list = el("div", { class: "picks", role: "group" });
@@ -268,16 +275,16 @@
         const here = at;
         setTimeout(() => { if (at === here) go(1); }, 260); // tapping an answer moves on, like turning a page
       },
-    }, el("span", { class: "ic", "aria-hidden": "true" }, icon),
+    }, el("span", { class: "ic", "aria-hidden": "true" }, pic(icon)),
       el("span", { class: "tx" }, el("b", {}, T(en, hi, hg)), den ? el("small", {}, T(den, dhi, dhg)) : null),
       multi ? el("span", { class: "tick", "aria-hidden": "true" }, isOn(v) ? "✓" : "") : null)));
     draw();
     const out = [];
     if (s.top) {
       out.push(langPills(), el("div", { class: "badges" },
-        el("span", {}, T("⏱ About 5 minutes", "⏱ लगभग 5 मिनट", "⏱ Bas 5 minute")),
-        el("span", {}, T("🎁 Free poster", "🎁 मुफ़्त पोस्टर", "🎁 Free poster")),
-        el("span", {}, T("🔒 Payment only at the end", "🔒 पेमेंट सबसे आख़िर में", "🔒 Payment sabse last mein"))));
+        el("span", {}, T("About 5 minutes", "लगभग 5 मिनट", "Bas 5 minute")),
+        el("span", {}, T("Free poster", "मुफ़्त पोस्टर", "Free poster")),
+        el("span", {}, T("Pay only at the end", "पेमेंट सबसे आख़िर में", "Payment sabse last mein"))));
     }
     out.push(...H(s.title(), s.hint), list);
     if (s.write) out.push(write = writeBox(s, state.picks[s.id] === OTHER));
@@ -406,6 +413,7 @@
     const status = el("div");
     const tiers = options(() => state.minutes, (v) => { state.minutes = v; payBtn.textContent = payLabel(); },
       TIERS.map((t) => [t.m, t.name.map((n) => `${n} · ${rupees(price(t.sku))}`), t.list[1]]));
+    tiers.classList.add("one-col");
     const phone = el("input", { type: "tel", inputmode: "tel", placeholder: "98765 43210", value: state.contact.phone || "", oninput: (e) => { state.contact.phone = e.target.value; save(); } });
     const email = el("input", { type: "email", placeholder: "you@example.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); } });
     const payLabel = () => { const p = rupees(price(TIERS.find((t) => t.m === state.minutes).sku)); return T(`Pay ${p} and make the film`, `${p} देकर फ़िल्म बनवाएँ`, `${p} pay karke film banwayein`); };
@@ -446,7 +454,7 @@
       tiers,
       el("label", { class: "field" }, el("span", {}, T("Your WhatsApp number (we send the film link here)", "आपका WhatsApp नंबर (फ़िल्म का लिंक यहीं आएगा)", "Aapka WhatsApp number (film ka link yahin aayega)")), phone),
       el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
-      el("p", { class: "hint small" }, T("Ready in about 48 hours. A person on our team checks every film before you get it. Pay by UPI, card or net banking.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है। UPI, कार्ड या नेट बैंकिंग से पेमेंट।", "Lagbhag 48 ghante mein ready. Bhejne se pehle hamari team har film dekhti hai. UPI, card ya net banking se payment.")),
+      el("p", { class: "hint small" }, T("Ready in about 48 hours. A person on our team checks every film before you get it.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है।", "Lagbhag 48 ghante mein ready. Bhejne se pehle hamari team har film dekhti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
       payBtn, status];
   }
 
@@ -473,7 +481,8 @@
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
     const vis = visible(); const n = vis.indexOf(s) + 1;
     document.querySelector(".wz-bar i").style.width = `${(n / vis.length) * 100}%`;
-    document.querySelector(".wz-count").textContent = T(`Step ${n} of ${vis.length}`, `${vis.length} में से ${n}`, `Step ${n}/${vis.length}`);
+    document.querySelector(".wz-count").textContent = T(`Step ${n} of ${vis.length}`, `चरण ${n} / ${vis.length}`, `Step ${n}/${vis.length}`);
+    document.querySelector(".wz-pct").textContent = T(`${Math.round((n / vis.length) * 100)}% done`, `${Math.round((n / vis.length) * 100)}% पूरा`, `${Math.round((n / vis.length) * 100)}% done`);
     syncNext();
     if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: lang() }); }
   }
