@@ -76,7 +76,7 @@
       ], "/shaadi/", W.tr("Make a website", "वेबसाइट बनाएँ")),
     );
     document.getElementById("pay-note").textContent = cfg.features.payments
-      ? W.tr("One-time payments through Razorpay (UPI, cards, net banking).", "Razorpay से एक बार का भुगतान (UPI, कार्ड, नेट बैंकिंग)।")
+      ? W.payNote(cfg)
       : W.tr("Paid extras open very soon. Everything free works today.", "पेड सुविधाएँ बहुत जल्द। मुफ़्त सब कुछ आज से चालू।");
   }
 

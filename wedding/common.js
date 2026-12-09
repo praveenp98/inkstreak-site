@@ -203,7 +203,7 @@
     return d.toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" });
   }
 
-  // ---------- credits & payments (Razorpay) ----------
+  // ---------- credits & payments (hosted checkout: Dodo Payments or Creem) ----------
   const PKEY = "ink-wedding-pass";
   const getPass = () => localStorage.getItem(PKEY) || "";
   const setPass = (p) => p && localStorage.setItem(PKEY, p);
@@ -214,44 +214,70 @@
     try { return await api(`pass?pass=${encodeURIComponent(pass)}`); } catch { return { create: 0, studio: 0, error: true }; }
   }
 
-  function loadRazorpay() {
-    if (window.Razorpay) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const s = el("script", { src: "https://checkout.razorpay.com/v1/checkout.js" });
-      s.onload = resolve; s.onerror = () => reject(new Error(tr("Payment page couldn't load. Check your internet.", "पेमेंट पेज नहीं खुला। इंटरनेट देखें।")));
-      document.head.append(s);
-    });
+  /// The line shown under pay buttons. Dodo offers UPI in India; Creem is cards only.
+  function payNote(cfg) {
+    return cfg.paymentProvider === "dodo"
+      ? tr("Secure payment by UPI or card. You'll come straight back here after paying.", "UPI या कार्ड से सुरक्षित पेमेंट। पेमेंट के बाद आप सीधे यहीं लौट आएँगे।")
+      : tr("Secure card payment. You'll come straight back here after paying.", "कार्ड से सुरक्षित पेमेंट। पेमेंट के बाद आप सीधे यहीं लौट आएँगे।");
   }
 
-  /// Runs a real Razorpay payment. Resolves only after our server has verified it with Razorpay.
+  /// Sends the buyer to the payment page. They come back to this page with ?ink_order=...,
+  /// and finishPurchase() below asks our server to confirm the payment with the provider.
   async function buy(sku, extra = {}) {
     const cfg = await config();
     if (!cfg.features.payments) throw new Error(tr("Payments open very soon. Nothing has been charged.", "पेमेंट बहुत जल्द शुरू होगा। कोई पैसा नहीं कटा।"));
+    if (cfg.sellable && !cfg.sellable.includes(sku)) throw new Error(tr("This pack isn't on sale yet. Nothing has been charged.", "यह पैक अभी उपलब्ध नहीं है। कोई पैसा नहीं कटा।"));
     track("wedding_checkout_start", { sku });
-    const order = await api("order", { body: { sku, pass: getPass(), ...extra } });
+    const q = new URLSearchParams(location.search);
+    q.delete("ink_order"); q.delete("ink_cancel");
+    const back = extra.back || location.pathname + (q.toString() ? `?${q}` : "") + location.hash;
+    const order = await api("order", { body: { sku, pass: getPass(), ...extra, back } });
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
-    await loadRazorpay();
-    return new Promise((resolve, reject) => {
-      const rzp = new window.Razorpay({
-        key: order.keyId,
-        order_id: order.orderId,
-        amount: order.amount,
-        currency: order.currency,
-        name: "Inkstreak",
-        description: order.label,
-        theme: { color: "#7A1F2B" },
-        handler: async (r) => {
-          try {
-            const done = await api("verify", { body: { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature } });
-            track("wedding_purchase", { sku });
-            resolve(done);
-          } catch (e) { reject(e); }
-        },
-        modal: { ondismiss: () => reject(Object.assign(new Error(tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।")), { cancelled: true })) },
-      });
-      rzp.on("payment.failed", (resp) => reject(new Error(resp?.error?.description || tr("Payment failed. Nothing was charged.", "पेमेंट नहीं हुआ।"))));
-      rzp.open();
-    });
+    sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
+    location.assign(order.checkoutUrl);
+    return new Promise(() => {}); // the page is leaving for the payment page
+  }
+
+  const RKEY = "ink-wedding-checkout";
+  const MKEY = "ink-wedding-paid-msg";
+
+  /// Runs on every page load. If we just came back from the payment page, confirm the payment
+  /// with our server (which asks the provider), then reload so the page shows what was unlocked.
+  async function finishPurchase() {
+    const msg = sessionStorage.getItem(MKEY);
+    if (msg) { sessionStorage.removeItem(MKEY); setTimeout(() => toast(msg, 5000), 300); }
+    const q = new URLSearchParams(location.search);
+    const orderId = q.get("ink_order");
+    const cancelled = q.has("ink_cancel");
+    if (!orderId && !cancelled) return null;
+    q.delete("ink_order"); q.delete("ink_cancel");
+    history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : "") + location.hash);
+    if (!orderId) { sessionStorage.removeItem(RKEY); toast(tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।"), 4500); return null; }
+    const box = el("div", { role: "status", style: "position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(255,255,255,.94);padding:24px;text-align:center;font-size:1.1rem;color:#222" },
+      el("div", {}, el("div", { style: "font-size:2.4rem;margin-bottom:10px" }, "⏳"), tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…"), el("div", { style: "font-size:.9rem;opacity:.7;margin-top:8px" }, tr("Please keep this page open.", "कृपया यह पेज खुला रखें।"))));
+    document.body.append(box);
+    for (let i = 0; i < 25; i++) {
+      try {
+        const r = await api("verify", { body: { orderId } });
+        if (r.ok) {
+          sessionStorage.removeItem(RKEY);
+          track("wedding_purchase", { product: r.product });
+          sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
+          location.reload();
+          return r;
+        }
+      } catch (e) {
+        if (e.status === 402 || e.status === 404) {
+          box.remove();
+          toast(tr("This payment didn't go through, so nothing was charged or unlocked. Please try again.", "यह पेमेंट नहीं हुआ, इसलिए कुछ नहीं कटा और कुछ नहीं खुला। कृपया फिर से कोशिश करें।"), 7000);
+          return null;
+        }
+      }
+      await new Promise((res) => setTimeout(res, i < 5 ? 2000 : 4000));
+    }
+    box.remove();
+    toast(tr("Your payment is still being confirmed. If money was taken, it unlocks automatically in a few minutes. Refresh this page later.", "आपका पेमेंट अभी पक्का हो रहा है। अगर पैसा कटा है तो कुछ मिनटों में अपने आप खुल जाएगा। थोड़ी देर बाद पेज रिफ़्रेश करें।"), 9000);
+    return null;
   }
 
   /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
@@ -265,7 +291,7 @@
         !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
         el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
           class: `pack${i === packs.length - 1 ? " best" : ""}`,
-          disabled: !cfg.features.payments,
+          disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
           onclick: async (e) => {
             const btn = e.currentTarget;
             status.replaceChildren();
@@ -276,7 +302,7 @@
           },
         }, el("span", {}, el("strong", {}, p.label), el("br"), el("span", { class: "muted small" }, p.credits ? `₹${(p.rupees / p.credits).toFixed(1)} ${tr("each", "प्रति")}` : "")), el("b", {}, `₹${p.rupees}`)))),
         status,
-        el("p", { class: "muted small", style: "margin-top:10px" }, tr("Secure payment by Razorpay: UPI, cards, net banking. Credits are saved on this phone.", "Razorpay से सुरक्षित पेमेंट: UPI, कार्ड, नेट बैंकिंग। क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
+        el("p", { class: "muted small", style: "margin-top:10px" }, payNote(cfg), " ", tr("Credits are saved on this phone.", "क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
       );
     });
   }
@@ -343,5 +369,6 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet };
+  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", finishPurchase); else finishPurchase();
 })();

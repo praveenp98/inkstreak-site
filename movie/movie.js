@@ -431,11 +431,9 @@
           localStorage.setItem(MINE, JSON.stringify(mine));
         }
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
-        await W.buy(TIERS.find((t) => t.m === state.minutes).sku, { movie: order.id, key: order.key });
-        W.track("movie_paid", { minutes: state.minutes, lang: lang(), gift: gift() });
-        const link = `/movie/status/#id=${order.id}&key=${order.key}`;
-        delete state.order; delete state.orderFor; save();
-        location.href = link;
+        W.track("movie_checkout", { minutes: state.minutes, lang: lang(), gift: gift() });
+        // After paying, the buyer lands on their film's private status page, which confirms the payment.
+        await W.buy(TIERS.find((t) => t.m === state.minutes).sku, { movie: order.id, key: order.key, back: `/movie/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `/movie/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));

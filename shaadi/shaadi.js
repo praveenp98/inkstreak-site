@@ -302,7 +302,7 @@
       const b = el("button", { class: "btn gold block", type: "button" }, label);
       b.addEventListener("click", async () => {
         W.busy(b, true);
-        try { await W.buy(sku, { slug, key }); W.toast(W.tr("Payment confirmed. Your page is upgraded!", "पेमेंट हो गया। पेज अपग्रेड हो गया!")); setTimeout(() => location.reload(), 900); }
+        try { await W.buy(sku, { slug, key }); } // goes to the payment page; this page reloads upgraded when they come back
         catch (e) { W.toast(e.message, 4500); }
         finally { W.busy(b, false); }
       });
