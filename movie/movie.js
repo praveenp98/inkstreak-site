@@ -258,8 +258,8 @@
         ["Mummy was the biggest fan", "👩", "Mummy was the biggest fan", "मम्मी सबसे बड़ी फ़ैन थीं", "Mummy sabse badi fan thi"],
         ["Papa needed a few meetings to say yes", "👨", "Papa needed a few meetings", "पापा ने कुछ मुलाक़ातें लीं", "Papa ne kuch mulaqatein li"],
         ["The siblings were secret helpers", "🤫", "Siblings were the secret helpers", "भाई-बहन ने चुपके से मदद की", "Bhai-behen ne chupke se help ki"]] }),
-    { id: "extras", render: renderExtras, group: 5, valid: () => "" },
-    { id: "order", render: renderOrder, group: 5, valid: () => "", last: true },
+    { id: "extras", render: renderExtras, group: 6, valid: () => "" },
+    { id: "order", render: renderOrder, group: 6, valid: () => "", last: true },
   ];
   // Kept off-screen as their own steps: they live inside "Add fun details" on the extras screen.
   const FUN = [
@@ -372,6 +372,10 @@
     const list = pickList(s);
     const out = [];
     if (s.top) out.push(heroBlock());
+    if (s.story) { // "Question 2 of 5", so the story part shows it is moving
+      const qs = STEPS.filter((x) => x.story && (!x.when || x.when())), n = qs.indexOf(s) + 1;
+      if (n) out.push(el("p", { class: "qcount" }, T(`Question ${n} of ${qs.length}`, `सवाल ${n} / ${qs.length}`, `Sawaal ${n} / ${qs.length}`)));
+    }
     out.push(...H(s.title(), s.hint), list);
     if (s.write) out.push(list._write = writeBox(s, state.picks[s.id] === OTHER));
     if (s.top) out.push(el("button", { type: "button", class: "linkish quiet-link", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai")));
@@ -1149,7 +1153,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Story", "कहानी", "Kahani"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;

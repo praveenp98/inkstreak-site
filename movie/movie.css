@@ -96,7 +96,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .wz-top .row{display:flex;align-items:center;gap:var(--sp-2)}
 .wz-back{flex:none;background:none;border:0;color:var(--c-accent);font-size:var(--fs-xl);line-height:1;cursor:pointer;width:var(--tap);height:var(--tap);margin-left:calc(-1 * var(--sp-2));border-radius:var(--r-sm)}
 .wz-back:hover{background:var(--c-accent-soft)}
-.dots{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-1);list-style:none;margin:0;padding:0}
+.dots{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:var(--sp-1);list-style:none;margin:0;padding:0}
 .dots li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-xs);color:var(--c-muted);text-align:center;line-height:var(--lh-tight)}
 .dots li::before{content:"";width:10px;height:10px;border-radius:var(--r-pill);background:var(--c-line)}
 .dots li.done::before{background:var(--c-accent)}
@@ -358,7 +358,8 @@ body.cine{--c-bg:#FBF6EC;--c-paper:#FFFDF8;--c-soft:#F4EBDA;--c-line:#E6D9C2;--c
 .picks.grid2 .pick{min-height:56px;padding:var(--sp-3) var(--sp-2)}
 .picks.grid2 .pick b{font-size:var(--fs-md)}
 /* stepper: never wrap a label */
-.dots li{white-space:nowrap;font-size:11px}
+.dots li{font-size:11px}
+.qcount{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:600;color:var(--c-accent)}
 .dots li.done::before,.dots li.now::before{background:var(--c-accent)}
 .dots li.now::before{box-shadow:0 0 0 4px var(--c-accent-soft)}
 /* hero: maroon band, gold jharokha arch, one gold action */
