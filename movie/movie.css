@@ -218,8 +218,9 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .jhalak .shot{position:relative;border-radius:var(--r-lg);overflow:hidden;margin:var(--sp-3) auto;max-width:min(100%,calc(58vh * 3 / 4))}
 .jhalak .shot img{display:block;width:100%}
 .jhalak .shot .ai{position:absolute;left:var(--sp-2);top:var(--sp-2);background:var(--c-bg);color:var(--c-text);font-size:var(--fs-xs);padding:2px var(--sp-2);border-radius:var(--r-pill)}
-.bridge{margin:var(--sp-4) 0;padding:var(--sp-4);border-radius:var(--r-lg);background:var(--c-accent-soft);text-align:center}
-.bridge b{display:block;font-size:var(--fs-lg);margin-bottom:var(--sp-3);color:var(--c-text)}
+.jhalak .shot .cap{position:absolute;left:0;right:0;bottom:0;padding:var(--sp-6) var(--sp-3) 9%;text-align:center;background:linear-gradient(to top,rgba(40,8,14,.85),rgba(40,8,14,.55) 60%,transparent);color:#FBF6EC;pointer-events:none}
+.jhalak .shot .cap b{display:block;font-family:var(--font-display);font-weight:400;font-size:clamp(1.4rem,6vw,2rem);line-height:1.15}
+.jhalak .shot .cap span{display:block;margin-top:4px;color:#D7B263;font-weight:600;font-size:var(--fs-sm)}
 .progress{margin:var(--sp-4) 0 var(--sp-2)}
 .cine .spin{border-color:var(--c-accent-soft);border-top-color:var(--c-accent)}
 .cine .btn .spin{border-color:var(--c-accent-soft);border-top-color:var(--c-on-accent)}
@@ -396,8 +397,6 @@ html:lang(hi) .hero3 .eyebrow{letter-spacing:0;text-transform:none;font-size:var
 .jstages li.now .st-dot{border-color:var(--c-gold-deep);border-top-color:transparent}
 @media (prefers-reduced-motion:no-preference){.jstages li.now .st-dot{animation:st-spin 1s linear infinite}}
 @keyframes st-spin{to{transform:rotate(360deg)}}
-.bridge{background:radial-gradient(ellipse at 50% 30%,#7A1F2B,#5C1520);color:#FBF6EC;border-radius:14px}
-.bridge b{color:#FBF6EC;font-family:var(--font-display);font-weight:400}
 .cine .gcard{background:var(--c-paper)}
 .pick{padding-left:var(--sp-4)}
 .tips{grid-template-columns:1fr 1fr;align-items:start;gap:var(--sp-3)}

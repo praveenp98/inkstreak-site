@@ -1,5 +1,5 @@
 /* Shaadi Movie: photos-first onboarding, the free Pehli Jhalak (First Look), the story, and the order.
-   Order of screens: who → photos → tradition → styles → frame → names → number → Pehli Jhalak → story → extras → film.
+   Order of screens: who → photos → tradition → styles → names → number → Pehli Jhalak → story → extras → film.
    Rules this page keeps:
    - Photos stay on this phone (in the draft) until the visitor asks for the free First Look or orders.
    - Exactly one AI picture before payment, the Pehli Jhalak, made only after the WhatsApp number is saved AND a
@@ -210,7 +210,6 @@
       valid: () => (!A.look ? T("Tap a look to continue.", "आगे बढ़ने के लिए एक लुक चुनें।", "Aage badhne ke liye ek look chunein.") : ""),
       leave: () => W.track("movie_style_pick", { look: A.look, vibe: A.vibe || "bollywood" }) },
     // The raw-photo card only suits the realistic look; an animated film's card waits for its First Look picture.
-    { id: "frame", render: renderFrame, group: 1, valid: () => "", when: () => A.look === "realistic" },
     { id: "names", render: renderNames, group: 2, valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.") : "") },
     { id: "contact", render: renderContact, group: 3, leave: saveLead, valid: () => phoneError() },
     { id: "jhalak", render: renderJhalak, group: 4, valid: () => "", when: () => Boolean(A.look && state.lead) },
@@ -832,29 +831,7 @@
     return wrap;
   }
   /// The card as a JPEG of at most 300 KB.
-  async function cardBlob() {
-    const c = el("canvas", { width: String(CARD_W), height: String(CARD_H) });
-    drawCard(c);
-    for (const q of [0.86, 0.78, 0.68, 0.58]) {
-      const b = await new Promise((res) => c.toBlob(res, "image/jpeg", q));
-      if (b && b.size <= 300 * 1024) return b;
-    }
-    return new Promise((res) => c.toBlob(res, "image/jpeg", 0.5));
-  }
-  async function shareCard() {
-    const blob = await cardBlob();
-    W.track("movie_frame_share", { look: A.look || "" });
-    await W.shareImage(blob, "our-film.jpg", T("Our love story is becoming a film 🎬 shaadimovie.com", "हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 shaadimovie.com", "Hamari love story film ban rahi hai 🎬 shaadimovie.com"));
-  }
   const waBtn = (label, onclick, ghost) => el("button", { type: "button", class: `btn wa block${ghost ? " ghost" : ""}`, onclick }, svg("wa", 22), label);
-  function renderFrame() {
-    return [...H(T("Your film's first frame", "आपकी फ़िल्म का पहला फ़्रेम", "Aapki film ka pehla frame"),
-      hasPhotos() ? ["Drag a photo to move it. This card is made on your phone.", "फ़ोटो खिसकाने के लिए खींचें। ये कार्ड आपके फ़ोन पर बनता है।", "Photo hilaane ke liye kheencho. Ye card aapke phone pe banta hai."]
-        : ["Add your 2 photos to see yourselves here.", "यहाँ ख़ुद को देखने के लिए अपनी 2 फ़ोटो जोड़ें।", "Yahan khud ko dekhne ke liye apni 2 photo add karein."]),
-      teaser({ drag: true }),
-      hasPhotos() ? waBtn(T("Send to family on WhatsApp", "घरवालों को WhatsApp पर भेजें", "Gharwalon ko WhatsApp pe bhejo"), () => shareCard().catch((e) => toast(e.message)))
-        : el("button", { type: "button", class: "btn ghost block", onclick: () => show(STEPS.findIndex((s) => s.id === "photos")) }, T("Add photos", "फ़ोटो जोड़ें", "Photo add karein"))];
-  }
 
   // ---------- 6. names ----------
   function renderNames() {
@@ -924,9 +901,9 @@
   let jStart = 0;
   let barTimer = 0;
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
-    failedFinal: () => T("That didn't come out right, sorry. Your teaser card is ready to share, and you can order your film anytime.", "ठीक से नहीं बना, माफ़ी। आपका टीज़र कार्ड शेयर के लिए तैयार है, फ़िल्म कभी भी ऑर्डर कर सकते हैं।", "Theek se nahi bana, sorry. Aapka teaser card share ke liye ready hai, film kabhi bhi order kar sakte hain."),
+    failedFinal: () => T("That didn't come out right, sorry. Carry on with your story; your film is made after you order.", "ठीक से नहीं बना, माफ़ी। अपनी कहानी आगे बढ़ाइए, फ़िल्म ऑर्डर के बाद बनेगी।", "Theek se nahi bana, sorry. Apni kahani aage badhao, film order ke baad banegi."),
     limit: () => T("You've already got your free First Look on this number. The full film is waiting.", "इस नंबर पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is number pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
-    daily: () => T("Today's free First Looks are done. Your teaser card is ready to share, and you can order your film anytime.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। आपका टीज़र कार्ड शेयर के लिए तैयार है।", "Aaj ki free Pehli Jhalak khatam ho gayi. Aapka teaser card share ke liye ready hai."),
+    daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
   async function makeJhalak() {
     if (jBusy || !A.look || !state.lead) return;
@@ -962,18 +939,14 @@
       rows.forEach((r, k) => { r.className = k < cur ? "done" : k === cur ? "now" : ""; const d = r.firstChild; d.replaceChildren(k < cur ? svg("check", 14) : ""); });
     };
     clearInterval(barTimer); barTimer = setInterval(tick, 500); setTimeout(tick, 0);
-    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Making your First Look. It takes about 30 seconds. Your teaser card is below while you wait.", "आपकी पहली झलक बन रही है। लगभग 30 सेकंड लगेंगे। तब तक नीचे आपका टीज़र कार्ड देखिए।", "Aapki Pehli Jhalak ban rahi hai. Lagbhag 30 second lagenge. Tab tak neeche aapka teaser card dekho.")), list);
+    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Making your First Look. It takes about 30 seconds.", "आपकी पहली झलक बन रही है। लगभग 30 सेकंड लगेंगे।", "Aapki Pehli Jhalak ban rahi hai. Lagbhag 30 second lagenge.")), list);
   }
   const redrawJhalak = () => { if (STEPS[at]?.id === "jhalak" && !document.getElementById("wizard").hidden) show(at); };
-  const toOrder = () => { W.track("movie_jhalak_to_pay", {}); show(STEPS.findIndex((s) => s.id === "order")); };
   const toStory = () => go(1);
   function jhalakShot(src) {
-    return el("div", { class: "shot" }, el("img", { src, alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") }), el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")));
-  }
-  function bridge() {
-    return el("div", { class: "bridge" },
-      el("b", {}, T(`Like it? The full film is ${rupees(price("movie_2"))}`, `पसंद आई? पूरी फ़िल्म ${rupees(price("movie_2"))} में`, `Pasand aayi? Poori film ${rupees(price("movie_2"))} mein`)),
-      el("button", { type: "button", class: "btn block", onclick: toOrder }, T("See my film options", "फ़िल्म के विकल्प देखें", "Film ke options dekho")));
+    const names = `${(A.bride || "").trim() || T("Dulhan", "दुल्हन", "Dulhan")} & ${(A.groom || "").trim() || T("Dulha", "दूल्हा", "Dulha")}`;
+    return el("div", { class: "shot" }, el("img", { src, alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") }), el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")),
+      el("div", { class: "cap" }, el("b", {}, names), el("span", {}, T("Our Shaadi film · Coming soon", "हमारी शादी फ़िल्म · जल्द आ रही है", "Hamari Shaadi film · Jald aa rahi hai"))));
   }
   function renderJhalak() {
     const j = state.jhalak || {};
@@ -981,20 +954,14 @@
       ["One still of the two of you, in the style you picked. Free, once per number.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर नंबर पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har number pe ek baar."])];
     const slot = el("div", { class: "jhalak" });
     const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue with my story", "कहानी आगे बढ़ाएँ", "Kahani aage badhao"));
-    const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), async () => {
-      W.track("movie_jhalak_share", {});
-      try { const blob = await (await fetch(src)).blob(); await W.shareImage(blob, "pehli-jhalak.jpg", T("Our First Look is here 🎬 shaadimovie.com", "हमारी पहली झलक आ गई 🎬 shaadimovie.com", "Hamari Pehli Jhalak aa gayi 🎬 shaadimovie.com")); }
-      catch { window.open(src, "_blank", "noopener"); }
-    });
     if (jBusy) slot.append(progressView());
-    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), bridge(), cont);
-    else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, bridge(), cont);
-    else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), waBtn(T("Send the teaser card on WhatsApp", "टीज़र कार्ड WhatsApp पर भेजें", "Teaser card WhatsApp pe bhejo"), () => shareCard().catch((e) => toast(e.message)), true), bridge(), cont);
+    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), cont);
+    else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, cont);
+    else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
     else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
-      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : bridge(), cont);
-    else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")), cont);
-    if (A.look === "realistic" || j.image) out.push(slot, teaser({ mini: !jBusy && j.status === "ok" }));
-    else out.push(slot);
+      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont);
+    else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
+    out.push(slot);
     return out;
   }
 
@@ -1142,7 +1109,6 @@
     }
     if (s.id === "tradition" && !A.tradition && !A.region) label = T("Skip", "छोड़ें", "Skip karein");
     if (s.id === "styles") { hidden = !A.look; label = ONE_LOOK ? T("Continue", "आगे बढ़ें", "Aage badhein") : T("Choose this look", "यही लुक चाहिए", "Yahi look chahiye"); }
-    if (s.id === "frame") label = T("Continue", "आगे", "Aage");
     foot.hidden = hidden && !extra;
     next.hidden = hidden;
     next.textContent = label;
