@@ -89,6 +89,7 @@
     const m = Math.round(Math.min(Wd, Ht) * 0.05);
     c.strokeStyle = "rgba(217,183,106,.55)"; c.lineWidth = 3; c.strokeRect(m, m, Wd - 2 * m, Ht - 2 * m);
     c.strokeStyle = "rgba(217,183,106,.25)"; c.lineWidth = 1.5; c.strokeRect(m + 14, m + 14, Wd - 2 * m - 28, Ht - 2 * m - 28);
+    if (kind === "brand") return drawBrand(c, Wd, Ht, line);
     const fTitle = isDeva(title) ? "Rozha One" : kind === "chapter" ? "Cormorant Garamond" : "Great Vibes";
     const fLine = isDeva(line) ? "Tiro Devanagari Hindi" : "Cormorant Garamond";
     const fEye = isDeva(eyebrow) ? "Tiro Devanagari Hindi" : "Poppins";
@@ -119,13 +120,30 @@
     c.font = `${isDeva(line) ? "" : "italic "}500 ${sizes.line}px "${fLine}"`; c.fillStyle = "#EAD7B6";
     for (const t of ll) { c.fillText(t, Wd / 2, y + sizes.line * 0.6); y += sizes.line * 1.4; }
   }
+  // The last 2 seconds of every film: our logo (the clapper) and website. Same colours as the title cards.
+  async function drawBrand(c, Wd, Ht, line) {
+    const base = Math.min(Wd, Ht);
+    await Promise.all([`700 ${base * 0.085}px "Poppins"`, `600 ${base * 0.05}px "Poppins"`, `italic 500 ${base * 0.042}px "Cormorant Garamond"`, `500 ${base * 0.042}px "Tiro Devanagari Hindi"`].map((f) => document.fonts.load(f).catch(() => {})));
+    const logo = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = "/movie/emoji/1f3ac.webp"; });
+    const size = base * 0.2;
+    let y = Ht / 2 - base * 0.2;
+    if (logo) c.drawImage(logo, Wd / 2 - size / 2, y - size / 2, size, size);
+    y += size / 2 + base * 0.09;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = `700 ${base * 0.085}px "Poppins"`; c.fillStyle = "#FFF4DC"; c.fillText("Shaadi Movie", Wd / 2, y);
+    y += base * 0.085;
+    c.font = `600 ${base * 0.05}px "Poppins"`; c.fillStyle = "#E3C27A"; c.fillText("shaadimovie.com", Wd / 2, y);
+    y += base * 0.08;
+    c.font = isDeva(line) ? `500 ${base * 0.042}px "Tiro Devanagari Hindi"` : `italic 500 ${base * 0.042}px "Cormorant Garamond"`; c.fillStyle = "#EAD7B6"; c.fillText(line, Wd / 2, y);
+  }
   function cardSpecs(o, edits) {
     const s = o.script;
     const hi = o.lang === "hi";
     const out = [{ name: "open", kind: "open", eyebrow: hi ? "एक प्रेम कहानी" : "A love story", title: s.title, line: s.tagline }];
     s.chapters.forEach((ch, i) => out.push({ name: `ch${i}`, kind: "chapter", eyebrow: hi ? `अध्याय ${i + 1}` : `Chapter ${i + 1}`, title: ch.title, line: ch.line }));
     out.push({ name: "close", kind: "close", eyebrow: "", title: s.closing.title, line: s.closing.line });
-    return out.map((c) => ({ ...c, ...(edits[c.name] || {}) }));
+    out.push({ name: "brand", kind: "brand", eyebrow: "", title: "", line: hi ? "अपनी प्रेम कहानी को फ़िल्म बनाइए" : o.lang === "hinglish" ? "Apni love story ko film banaiye" : "Make your love story a film" });
+    return out.map((c) => (c.name === "brand" ? c : { ...c, ...(edits[c.name] || {}) }));
   }
 
   // ---------- one order ----------
@@ -175,7 +193,9 @@
         waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
 
     const story = el("details", {}, el("summary", {}, "Their answers"), el("dl", { class: "kv" }, ...Object.entries(a).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
-      el("div", { style: "display:flex;gap:10px;margin-top:10px" }, ...["bride", "groom"].map((r) => el("img", { src: o.photos?.[r], alt: r, style: "width:120px;border-radius:8px" }))));
+      el("div", { style: "display:flex;gap:10px;margin-top:10px" }, ...["bride", "groom"].map((r) => el("img", { src: o.photos?.[r], alt: r, style: "width:120px;border-radius:8px" }))),
+      o.photos?.extra?.length ? el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" }, el("small", { style: "width:100%" }, `${o.photos.extra.length} more photos they added:`),
+        ...o.photos.extra.map((src) => el("img", { src, alt: "", style: "width:64px;height:64px;object-fit:cover;border-radius:6px" }))) : null);
 
     const parts = [head, story];
     if (o.script) {
@@ -209,11 +229,13 @@
         const edits = {};
         const wrapCards = el("div", { class: "cards" });
         const fields = el("div", { class: "cardfields" });
+        let rendering = Promise.resolve();
         const draw = async () => {
-          const specs = cardSpecs(o, edits);
-          wrapCards.replaceChildren(...specs.map((c) => { const cv = el("canvas", { "data-name": c.name }); renderCard(cv, o.format, c.kind, c.eyebrow, c.title, c.line); return cv; }));
+          const specs = cardSpecs(o, edits), jobs = [];
+          wrapCards.replaceChildren(...specs.map((c) => { const cv = el("canvas", { "data-name": c.name }); jobs.push(renderCard(cv, o.format, c.kind, c.eyebrow, c.title, c.line)); return cv; }));
+          rendering = Promise.all(jobs);
         };
-        cardSpecs(o, {}).forEach((c) => {
+        cardSpecs(o, {}).filter((c) => c.name !== "brand").forEach((c) => {
           const t = el("input", { value: c.title, oninput: (e) => { edits[c.name] = { ...(edits[c.name] || {}), title: e.target.value }; draw(); } });
           const l = el("input", { value: c.line, oninput: (e) => { edits[c.name] = { ...(edits[c.name] || {}), line: e.target.value }; draw(); } });
           fields.append(el("div", { class: "small muted" }, c.name), t, l);
@@ -222,6 +244,7 @@
         const go = el("button", { class: "btn", type: "button", disabled: o.status === "assembling", onclick: async () => {
           W.busy(go, true, "Uploading title cards…");
           try {
+            await rendering; // fonts and our logo drawn first
             for (const cv of wrapCards.querySelectorAll("canvas")) {
               await call("movie-admin", { id, action: "card", name: cv.dataset.name, image: cv.toDataURL("image/jpeg", 0.92) });
             }

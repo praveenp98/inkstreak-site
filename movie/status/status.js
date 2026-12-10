@@ -50,9 +50,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        el("div", { class: "stack" },
-          el("button", { class: "btn wa block", type: "button", onclick: share }, tr("Share on WhatsApp", "WhatsApp पर भेजें")),
-          el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download the film", "फ़िल्म डाउनलोड करें"))),
+        shareRow(m, names),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked by our team. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, हमारी टीम द्वारा जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(m));
       W.track("movie_watch");
@@ -68,14 +66,58 @@
     if (m.paid && m.status !== "failed") parts.push(adsBox(m));
     root.replaceChildren(...parts);
 
-    async function share() {
-      const text = tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
-      try {
-        const blob = await (await fetch(m.final)).blob();
-        const r = await W.shareImage(new Blob([blob], { type: "video/mp4" }), "our-shaadi-movie.mp4", text);
-        if (r !== "shared" && r !== "cancelled") W.openWhatsApp(text);
-      } catch { W.openWhatsApp(text); }
-    }
+  }
+
+  // ---------- share, like a video app: WhatsApp, Instagram, more, save ----------
+  // A web page can't post into Instagram or WhatsApp by itself: on a phone each button opens the phone's share sheet with
+  // the video attached (the person picks the app there). Phones allow that only right after a tap, so the film is
+  // fetched in the background first and a tap shares it at once.
+  let filmFile = null, filmFetch = null;
+  const getFilm = (url) => (filmFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
+    .then((b) => (filmFile = new File([b], "our-shaadi-movie.mp4", { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
+  const canShareFiles = () => { try { return Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "x.mp4", { type: "video/mp4" })] })); } catch { return false; } };
+  const ICONS = {
+    whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+    save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+  };
+  function shareRow(m, names) {
+    const text = tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
+    const files = canShareFiles();
+    if (files) getFilm(m.final).catch(() => {});
+    const saveFile = async () => {
+      try { W.download(filmFile || (await getFilm(m.final)), "our-shaadi-movie.mp4"); }
+      catch { window.open(m.final, "_blank", "noopener"); }
+    };
+    const go = async (to, btn) => {
+      W.track("movie_share", { to });
+      if (to === "save") { W.toast(tr("Saving your film…", "फ़िल्म सेव हो रही है…")); return saveFile(); }
+      if (files) {
+        if (!filmFile) { // still downloading: wait, then ask for one more tap (phones need a fresh tap to share)
+          const wait = (on) => { btn.disabled = on; btn.setAttribute("aria-busy", String(on)); };
+          wait(true); try { await getFilm(m.final); } catch { wait(false); return fallback(to); } wait(false);
+          return W.toast(tr("Your film is ready to share. Tap again.", "फ़िल्म शेयर के लिए तैयार है। फिर से टैप करें।"), 3500);
+        }
+        try { await navigator.share({ files: [filmFile], text: to === "instagram" ? undefined : text }); return; }
+        catch (e) { if (e?.name === "AbortError") return; if (e?.name === "NotAllowedError") return W.toast(tr("Tap again to share.", "शेयर करने के लिए फिर से टैप करें।")); }
+      }
+      return fallback(to);
+    };
+    const fallback = async (to) => { // a computer, or a phone browser that can't share videos: save it, then say how
+      await saveFile();
+      if (to === "whatsapp") { W.toast(tr("Film saved. Attach it in WhatsApp from your files or gallery.", "फ़िल्म सेव हो गई। WhatsApp में गैलरी या फ़ाइल से लगाइए।"), 5000); setTimeout(() => W.openWhatsApp(text), 800); }
+      else if (to === "instagram") W.toast(tr("Film saved. In Instagram, tap + and pick it from your gallery as a Reel or Story.", "फ़िल्म सेव हो गई। Instagram में + दबाइए और गैलरी से Reel या Story चुनिए।"), 6000);
+      else W.toast(tr("Film saved to your downloads.", "फ़िल्म डाउनलोड में सेव हो गई।"), 3500);
+    };
+    const tile = (to, label) => {
+      const b = el("button", { type: "button", class: `share-tile t-${to}`, onclick: () => go(to, b) }, el("span", { class: "ic" }), el("small", {}, label));
+      b.querySelector(".ic").innerHTML = ICONS[to];
+      return b;
+    };
+    return el("div", { class: "share-box" },
+      el("p", { class: "label" }, tr("Share your film", "अपनी फ़िल्म शेयर करें")),
+      el("div", { class: "share-row" }, tile("whatsapp", "WhatsApp"), tile("instagram", "Instagram"), tile("more", tr("More", "और")), tile("save", tr("Save", "सेव करें"))));
   }
 
   /// May we use the film in our ads? Asked at purchase, never ticked for them, and changeable here any time.

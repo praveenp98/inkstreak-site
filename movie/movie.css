@@ -148,6 +148,18 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .tips figure{margin:0;display:flex;gap:var(--sp-2);align-items:center;font-size:var(--fs-xs);color:var(--c-text-2)}
 .tips svg{flex:none;width:48px;height:60px;border-radius:var(--r-sm)}
 .tips b{display:block;color:var(--c-text);font-size:var(--fs-sm)}
+/* optional extra photos */
+.extra{margin:var(--sp-3) 0;padding:var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-soft)}
+.extra>b{display:block;font-size:var(--fs-sm)}
+.extra>small{display:block;color:var(--c-text-2);font-size:var(--fs-xs);margin:var(--sp-1) 0 var(--sp-3)}
+.x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:var(--sp-2)}
+.x-thumb,.x-add{position:relative;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden}
+.x-thumb img{width:100%;height:100%;object-fit:cover}
+.x-del{position:absolute;top:2px;right:2px;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:28px;cursor:pointer}
+.x-add{display:grid;place-items:center;align-content:center;border:2px dashed var(--c-line);background:var(--c-bg);color:var(--c-text-2);cursor:pointer;min-height:64px}
+.x-add:focus-within,.x-add:hover{border-color:var(--c-accent)}
+.x-add span{font-size:24px;line-height:1}
+.x-add small{font-size:var(--fs-xs)}
 
 /* tap cards with a picture */
 .picks{display:grid;gap:var(--sp-3);margin:var(--sp-4) 0 var(--sp-2)}
@@ -257,3 +269,16 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
    the Hindi font file (about 50 KB) only downloads for people reading Hindi. */
 .m-lang button[lang=hi]{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif}
 html:lang(hi) .m-lang button[lang=hi]{font-family:var(--font-ui)}
+/* film page: share row, like a video app */
+.share-box{margin:var(--sp-4) 0 var(--sp-2)}
+.share-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2)}
+.share-tile{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:var(--sp-1) 0;cursor:pointer;color:var(--c-text);font:inherit;min-height:48px}
+.share-tile .ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:var(--shadow-card)}
+.share-tile .ic svg{width:28px;height:28px}
+.share-tile small{font-size:var(--fs-xs);font-weight:600}
+.share-tile.t-whatsapp .ic{background:#25D366}
+.share-tile.t-instagram .ic{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285AEB 90%)}
+.share-tile.t-more .ic{background:var(--c-soft);color:var(--c-text);border:1px solid var(--c-line)}
+.share-tile.t-save .ic{background:var(--c-accent)}
+.share-tile:focus-visible .ic{outline:3px solid var(--c-accent);outline-offset:3px}
+.share-tile[aria-busy="true"] .ic{opacity:.6}

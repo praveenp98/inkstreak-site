@@ -25,7 +25,7 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 .peek{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 20px}
 .peek img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
 .peek.wide img{aspect-ratio:16/9}
-video{width:100%;border-radius:16px;background:var(--c-dark);margin:14px 0}
+video{width:100%;max-height:62vh;max-height:62svh;object-fit:contain;border-radius:16px;background:var(--c-dark);margin:14px 0;display:block}
 .stack{display:flex;flex-direction:column;gap:10px}
 .ads-ask{margin-top:22px;padding:14px 16px;border-radius:14px;background:var(--c-soft);border:1px solid var(--c-line)}
 .ads-ask .check{margin-top:8px}

@@ -49,6 +49,10 @@
   if (A.look && A.look !== "animated") A.look = "animated"; // saved from when there were more looks
   if (!A.music) A.music = "romantic";
   if (!state.lang || !state.langPicked) state.lang = filmLang(cur);
+  // Optional extra photos (up to 8 more), kept apart from the draft so a full phone storage never loses the main two.
+  const EXTRA = "ink-movie-extra", MAX_EXTRA = 8;
+  let extra = (() => { try { return JSON.parse(localStorage.getItem(EXTRA) || "[]").slice(0, MAX_EXTRA); } catch { return []; } })();
+  const saveExtra = () => { try { localStorage.setItem(EXTRA, JSON.stringify(extra)); } catch { try { localStorage.removeItem(EXTRA); } catch {} } };
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; try { localStorage.setItem(DRAFT, JSON.stringify(rest)); } catch {} } };
 
   function setLang(l) {
@@ -419,6 +423,28 @@
     draw();
     return box;
   }
+  function extraBox() {
+    const box = el("div", { class: "extra" });
+    const draw = () => {
+      const input = el("input", { type: "file", accept: "image/*", multiple: true, style: "position:absolute;opacity:0;width:1px;height:1px", "aria-label": T("Add more photos", "और फ़ोटो जोड़ें", "Aur photo add karein") });
+      input.addEventListener("change", async () => {
+        const files = [...input.files].slice(0, MAX_EXTRA - extra.length);
+        for (const f of files) { try { extra.push(await W.shrinkImage(f, 1024, 0.82)); } catch (e) { toast(e.message); } }
+        saveExtra(); W.track("movie_extra_photos", { n: extra.length }); draw();
+      });
+      box.replaceChildren(
+        el("b", {}, T("More photos (optional)", "और फ़ोटो (वैकल्पिक)", "Aur photo (optional)")),
+        el("small", {}, T(`Up to ${MAX_EXTRA} more of you two: close-ups, together, places you love. More photos help the AI get you right.`,
+          `आप दोनों की ${MAX_EXTRA} तक और फ़ोटो: क़रीब से, साथ में, पसंदीदा जगहों पर। ज़्यादा फ़ोटो से AI आपको बेहतर बनाता है।`,
+          `Aap dono ki ${MAX_EXTRA} tak aur photo: close-up, saath mein, pasandeeda jagah pe. Zyada photo se AI aapko behtar banata hai.`)),
+        el("div", { class: "x-grid" },
+          ...extra.map((src, i) => el("span", { class: "x-thumb" }, el("img", { src, alt: "" }),
+            el("button", { type: "button", class: "x-del", "aria-label": T("Remove photo", "फ़ोटो हटाएँ", "Photo hatayein"), onclick: () => { extra.splice(i, 1); saveExtra(); draw(); } }, "×"))),
+          extra.length < MAX_EXTRA ? el("label", { class: "x-add" }, input, el("span", { "aria-hidden": "true" }, "+"), el("small", {}, `${extra.length}/${MAX_EXTRA}`)) : null));
+    };
+    draw();
+    return box;
+  }
   // Two tiny drawings (not photos of anyone): what works and what to avoid.
   const tipSvg = (good) => {
     const ns = "http://www.w3.org/2000/svg";
@@ -440,6 +466,7 @@
       el("div", { class: "tips" },
         el("figure", {}, tipSvg(true), el("figcaption", {}, el("b", {}, T("Good", "अच्छी", "Achhi")), T("One face, front, bright", "एक चेहरा, सामने से, रोशनी में", "Ek chehra, saamne se, roshni mein"))),
         el("figure", {}, tipSvg(false), el("figcaption", {}, el("b", {}, T("Avoid", "न भेजें", "Mat bhejo")), T("Dark, sunglasses, groups", "अँधेरी, काला चश्मा, ग्रुप", "Andheri, kaala chashma, group")))),
+      extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
         "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."]),
@@ -836,6 +863,11 @@
           const answers = { ...A, vibe: A.vibe || "bollywood" };
           order = await W.api("movie", { body: { device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: fullPhone().full, email: state.contact.email || "" }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
+          // optional extra photos go one at a time (each request stays small); a failed one is simply skipped
+          for (let i = 0; i < extra.length; i++) {
+            W.busy(payBtn, false); W.busy(payBtn, true, T(`Adding your photos ${i + 1}/${extra.length}…`, `आपकी फ़ोटो जुड़ रही हैं ${i + 1}/${extra.length}…`, `Aapki photo add ho rahi hai ${i + 1}/${extra.length}…`));
+            try { await W.api("movie", { body: { action: "photo", id: order.id, key: order.key, image: extra[i] } }); } catch {}
+          }
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
         }
@@ -890,7 +922,7 @@
       extra = el("button", { type: "button", class: "linkish", onclick: () => { W.track("movie_skip_story", { step: s.id }); go(1, true); } }, T("Skip, the team will write it", "छोड़ें, टीम लिख देगी", "Skip, team likh degi"));
     }
     if (s.id === "photos") {
-      label = T("See the film styles", "फ़िल्म के अंदाज़ देखें", "Film ke andaaz dekho");
+      label = T("Next: pick the feel", "आगे: अंदाज़ चुनिए", "Aage: andaaz chuniye");
       if (!hasPhotos()) extra = el("button", { type: "button", class: "linkish", onclick: () => { state.photosLater = true; save(); go(1); } }, T("See samples first, add photos later", "पहले सैंपल देखें, फ़ोटो बाद में", "Pehle sample dekho, photo baad mein"));
     }
     if (s.id === "tradition" && !A.tradition && !A.region) label = T("Skip", "छोड़ें", "Skip karein");
