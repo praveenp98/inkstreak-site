@@ -189,6 +189,9 @@
     { id: "photos", render: renderPhotos,
       valid: () => (!state.photos.bride || !state.photos.groom ? T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")
         : !state.consent ? T("Please tick the agreement box.", "कृपया सहमति वाला बॉक्स चुनें।", "Please agreement wala box tick karein.") : "") },
+    { id: "contact", render: renderContact, leave: saveLead,
+      valid: () => ((state.contact.phone || "").replace(/\D/g, "").length < 10 ? T("Add your 10-digit WhatsApp number.", "अपना 10 अंकों का WhatsApp नंबर लिखें।", "Apna 10 digit WhatsApp number likhein.")
+        : state.contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.contact.email) ? T("That email doesn't look right.", "ईमेल सही नहीं लग रहा।", "Email sahi nahi lag raha.") : "") },
     { id: "poster", render: renderPoster, valid: () => "" },
     { id: "order", render: renderOrder, valid: () => "", last: true },
   ];
@@ -281,12 +284,13 @@
     draw();
     const out = [];
     if (s.top) {
-      out.push(langPills(), el("div", { class: "badges" },
+      out.push(langPills(), el("span", { class: "eyebrow kicker" }, T("Your love story, as a movie", "आपकी प्रेम कहानी, एक फ़िल्म", "Aapki love story, ek film")), el("div", { class: "badges" },
         el("span", {}, T("About 5 minutes", "लगभग 5 मिनट", "Bas 5 minute")),
         el("span", {}, T("Free poster", "मुफ़्त पोस्टर", "Free poster")),
         el("span", {}, T("Pay only at the end", "पेमेंट सबसे आख़िर में", "Payment sabse last mein"))));
     }
     out.push(...H(s.title(), s.hint), list);
+    if (s.top) out.push(el("button", { type: "button", class: "linkish", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai")));
     if (s.write) out.push(write = writeBox(s, state.picks[s.id] === OTHER));
     return out;
   }
@@ -364,6 +368,29 @@
       el("p", { class: "hint small", style: "margin-top:12px" }, T("🔒 Used only for this film. Deleted automatically after 30 days.", "🔒 सिर्फ़ इसी फ़िल्म के लिए। 30 दिन बाद अपने आप मिट जाती हैं।", "🔒 Sirf isi film ke liye. 30 din baad apne aap delete ho jaati hain."))];
   }
 
+  // ---------- where to send the poster (a lead the team can follow up by hand) ----------
+  function renderContact() {
+    const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "98765 43210", value: state.contact.phone || "", oninput: (e) => { state.contact.phone = e.target.value; save(); } });
+    const email = el("input", { type: "email", autocomplete: "email", placeholder: "you@example.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); } });
+    if (state.remind === undefined) state.remind = true;
+    return [...H(gift() ? T("Where should we send the poster?", "पोस्टर कहाँ भेजें?", "Poster kahan bhejein?") : T("Your poster is almost ready. Where should we send it?", "आपका पोस्टर लगभग तैयार है। कहाँ भेजें?", "Aapka poster lagbhag ready hai. Kahan bhejein?"),
+      ["If you order, your film link comes to this number too.", "ऑर्डर करने पर फ़िल्म का लिंक भी इसी नंबर पर आएगा।", "Order karne pe film ka link bhi isi number pe aayega."]),
+      el("label", { class: "field" }, el("span", {}, T("WhatsApp number", "WhatsApp नंबर", "WhatsApp number")), phone),
+      el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.remind, onchange: (e) => { state.remind = e.target.checked; save(); } }),
+        el("span", {}, T("Inkstreak may send me a WhatsApp reminder about my film if I don't finish ordering (at most 2).", "अगर मैं ऑर्डर पूरा न करूँ तो Inkstreak मुझे WhatsApp पर याद दिला सकता है (ज़्यादा से ज़्यादा 2 बार)।", "Agar main order poora na karun to Inkstreak mujhe WhatsApp pe yaad dila sakta hai (zyada se zyada 2 baar)."))),
+      el("p", { class: "hint small", style: "margin-top:12px" }, T("🔒 No spam, never shared. Used only for your poster and film.", "🔒 कोई स्पैम नहीं, किसी को नहीं दिया जाता। सिर्फ़ आपके पोस्टर और फ़िल्म के लिए।", "🔒 Koi spam nahi, kisi ko share nahi. Sirf aapke poster aur film ke liye."))];
+  }
+  /// Saves the number before the poster. Never blocks the flow: if it can't be saved, they carry on.
+  async function saveLead() {
+    const key = JSON.stringify([state.contact.phone, state.contact.email, state.remind]);
+    if (state.leadFor === key && state.lead) return;
+    try {
+      const r = await W.api("movie-lead", { body: { phone: state.contact.phone, email: state.contact.email || "", remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: lang(), gift: gift(), ref: state.ref || "", ads: W.ads.payload() } });
+      if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie poster" }, r.id); W.track("movie_lead", { lang: lang(), gift: gift() }); }
+    } catch {}
+  }
+
   // ---------- free poster: the reveal before paying ----------
   let posterBusy = false;
   let posterErr = "";
@@ -377,7 +404,7 @@
   async function makePoster() {
     if (posterBusy) return;
     if (!cfg?.features?.movie) { posterErr = T("Free posters open very soon. You can still continue.", "मुफ़्त पोस्टर बहुत जल्द शुरू होंगे। आप आगे बढ़ सकते हैं।", "Free posters bahut jald shuru honge. Aap aage badh sakte hain."); redrawPoster(); return; }
-    posterBusy = true; posterErr = ""; redrawPoster();
+    posterBusy = true; posterErr = ""; posterStart = Date.now(); redrawPoster();
     try {
       const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
       state.poster = r.image; save();
@@ -388,6 +415,36 @@
       posterLimited = e.status === 429;
     }
     finally { posterBusy = false; redrawPoster(); }
+  }
+  // Three bars that fill while the poster is made (the real work is one AI call of about 20-30 seconds;
+  // the bars follow the clock and finish when the poster arrives).
+  let posterStart = 0;
+  let barTimer = 0;
+  const BARS = [
+    [() => T("Reading your story", "आपकी कहानी पढ़ रहे हैं", "Aapki kahani padh rahe hain"), 3500],
+    [() => T(`Placing ${A.bride || "the bride"} and ${A.groom || "the groom"} in the scene`, `${A.bride || "दुल्हन"} और ${A.groom || "दूल्हे"} को सीन में ला रहे हैं`, `${A.bride || "Dulhan"} aur ${A.groom || "Dulhe"} ko scene mein la rahe hain`), 14000],
+    [() => T("Painting the poster", "पोस्टर पेंट कर रहे हैं", "Poster paint kar rahe hain"), 26000],
+  ];
+  function progressView() {
+    const rows = BARS.map(([label]) => {
+      const i = el("i"); const pct = el("b", {}, "0%");
+      return [el("div", { class: "pbar" }, el("div", { class: "pbar-top" }, el("span", {}, label()), pct), el("div", { class: "pbar-track" }, i)), i, pct];
+    });
+    const tick = () => {
+      if (!document.body.contains(rows[0][0])) return clearInterval(barTimer);
+      const t = Date.now() - (posterStart || Date.now());
+      let from = 0;
+      BARS.forEach(([, until], k) => {
+        const span = until - from;
+        // eases towards 97% so a slow poster never looks finished before it is
+        const v = t <= from ? 0 : Math.min(97, Math.round(100 * (1 - Math.exp(-3 * (t - from) / span))));
+        rows[k][1].style.width = `${v}%`; rows[k][2].textContent = `${v}%`;
+        from = until * 0.55;
+      });
+    };
+    clearInterval(barTimer); barTimer = setInterval(tick, 250); setTimeout(tick, 0);
+    return el("div", { class: "progress" }, el("div", { class: "painting small" }, el("div", { class: "spin" })), ...rows.map((r) => r[0]),
+      el("button", { type: "button", class: "linkish", onclick: () => go(1) }, T("Continue without waiting", "इंतज़ार किए बिना आगे बढ़ें", "Bina wait kiye aage badhein")));
   }
   const redrawPoster = () => { if (STEPS[at].id === "poster" && !document.getElementById("wizard").hidden) show(at); };
   function renderPoster() {
@@ -400,7 +457,7 @@
       ...H(state.poster ? T("Your poster is ready! 🎬", "आपका पोस्टर तैयार है! 🎬", "Aapka poster ready hai! 🎬") : T("Your free movie poster", "आपका मुफ़्त फ़िल्म पोस्टर", "Aapka free movie poster"),
         state.poster ? ["Send it to the family. This is the look of your film.", "घरवालों को भेजिए। फ़िल्म ऐसी ही दिखेगी।", "Family ko bhejiye. Film aisi hi dikhegi."] : null),
       posterBusy || (!state.poster && !posterErr && cfg?.features?.movie)
-        ? el("div", { class: "painting" }, el("div", { class: "spin" }), el("b", {}, T("Painting your poster…", "आपका पोस्टर बन रहा है…", "Aapka poster ban raha hai…")), el("small", {}, T("About 20 seconds", "लगभग 20 सेकंड", "Bas 20 second")))
+        ? progressView()
         : posterView() || el("div", { class: "summary" }, T("We put the two of them into a movie poster in the style you picked. Free.", "आपके चुने अंदाज़ में दोनों का फ़िल्म पोस्टर। मुफ़्त।", "Aapke chune andaaz mein dono ka movie poster. Free.")),
       share,
       posterErr ? el("div", { class: "notice" }, posterErr) : null,
@@ -433,7 +490,7 @@
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
         if (!order) {
-          order = await W.api("movie", { body: { answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true } });
+          order = await W.api("movie", { body: { answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
@@ -480,14 +537,16 @@
     const s = STEPS[at];
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
     const vis = visible(); const n = vis.indexOf(s) + 1;
+    document.querySelector(".wz-back").style.visibility = n === 1 ? "hidden" : "visible";
     document.querySelector(".wz-bar i").style.width = `${(n / vis.length) * 100}%`;
     document.querySelector(".wz-count").textContent = T(`Step ${n} of ${vis.length}`, `चरण ${n} / ${vis.length}`, `Step ${n}/${vis.length}`);
     document.querySelector(".wz-pct").textContent = T(`${Math.round((n / vis.length) * 100)}% done`, `${Math.round((n / vis.length) * 100)}% पूरा`, `${Math.round((n / vis.length) * 100)}% done`);
     syncNext();
     if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: lang() }); }
   }
-  function go(dir) {
+  async function go(dir) {
     if (dir > 0) { const err = STEPS[at].valid(); if (err) return toast(err); }
+    if (dir > 0 && STEPS[at].leave) { W.busy(next, true); try { await STEPS[at].leave(); } finally { W.busy(next, false); } }
     let i = at + dir;
     while (i >= 0 && i < STEPS.length && STEPS[i].when && !STEPS[i].when()) i += dir;
     if (i < 0) return close();
@@ -495,10 +554,11 @@
   }
   next.addEventListener("click", () => go(1));
   document.querySelector(".wz-back").addEventListener("click", () => go(-1));
+  let opened = false;
   function open(stepId) {
     document.getElementById("landing").hidden = true;
     document.getElementById("wizard").hidden = false;
-    document.querySelector(".wfoot").hidden = true;
+    if (!opened) { opened = true; W.ads.event("ViewContent", { content_name: "Shaadi Movie quiz" }); W.track("movie_quiz_open", { lang: lang() }); }
     const firstMissing = STEPS.findIndex((s) => (!s.when || s.when()) && s.valid());
     const want = STEPS.findIndex((s) => s.id === stepId);
     show(want >= 0 && (firstMissing < 0 || want <= firstMissing) ? want : Math.max(0, firstMissing));
@@ -506,7 +566,7 @@
   function close() {
     document.getElementById("wizard").hidden = true;
     document.getElementById("landing").hidden = false;
-    document.querySelector(".wfoot").hidden = false;
+    window.scrollTo(0, 0);
     history.replaceState(null, "", location.pathname);
   }
 
@@ -525,14 +585,19 @@
   // The header gets the same three-way language switch as the first question.
   document.querySelectorAll(".lang-toggle").forEach((b) => b.replaceWith(langPills()));
 
+  // Partner links: inkstreak.app/movie/?ref=partnername. Kept with the draft and recorded on the order.
+  const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  if (ref) { state.ref = ref; save(); }
+  document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));
+
   applyLang();
+  // Like the best quiz funnels, the page opens on the first question; prices and details sit behind a link.
+  { const step = location.hash.slice(1); open(step && STEPS.some((s) => s.id === step) ? step : "who"); }
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
     cfg.prices = Object.assign({ movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
-    const step = location.hash.slice(1);
-    if (step && STEPS.some((s) => s.id === step)) open(step);
   });
 })();

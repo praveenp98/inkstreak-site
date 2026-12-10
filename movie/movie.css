@@ -160,3 +160,14 @@ body.cine{
 .opt-grid.one-col{grid-template-columns:1fr}
 .opt-grid.one-col .opt{padding:16px 18px}
 .opt-grid.one-col .opt b{font-size:1.08rem}
+
+/* poster progress bars */
+.progress{margin:18px 0 6px}
+.progress .painting.small{min-height:0;border:0;background:none;margin:0 0 10px;padding:10px 0}
+.pbar{margin:14px 0}
+.pbar-top{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;font-weight:600;color:var(--m-text);margin-bottom:6px}
+.pbar-top b{color:var(--m-accent)}
+.pbar-track{height:8px;border-radius:9px;background:var(--m-accent-soft);overflow:hidden}
+.pbar-track i{display:block;height:100%;width:0;background:var(--m-accent);border-radius:9px;transition:width .25s linear}
+.linkish{display:block;margin:16px auto 0;background:none;border:0;color:var(--m-accent);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}
+.eyebrow.kicker{display:block;margin:4px 0 8px;font-size:.8rem}

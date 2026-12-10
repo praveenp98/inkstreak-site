@@ -34,14 +34,40 @@
     app.replaceChildren(el("p", {}, "Loading…"));
     const { orders } = await call("movie-admin?list=1");
     const waiting = orders.filter((o) => ["review", "ready", "failed"].includes(o.status)).length;
+    const paid = orders.filter((o) => o.paidAt);
+    const revenue = paid.reduce((sum, o) => sum + (o.amount || 0), 0) / 100;
+    const refs = {};
+    paid.forEach((o) => { if (o.ref) refs[o.ref] = (refs[o.ref] || 0) + 1; });
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
-      el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you`),
-      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp"].map((t) => el("th", {}, t))),
+      el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "Poster leads")),
+      Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
+      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null),
-          el("td", {}, `${o.minutes} min`), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone))))
+          el("td", {}, `${o.minutes} min`), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
+  }
+
+  // People who gave their number for a free poster. Follow up by hand, and only with "remind me" ticked.
+  async function leads() {
+    clearTimeout(timer);
+    app.replaceChildren(el("p", {}, "Loading…"));
+    const { leads } = await call("movie-admin?leads=1");
+    const wa = (l) => {
+      const d = l.phone.replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
+      const msg = l.lang === "hi" ? `नमस्ते! आपने Inkstreak पर ${l.names} की फ़िल्म का पोस्टर बनाया था। फ़िल्म पूरी करनी हो तो यहाँ से: https://inkstreak.app/movie/` : `Hi! You made a poster for ${l.names}'s film on Inkstreak. If you'd like to finish the film, it's here: https://inkstreak.app/movie/`;
+      return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+    };
+    app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "Poster leads"),
+      el("p", { class: "muted" }, `${leads.length} in the last 60 days. Only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
+      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
+        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : "no"),
+          el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
+          el("td", {}, l.remind && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
+        : el("p", {}, "No leads yet."));
   }
 
   // ---------- title cards (rendered here so Hindi text and our fonts come out right) ----------

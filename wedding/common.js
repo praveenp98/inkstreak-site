@@ -42,6 +42,66 @@
     try { window.umami && window.umami.track(event, data); } catch {}
   }
 
+  // ---------- ads measurement (Meta pixel), only after the visitor says yes ----------
+  // The pixel id comes from the server config (META_PIXEL_ID); with no id nothing here runs.
+  // Guest pages (/w/) never load it: guests aren't customers and didn't come from an ad.
+  const AKEY = "ink-ads-consent";
+  const adsChoice = () => { try { return localStorage.getItem(AKEY) || ""; } catch { return ""; } };
+  let pixelOn = false;
+  function loadPixel(id) {
+    if (pixelOn || !id) return;
+    pixelOn = true;
+    /* Meta's standard loader: queues calls until fbevents.js arrives. */
+    const f = window;
+    if (!f.fbq) {
+      const n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!f._fbq) f._fbq = n;
+      n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
+      const t = document.createElement("script"); t.async = true; t.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.append(t);
+    }
+    f.fbq("init", id);
+    f.fbq("track", "PageView");
+  }
+  function cookie(name) { return (document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`)) || [])[1] || ""; }
+  const ads = {
+    /// Sends a standard event (ViewContent, Lead, InitiateCheckout, Purchase). eventId lets Meta match the server's copy.
+    event(name, params = {}, eventId) {
+      if (!pixelOn || !window.fbq) return;
+      try { window.fbq("track", name, params, eventId ? { eventID: eventId } : undefined); } catch {}
+    },
+    /// What the server may use for its own copy of the events; nothing unless the visitor accepted.
+    payload() {
+      if (adsChoice() !== "yes") return undefined;
+      let fbc = cookie("_fbc");
+      const click = new URLSearchParams(location.search).get("fbclid");
+      if (!fbc && click) fbc = `fb.1.${Date.now()}.${click}`;
+      return { consent: true, fbp: cookie("_fbp"), fbc, url: location.origin + location.pathname };
+    },
+    reset() { try { localStorage.removeItem(AKEY); } catch {} location.reload(); },
+  };
+  async function setupAds() {
+    if (location.pathname.startsWith("/w/")) return;
+    const cfg = await config();
+    const id = cfg.metaPixelId;
+    if (!id) return;
+    const choice = adsChoice();
+    if (choice === "yes") return loadPixel(id);
+    if (choice === "no") return;
+    const decide = (yes) => {
+      try { localStorage.setItem(AKEY, yes ? "yes" : "no"); } catch {}
+      bar.remove();
+      if (yes) loadPixel(id);
+    };
+    const bar = el("div", { class: "cookie-bar", role: "dialog", "aria-label": tr("Cookies", "कुकीज़"), style: "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:150;background:#fff;color:#222;border:1px solid #eadada;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px;max-width:560px;margin:0 auto;font-size:.92rem;line-height:1.45" },
+      el("div", {}, tr("With your OK, we measure which ads bring people here, using Meta's pixel. Nothing changes in how the site works if you say no.", "आपकी अनुमति से हम Meta पिक्सेल से देखते हैं कि कौन-सा विज्ञापन लोगों को यहाँ लाया। मना करने पर भी साइट वैसे ही चलेगी।"), " ",
+        el("a", { href: "/wedding/privacy.html#ads" }, tr("Details", "जानकारी"))),
+      el("div", { style: "display:flex;gap:8px;margin-top:10px" },
+        el("button", { type: "button", class: "btn small", style: "flex:1", onclick: () => decide(true) }, tr("Accept", "ठीक है")),
+        el("button", { type: "button", class: "btn small ghost", style: "flex:1", onclick: () => decide(false) }, tr("No thanks", "नहीं, धन्यवाद"))));
+    document.body.append(bar);
+  }
+
   // ---------- language ----------
   const LKEY = "ink-wedding-ui";
   function uiLang() { return localStorage.getItem(LKEY) || ((navigator.language || "").startsWith("hi") ? "hi" : "en"); }
@@ -231,7 +291,8 @@
     const q = new URLSearchParams(location.search);
     q.delete("ink_order"); q.delete("ink_cancel");
     const back = extra.back || location.pathname + (q.toString() ? `?${q}` : "") + location.hash;
-    const order = await api("order", { body: { sku, pass: getPass(), ...extra, back } });
+    const order = await api("order", { body: { sku, pass: getPass(), ...extra, back, ads: ads.payload() } });
+    ads.event("InitiateCheckout", { content_name: sku, currency: "INR", value: Number((cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
     location.assign(order.checkoutUrl);
@@ -262,8 +323,9 @@
         if (r.ok) {
           sessionStorage.removeItem(RKEY);
           track("wedding_purchase", { product: r.product });
+          ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku }, orderId);
           sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
-          location.reload();
+          setTimeout(() => location.reload(), pixelOn ? 900 : 0); // give the ads event a moment to leave
           return r;
         }
       } catch (e) {
@@ -369,6 +431,7 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", finishPurchase); else finishPurchase();
+  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); document.querySelectorAll("[data-cookie-settings]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); })); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
