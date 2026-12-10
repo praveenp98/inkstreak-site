@@ -134,12 +134,15 @@
   // Options are [value, icon, en, hi, hinglish, (description en, hi, hinglish)].
   // The value (or the step's `answer` map) is plain English: it is what the scriptwriter reads.
   const OTHER = "other";
+  // A faith-specific option, shown only for these traditions ("" = they skipped the tradition question).
+  const forTrad = (keys, opt) => Object.assign(opt, { trads: keys });
+  const ANY_TEMPLE = ["hindu", "sikh", "jain", "mixed", ""];
   const MET_MORE = {
     arranged: { title: () => [`Where did ${C()} first meet?`, `${Cap(C())} पहली बार कहाँ मिले?`, `${Cap(C())} pehli baar kahan mile?`], opts: [
       ["First met over chai at home", "☕", "Over chai at home", "घर पर चाय पर", "Ghar pe chai pe"],
-      ["First met at a temple or gurudwara", "🛕", "At a temple or gurudwara", "मंदिर या गुरुद्वारे में", "Mandir ya gurudwara mein"],
-      ["First met at the masjid or a dawat", "🕌", "At the masjid or a dawat", "मस्जिद या दावत में", "Masjid ya dawat mein"],
-      ["First met at church", "⛪", "At church", "चर्च में", "Church mein"],
+      forTrad(ANY_TEMPLE, ["First met at a temple or gurudwara", "🛕", "At a temple or gurudwara", "मंदिर या गुरुद्वारे में", "Mandir ya gurudwara mein"]),
+      forTrad(["muslim"], ["First met at the masjid or a dawat", "🕌", "At the masjid or a dawat", "मस्जिद या दावत में", "Masjid ya dawat mein"]),
+      forTrad(["christian"], ["First met at church", "⛪", "At church", "चर्च में", "Church mein"]),
       ["First talked on a video call", "📹", "On a video call first", "पहले वीडियो कॉल पर", "Pehle video call pe"],
       ["First met at a cafe or restaurant", "🍽️", "At a cafe or restaurant", "किसी कैफ़े या रेस्टोरेंट में", "Cafe ya restaurant mein"],
       ["First met at a family function", "🎊", "At a family function", "किसी फ़ैमिली फ़ंक्शन में", "Family function mein"]] },
@@ -242,9 +245,9 @@
         ["The groom proposed", "💍", "He proposed", "लड़के ने प्रपोज़ किया", "Ladke ne propose kiya"],
         ["The bride proposed", "💐", "She proposed", "लड़की ने प्रपोज़ किया", "Ladki ne propose kiya"],
         ["The families fixed the rishta", "🤝", "The families fixed the rishta", "घरवालों ने रिश्ता पक्का किया", "Gharwalon ne rishta pakka kiya"],
-        ["At the roka, sagai or nischayam", "🪔", "At the roka / sagai / nischayam", "रोका / सगाई / निश्चयम", "Roka / sagai / nischayam"],
-        ["At the nikah talks or mangni", "📜", "At the nikah talks / mangni", "निकाह की बात / मंगनी", "Nikah ki baat / mangni"],
-        ["Engagement in church", "⛪", "Engagement in church", "चर्च में सगाई", "Church mein engagement"],
+        forTrad(ANY_TEMPLE, ["At the roka or sagai", "🪔", "Roka or sagai", "रोका या सगाई", "Roka ya sagai"]),
+        forTrad(["muslim"], ["At the nikah talks or mangni", "📜", "At the nikah talks / mangni", "निकाह की बात / मंगनी", "Nikah ki baat / mangni"]),
+        forTrad(["christian"], ["Engagement in church", "⛪", "Engagement in church", "चर्च में सगाई", "Church mein engagement"]),
         ["They told their families together", "🏡", "They told their families together", "दोनों ने साथ में घर पर बताया", "Dono ne saath mein ghar pe bataya"]] }),
     story({ id: "families", type: "multi", field: "families", write: true, group: 5,
       title: () => T("And the families?", "और घरवाले?", "Aur gharwale?"),
@@ -268,7 +271,7 @@
         ["Bollywood movies and songs", "🎬", "Bollywood movies and songs", "बॉलीवुड फ़िल्में और गाने", "Bollywood movies aur gaane"],
         ["Cooking", "🍳", "Cooking", "खाना बनाना", "Khana banana"],
         ["Cricket", "🏏", "Cricket", "क्रिकेट", "Cricket"],
-        ["Temple visits", "🛕", "Temple visits", "मंदिर जाना", "Mandir jaana"],
+        forTrad(ANY_TEMPLE, ["Temple visits", "🛕", "Temple visits", "मंदिर जाना", "Mandir jaana"]),
         ["Dancing", "💃", "Dancing", "डांस", "Dance"],
         ["Their pet", "🐶", "Pets", "पालतू जानवर", "Pets"]] },
     { id: "laugh", type: "multi", field: "laugh",
@@ -289,7 +292,7 @@
     };
     if (s.type === "multi") s.valid = () => "";
   });
-  const optsOf = (s) => (typeof s.opts === "function" ? s.opts() : s.opts);
+  const optsOf = (s) => (typeof s.opts === "function" ? s.opts() : s.opts).filter((o) => !o.trads || o.trads.includes(tradKey()));
   const note = (id) => (state.notes[id] || "").trim();
   const hasPhotos = () => Boolean(state.photos.bride && state.photos.groom);
   const picked = (s) => { const p = state.picks[s.id]; return (Array.isArray(p) ? p.length : p && p !== OTHER) || note(s.id); };
@@ -1156,7 +1159,7 @@
     if (s.story) {
       hidden = !picked(s);
       if (s.type === "multi" && picked(s)) label = T("Continue", "आगे", "Aage");
-      extra = el("button", { type: "button", class: "linkish", onclick: () => { W.track("movie_skip_story", { step: s.id }); go(1, true); } }, T("Skip, the team will write it", "छोड़ें, टीम लिख देगी", "Skip, team likh degi"));
+      extra = el("button", { type: "button", class: "linkish", onclick: () => { W.track("movie_skip_story", { step: s.id }); go(1, true); } }, T("Skip, let us write it", "छोड़ें, हम लिख देंगे", "Skip, hum likh denge"));
     }
     if (s.id === "photos") {
       label = ONE_LOOK ? T("Next: pick the feel", "आगे: अंदाज़ चुनिए", "Aage: andaaz chuniye") : T("See the film looks", "फ़िल्म के लुक देखें", "Film ke look dekho");
