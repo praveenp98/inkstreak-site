@@ -127,6 +127,8 @@
     lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/>',
     wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/><path d="M9.5 9.5c.3 1.8 2.2 3.8 4 4.3l1-1 1.8.9c-.3 1-1 1.6-2 1.6-3 0-6-3-6-6 0-1 .6-1.7 1.6-2l.9 1.8-1 1z" stroke-width="1.2"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    person: '<circle cx="12" cy="9" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     play: '<path d="M8 5.5v13l11-6.5z"/>',
   };
   const svg = (name, size = 20) => { const d = document.createElement("span"); d.className = "lic"; d.setAttribute("aria-hidden", "true"); d.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${SVGS[name]}</svg>`; return d; };
@@ -371,7 +373,7 @@
     if (s.top) out.push(heroBlock());
     out.push(...H(s.title(), s.hint), list);
     if (s.write) out.push(list._write = writeBox(s, state.picks[s.id] === OTHER));
-    if (s.top) out.push(el("button", { type: "button", class: "linkish", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai")));
+    if (s.top) out.push(el("button", { type: "button", class: "linkish quiet-link", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai")));
     return out;
   }
   function chips(key, list, onPick, label) {
@@ -411,7 +413,7 @@
           const box = el("div", { class: "sample-modal", role: "dialog", "aria-modal": "true", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film"), onclick: (e) => { if (e.target === box) close(); } },
             el("div", { class: "sm-inner" },
               el("button", { type: "button", class: "sm-x", "aria-label": T("Close", "बंद करें", "Band karein"), onclick: close }, "✕"), fv,
-              el("p", {}, T("Made from our founders' own photos.", "हमारे फ़ाउंडर्स की अपनी फ़ोटो से बनी।", "Hamare founders ki apni photos se bani.")),
+              el("p", {}, T("Sample film. Photos of Swee and Veen.", "सैंपल फ़िल्म। Swee और Veen की फ़ोटो।", "Sample film. Swee aur Veen ki photos.")),
               el("button", { type: "button", class: "btn block", onclick: close }, T("Close", "बंद करें", "Band karein"))));
           document.addEventListener("keydown", esc);
           document.body.append(box); fv.play?.().catch(() => {});
@@ -427,7 +429,7 @@
       el("p", { class: "hero-sub" }, T(`From just 2 photos. See your ${JHALAK_NAME.en} free.`, `बस 2 फ़ोटो से। ${JHALAK_NAME.hi} मुफ़्त देखिए।`, `Bas 2 photos se. ${JHALAK_NAME.hg} bilkul free.`)),
       el("div", { class: "arch" }, film),
       samples.hero ? el("p", { class: "hf-cap" }, inputs ? el("span", { class: "hf-ins", "aria-hidden": "true" }, el("img", { src: `/movie/samples/${inputs}-in-1.webp`, alt: "" }), el("img", { src: `/movie/samples/${inputs}-in-2.webp`, alt: "" })) : null,
-        T("Sample: our founders' own photos, made into a 3D animated film by Shaadi Movie.", "सैंपल: हमारे फ़ाउंडर्स की अपनी फ़ोटो से Shaadi Movie ने बनाई 3D एनिमेटेड फ़िल्म।", "Sample: hamare founders ki apni photos se Shaadi Movie ki banayi 3D animated film.")) : null,
+        T("Sample: Photos of Swee and Veen", "सैंपल: Swee और Veen की फ़ोटो", "Sample: Swee aur Veen ki photos")) : null,
       el("button", { type: "button", class: "btn block hero-cta", onclick: toWho }, T("Start with 2 photos", "2 फ़ोटो से शुरू करें", "2 photo se shuru karein")),
       el("p", { class: "trust" }, T(`Free ${JHALAK_NAME.en} · Pay after the preview · UPI`, `मुफ़्त ${JHALAK_NAME.hi} · पेमेंट झलक के बाद · UPI`, `Free ${JHALAK_NAME.hg} · Payment jhalak ke baad · UPI`)));
   }
@@ -439,7 +441,7 @@
     const draw = () => {
       box.replaceChildren(input);
       if (state.photos[role]) box.append(el("img", { class: "photo", src: state.photos[role], alt: "" }), el("span", { class: "lbl" }, L(label)));
-      else box.append(el("div", { class: "add" }, el("span", { class: "arch-ph", "aria-hidden": "true" }), el("b", {}, L(label)), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
+      else box.append(el("div", { class: "add" }, el("span", { class: "arch-ph", "aria-hidden": "true" }, svg("person", 34)), el("b", {}, L(label)), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
     };
     input.addEventListener("change", async () => {
       const f = input.files[0]; if (!f) return;
@@ -633,17 +635,6 @@
       el("button", { type: "button", class: n ? "btn ghost block" : "btn block", onclick: () => guidedFlow(redraw) },
         n ? T("Take them again", "फिर से लें", "Phir se lein") : T("Start guided photos", "गाइडेड फ़ोटो शुरू करें", "Guided photos shuru karein")));
   }
-  // Two tiny drawings (not photos of anyone): what works and what to avoid.
-  const tipSvg = (good) => {
-    const ns = "http://www.w3.org/2000/svg";
-    const s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", "0 0 48 60"); s.setAttribute("aria-hidden", "true");
-    const add = (tag, at) => { const n = document.createElementNS(ns, tag); Object.entries(at).forEach(([k, v]) => n.setAttribute(k, v)); s.append(n); };
-    add("rect", { width: 48, height: 60, rx: 8, fill: good ? "#FFF7F4" : "#3a3034" });
-    add("circle", { cx: 24, cy: 24, r: 10, fill: good ? "#C98F6B" : "#5a4a44" });
-    add("path", { d: "M8 60c2-12 9-18 16-18s14 6 16 18z", fill: good ? "#9C1F37" : "#4a3a3e" });
-    if (!good) { add("rect", { x: 14, y: 20, width: 20, height: 6, rx: 3, fill: "#111" }); add("circle", { cx: 41, cy: 26, r: 6, fill: "#5a4a44" }); }
-    return s;
-  };
   function renderPhotos() {
     const agree = gift()
       ? T("I have the couple's permission to use these photos for their film.", "इन फ़ोटो से फ़िल्म बनाने के लिए दूल्हा-दुल्हन की अनुमति है।", "In photos se film banane ke liye dulha-dulhan ki permission hai.")
@@ -654,8 +645,11 @@
       el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
       el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", ["Groom", "दूल्हा", "Dulha"], "🤵")),
       el("div", { class: "tips" },
-        el("figure", {}, tipSvg(true), el("figcaption", {}, el("b", {}, T("Good", "अच्छी", "Achhi")), T("One face, front, bright", "एक चेहरा, सामने से, रोशनी में", "Ek chehra, saamne se, roshni mein"))),
-        el("figure", {}, tipSvg(false), el("figcaption", {}, el("b", {}, T("Avoid", "न भेजें", "Mat bhejo")), T("Dark, sunglasses, groups", "अँधेरी, काला चश्मा, ग्रुप", "Andheri, kaala chashma, group")))),
+        el("figure", { class: "good" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-good.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
+          el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("One face, close, front, daylight", "एक चेहरा, पास से, सामने से, रोशनी में", "Ek chehra, paas se, saamne se, roshni mein"))),
+        el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-dark.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
+          el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Too far, too dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
+      el("p", { class: "tip-note" }, T("Examples: photos of Swee and Veen.", "उदाहरण: Swee और Veen की फ़ोटो।", "Examples: Swee aur Veen ki photos.")),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -701,7 +695,7 @@
           const vid = el("video", { muted: true, playsinline: true, loop: true, preload: first ? "metadata" : "none", poster: `/movie/samples/${name}.webp`, src: `/movie/samples/${name}.mp4`, "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
           vid.muted = true;
           vid.addEventListener("timeupdate", () => { if (vid.currentTime >= 2 && !viewed.has(v)) { viewed.add(v); W.track("movie_style_view", { look: v }); } });
-          clip.append(vid, el("span", { class: "tag" }, T("Sample: our founders", "सैंपल: हमारे फ़ाउंडर्स", "Sample: hamare founders")));
+          clip.append(vid, el("span", { class: "tag" }, T("Sample film", "सैंपल फ़िल्म", "Sample film")));
           styleObserver?.observe(vid);
         } else if (hasPhotos()) clip.append(el("img", { class: "own", src: state.photos.bride, alt: "" }));
         first = false;
@@ -720,7 +714,7 @@
     };
     draw();
     if (ONE_LOOK) return [...H(T("Pick your film's feel", "अपनी फ़िल्म का अंदाज़ चुनिए", "Apni film ka andaaz chuniye"),
-      ["Your film is 3D animated, starring you two from your photos. The sample is our founders' own film.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ। सैंपल हमारे फ़ाउंडर्स की अपनी फ़िल्म है।", "Aapki film 3D animated hogi, aapki photo se aap dono ke saath. Sample hamare founders ki apni film hai."]), box];
+      ["Your film is 3D animated, starring you two from your photos.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ।", "Aapki film 3D animated hogi, aapki photos se aap dono ke saath."]), box];
     return [...H(T("Pick your film's look", "अपनी फ़िल्म का लुक चुनिए", "Apni film ka look chuniye"),
       ["These are sample films. Your film uses your photos.", "ये सैंपल फ़िल्में हैं। आपकी फ़िल्म आपकी फ़ोटो से बनेगी।", "Ye sample filmein hain. Aapki film aapki photo se banegi."]), box];
   }
