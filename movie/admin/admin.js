@@ -124,10 +124,13 @@
   async function drawBrand(c, Wd, Ht, line) {
     const base = Math.min(Wd, Ht);
     await Promise.all([`700 ${base * 0.085}px "Poppins"`, `600 ${base * 0.05}px "Poppins"`, `italic 500 ${base * 0.042}px "Cormorant Garamond"`, `500 ${base * 0.042}px "Tiro Devanagari Hindi"`].map((f) => document.fonts.load(f).catch(() => {})));
-    const logo = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = "/movie/emoji/1f3ac.webp"; });
+    // The Shaadi Movie mark (the arch with a play button, as on the site), drawn in gold.
     const size = base * 0.2;
     let y = Ht / 2 - base * 0.2;
-    if (logo) c.drawImage(logo, Wd / 2 - size / 2, y - size / 2, size, size);
+    c.save(); c.translate(Wd / 2 - size / 2, y - size / 2); c.scale(size / 24, size / 24);
+    c.strokeStyle = "#E3C27A"; c.lineWidth = 1.8; c.lineCap = "round"; c.lineJoin = "round";
+    ["M5 21V10a7 7 0 0 1 14 0v11", "M3 21h18", "M10.5 11.5v5l4-2.5z"].forEach((d) => c.stroke(new Path2D(d)));
+    c.restore();
     y += size / 2 + base * 0.09;
     c.textAlign = "center"; c.textBaseline = "middle";
     c.font = `700 ${base * 0.085}px "Poppins"`; c.fillStyle = "#FFF4DC"; c.fillText("Shaadi Movie", Wd / 2, y);
