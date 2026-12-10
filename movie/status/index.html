@@ -6,49 +6,49 @@
    shaadimovie.com is really serving this site (checked with one tiny image), so nobody lands on a parking page. */
 if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentElement,show=function(){d.style.visibility=""};d.style.visibility="hidden";var i=new Image();i.onload=function(){location.replace("https://shaadimovie.com"+location.pathname.replace(/^\/movie(\/|$)/,"/")+location.search+location.hash)};i.onerror=show;setTimeout(show,2500);i.src="https://shaadimovie.com/movie/emoji/1f3ac.webp"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Your Shaadi Movie · Inkstreak</title>
+<title>Your Shaadi Movie</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1A0B0E">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Mukta:wght@400;600;700&family=Poppins:wght@400;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<link rel="preload" href="/movie/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/wedding/wedding.css">
 <link rel="stylesheet" href="/movie/movie.css">
 <style>
 .st{padding:26px 20px 60px}
-.st h1{font-size:clamp(2.2rem,8vw,3.2rem);margin:6px 0 6px;font-family:"Great Vibes",cursive;font-weight:400;color:#1F1416}
+.st h1{font-size:clamp(2.2rem,8vw,3.2rem);margin:6px 0 6px;font-family:var(--font-ui);font-weight:600;color:var(--c-text)}
 .stages{list-style:none;padding:0;margin:24px 0}
-.stages li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;color:#A89A9C}
-.stages li i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #E7CFCC;display:grid;place-items:center;font-style:normal;font-size:.8rem}
-.stages li.done{color:#5E4E50}.stages li.done i{background:#9C1F37;border-color:#9C1F37;color:#fff}
-.stages li.now{color:#1F1416;font-weight:600}.stages li.now i{border-color:#9C1F37;color:#9C1F37;animation:pulse 1.4s infinite}
+.stages li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;color:var(--c-muted)}
+.stages li i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--c-line);display:grid;place-items:center;font-style:normal;font-size:.8rem}
+.stages li.done{color:var(--c-text-2)}.stages li.done i{background:var(--c-accent);border-color:var(--c-accent);color:var(--c-on-accent)}
+.stages li.now{color:var(--c-text);font-weight:600}.stages li.now i{border-color:var(--c-accent);color:var(--c-accent);animation:pulse 1.4s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(156,31,55,.12)}}
 .peek{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 20px}
 .peek img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
 .peek.wide img{aspect-ratio:16/9}
-video{width:100%;border-radius:16px;background:#000;margin:14px 0}
+video{width:100%;border-radius:16px;background:var(--c-dark);margin:14px 0}
 .stack{display:flex;flex-direction:column;gap:10px}
-.ads-ask{margin-top:22px;padding:14px 16px;border-radius:14px;background:#FFF6F3;border:1px solid #F0DAD5}
+.ads-ask{margin-top:22px;padding:14px 16px;border-radius:14px;background:var(--c-soft);border:1px solid var(--c-line)}
 .ads-ask .check{margin-top:8px}
 .changes{margin-top:26px;padding-top:18px;border-top:1px solid rgba(0,0,0,.08)}
 .changes h3{font-size:1.25rem;margin:0 0 6px}
-.peek.pick .scene{position:relative;padding:0;border:3px solid transparent;border-radius:12px;background:#F4E7E4;cursor:pointer;display:grid;place-items:center;aspect-ratio:9/16;overflow:hidden}
+.peek.pick .scene{position:relative;padding:0;border:3px solid transparent;border-radius:12px;background:var(--c-soft);cursor:pointer;display:grid;place-items:center;aspect-ratio:9/16;overflow:hidden}
 .peek.pick.wide .scene{aspect-ratio:16/9}
 .peek.pick .scene img{width:100%;height:100%;border-radius:0}
-.peek.pick .scene b{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:1px 7px;font-size:.8rem}
-.peek.pick .scene[aria-pressed="true"]{border-color:#9C1F37}
-.peek.pick .scene[aria-pressed="true"]::after{content:"✓";position:absolute;right:6px;top:6px;background:#9C1F37;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:.8rem}
-.changes textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #E2CFCB}
+.peek.pick .scene b{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:var(--c-on-accent);border-radius:8px;padding:1px 7px;font-size:.8rem}
+.peek.pick .scene[aria-pressed="true"]{border-color:var(--c-accent)}
+.peek.pick .scene[aria-pressed="true"]::after{content:"✓";position:absolute;right:6px;top:6px;background:var(--c-accent);color:var(--c-on-accent);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:.8rem}
+.changes textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--c-line)}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="fe1f036c-1ed7-4bc9-9ce5-910496a35b1e"></script>
 </head>
 <body class="cine">
-<header class="wtop dark"><div class="wrap row">
-  <a class="wbrand" href="/"><span class="mark">✦</span><span>Shaadi Movie <small>by Inkstreak</small></span></a>
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/"><img src="/movie/emoji/1f3ac.webp" alt="" width="28" height="28"><span>Shaadi Movie</span></a>
   <button class="lang-toggle" type="button">हिंदी</button>
+  <a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><img src="/movie/emoji/1f4ac.webp" alt="" width="22" height="22"><span>Help</span></a>
 </div></header>
 <main class="wrap narrow st" id="st"><div class="skeleton" style="height:200px;border-radius:16px;opacity:.2"></div></main>
-<footer class="wfoot dark"><div class="wrap row"><span>© Inkstreak</span><nav><a href="/wedding/terms.html">Terms</a><a href="/wedding/refunds.html">Refunds</a><a href="/wedding/privacy.html">Privacy</a><a href="mailto:support@inkstreak.app">Help</a></nav></div></footer>
+<footer class="wfoot"><div class="wrap row"><span>© Shaadi Movie</span><nav><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><img src="/movie/emoji/1f4ac.webp" alt="" width="22" height="22"><span>Help on WhatsApp</span></a></nav></div></footer>
 <script src="/wedding/common.js"></script>
 <script src="/movie/status/status.js"></script>
 </body>

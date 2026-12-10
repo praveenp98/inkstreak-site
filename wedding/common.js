@@ -8,7 +8,7 @@
   function device() {
     try {
       let d = localStorage.getItem("ink-device");
-      if (!/^[A-Za-z0-9_-]{16,40}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(15)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789-_ABCDEFGHIJKLMNOPQRSTUVWXYZ"[b % 64]).join(""); localStorage.setItem("ink-device", d); }
+      if (!/^[A-Za-z0-9_-]{16,40}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789-_ABCDEFGHIJKLMNOPQRSTUVWXYZ"[b % 64]).join(""); localStorage.setItem("ink-device", d); }
       return d;
     } catch { return ""; }
   }
@@ -60,6 +60,7 @@
   const AKEY = "ink-ads-consent";
   const adsChoice = () => { try { return localStorage.getItem(AKEY) || ""; } catch { return ""; } };
   let pixelOn = false;
+  const pendingAds = []; // held until the visitor accepts and the pixel loads; dropped if they say no
   function loadPixel(id) {
     if (pixelOn || !id) return;
     pixelOn = true;
@@ -74,13 +75,15 @@
     }
     f.fbq("init", id);
     f.fbq("track", "PageView");
+    for (const a of pendingAds.splice(0)) f.fbq("track", ...a); // events from before the pixel was ready
   }
   function cookie(name) { return (document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`)) || [])[1] || ""; }
   const ads = {
     /// Sends a standard event (ViewContent, Lead, InitiateCheckout, Purchase). eventId lets Meta match the server's copy.
     event(name, params = {}, eventId) {
-      if (!pixelOn || !window.fbq) return;
-      try { window.fbq("track", name, params, eventId ? { eventID: eventId } : undefined); } catch {}
+      const args = [name, params, eventId ? { eventID: eventId } : undefined];
+      if (!pixelOn || !window.fbq) { if (adsChoice() !== "no" && pendingAds.length < 20) pendingAds.push(args); return; }
+      try { window.fbq("track", ...args); } catch {}
     },
     /// What the server may use for its own copy of the events; nothing unless the visitor accepted.
     payload() {
@@ -94,6 +97,8 @@
   };
   async function setupAds() {
     if (location.pathname.startsWith("/w/")) return;
+    // The pixel belongs to Shaadi Movie: it never loads on the other Inkstreak products.
+    if (!/(^|\.)shaadimovie\.com$|^localhost$/.test(location.hostname) && !location.pathname.startsWith("/movie")) return;
     const cfg = await config();
     const id = cfg.metaPixelId;
     if (!id) return;
@@ -103,7 +108,7 @@
     const decide = (yes) => {
       try { localStorage.setItem(AKEY, yes ? "yes" : "no"); } catch {}
       bar.remove();
-      if (yes) loadPixel(id);
+      if (yes) loadPixel(id); else pendingAds.length = 0;
     };
     const bar = el("div", { class: "cookie-bar", role: "dialog", "aria-label": tr("Cookies", "कुकीज़"), style: "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:150;background:#fff;color:#222;border:1px solid #eadada;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px;max-width:560px;margin:0 auto;font-size:.92rem;line-height:1.45" },
       el("div", {}, tr("With your OK, we measure which ads bring people here, using Meta's pixel. Nothing changes in how the site works if you say no.", "आपकी अनुमति से हम Meta पिक्सेल से देखते हैं कि कौन-सा विज्ञापन लोगों को यहाँ लाया। मना करने पर भी साइट वैसे ही चलेगी।"), " ",
@@ -304,7 +309,7 @@
     q.delete("ink_order"); q.delete("ink_cancel");
     const back = extra.back || location.pathname + (q.toString() ? `?${q}` : "") + location.hash;
     const order = await api("order", { body: { sku, pass: getPass(), ...extra, back, ads: ads.payload() } });
-    ads.event("InitiateCheckout", { content_name: sku, currency: "INR", value: Number((cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
+    ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number((cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
     location.assign(order.checkoutUrl);
@@ -335,9 +340,9 @@
         if (r.ok) {
           sessionStorage.removeItem(RKEY);
           track("wedding_purchase", { product: r.product });
-          ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku }, orderId);
+          ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku, content_ids: [r.sku], content_type: "product", num_items: 1 }, orderId);
           sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
-          setTimeout(() => location.reload(), pixelOn ? 900 : 0); // give the ads event a moment to leave
+          setTimeout(() => location.reload(), pixelOn || adsChoice() === "yes" ? 1500 : 0); // give the ads event a moment to leave
           return r;
         }
       } catch (e) {

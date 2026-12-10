@@ -37,14 +37,14 @@
     ];
     if (m.status === "draft") {
       parts.push(el("div", { class: "notice" }, tr("We haven't received payment for this film yet. If money was taken, it will show up here within a few minutes.", "इस फ़िल्म का पेमेंट अभी नहीं मिला। पैसा कटा है तो कुछ मिनट में यहाँ दिखेगा।")),
-        el("a", { class: "btn gold block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
+        el("a", { class: "btn block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
       return root.replaceChildren(...parts);
     }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
       parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        el("a", { class: "btn gold block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
+        el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox(m));
       return root.replaceChildren(...parts);
     }
@@ -52,7 +52,7 @@
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("div", { class: "stack" },
           el("button", { class: "btn wa block", type: "button", onclick: share }, tr("Share on WhatsApp", "WhatsApp पर भेजें")),
-          el("a", { class: "btn gold block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download the film", "फ़िल्म डाउनलोड करें"))),
+          el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download the film", "फ़िल्म डाउनलोड करें"))),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked by our team. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, हमारी टीम द्वारा जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(m));
       W.track("movie_watch");
@@ -64,7 +64,7 @@
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also send the film to your WhatsApp. Most films are ready within 48 hours.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म आपके WhatsApp पर भी भेजेंगे। ज़्यादातर फ़िल्में 48 घंटे में तैयार।")),
-      el("button", { class: "btn ghost dark block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
+      el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
     if (m.paid && m.status !== "failed") parts.push(adsBox(m));
     root.replaceChildren(...parts);
 
@@ -105,9 +105,9 @@
       wrap.append(el("h3", {}, tr("Want something changed?", "कुछ बदलवाना है?")),
         el("p", { class: "hint small" }, m.edits.length ? tr(`You have ${m.editsLeft} more round${m.editsLeft > 1 ? "s" : ""} of changes.`, `आपके पास बदलाव के ${m.editsLeft} और राउंड हैं।`)
           : tr(`One round of changes is included: up to ${m.editScenes} scenes, the music, or the names and titles.`, `बदलाव का एक राउंड शामिल है: ज़्यादा से ज़्यादा ${m.editScenes} सीन, संगीत, या नाम और टाइटल।`)),
-        el("button", { class: "btn ghost dark block", type: "button", onclick: open }, tr("Ask for changes", "बदलाव बताएँ")));
+        el("button", { class: "btn ghost block", type: "button", onclick: open }, tr("Ask for changes", "बदलाव बताएँ")));
     } else {
-      const buyBtn = el("button", { class: "btn ghost dark block", type: "button", hidden: true, onclick: async () => {
+      const buyBtn = el("button", { class: "btn ghost block", type: "button", hidden: true, onclick: async () => {
         W.busy(buyBtn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
         try { await W.buy("movie_edit", { movie: id, key, back: location.pathname + location.hash }); }
         catch (e) { W.toast(e.message); } finally { W.busy(buyBtn, false); }
@@ -137,7 +137,7 @@
       }));
       sync();
       const status = el("div");
-      const send = el("button", { class: "btn gold block", type: "button", onclick: async () => {
+      const send = el("button", { class: "btn block", type: "button", onclick: async () => {
         status.replaceChildren();
         W.busy(send, true, tr("Sending…", "भेजा जा रहा है…"));
         try {
@@ -164,3 +164,8 @@
   W.finishPurchase(); // back from paying for more changes: confirm it, then the page reloads
   load();
 })();
+// "Help on WhatsApp" in the header and footer, once the number is set (MOVIE_WHATSAPP on the server).
+Wedding.config().then((c) => {
+  const n = c.movieWhatsApp;
+  if (n) document.querySelectorAll("[data-wa-help]").forEach((a) => { a.href = `https://wa.me/${n}`; a.hidden = false; });
+});

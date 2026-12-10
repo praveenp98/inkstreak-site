@@ -40,7 +40,7 @@
     paid.forEach((o) => { if (o.ref) refs[o.ref] = (refs[o.ref] || 0) + 1; });
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
-        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "Poster leads")),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
@@ -50,18 +50,18 @@
     timer = setTimeout(list, 60000);
   }
 
-  // People who gave their number for a free poster. Follow up by hand, and only with "remind me" ticked.
+  // People who gave their number before their free First Look. Follow up by hand, and only with "remind me" ticked.
   async function leads() {
     clearTimeout(timer);
     app.replaceChildren(el("p", {}, "Loading…"));
     const { leads } = await call("movie-admin?leads=1");
     const wa = (l) => {
       const d = l.phone.replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
-      const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म का पोस्टर बनाया था। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : `Hi! You made a poster for ${l.names}'s film on Shaadi Movie. If you'd like to finish the film, it's here: https://shaadimovie.com/`;
+      const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म शुरू की थी। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : l.lang === "hg" ? `Namaste! Aapne Shaadi Movie pe ${l.names} ki film shuru ki thi. Film poori karni ho to yahan se: https://shaadimovie.com/` : `Hi! You started ${l.names}'s film on Shaadi Movie. If you'd like to finish it, it's here: https://shaadimovie.com/`;
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     };
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
-      el("h1", { style: "font-size:2rem" }, "Poster leads"),
+      el("h1", { style: "font-size:2rem" }, "First Look leads"),
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
