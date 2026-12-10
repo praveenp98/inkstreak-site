@@ -3,6 +3,18 @@
   const host = location.hostname;
   const API = (host === "localhost" || host === "127.0.0.1") ? "http://localhost:8081" : "https://print.inkstreak.app";
   const SITE = (host === "localhost" || host === "127.0.0.1") ? location.origin : "https://inkstreak.app";
+  // A random id kept on this phone. Free limits (posters, drafts) count per phone, because on Indian mobile
+  // networks thousands of people can share one internet address. Not personal data; never sent to anyone else.
+  function device() {
+    try {
+      let d = localStorage.getItem("ink-device");
+      if (!/^[A-Za-z0-9_-]{16,40}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(15)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789-_ABCDEFGHIJKLMNOPQRSTUVWXYZ"[b % 64]).join(""); localStorage.setItem("ink-device", d); }
+      return d;
+    } catch { return ""; }
+  }
+  // Where the movie pages sit on this domain: "" on shaadimovie.com, "/movie" on inkstreak.app and locally.
+  const MOVIE_BASE = location.pathname.startsWith("/movie") ? "/movie" : "";
+  const MOVIE_SITE = (host === "localhost" || host === "127.0.0.1") ? location.origin : "https://shaadimovie.com";
 
   // Shown until /api/wedding/config answers (or if it can't be reached). Real prices live on the server.
   const DEFAULT_CONFIG = {
@@ -431,7 +443,7 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); document.querySelectorAll("[data-cookie-settings]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); })); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* The movie lives at shaadimovie.com; old inkstreak.app/movie links forward there, but only once
+   shaadimovie.com is really serving this site (checked with one tiny image), so nobody lands on a parking page. */
+if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentElement,show=function(){d.style.visibility=""};d.style.visibility="hidden";var i=new Image();i.onload=function(){location.replace("https://shaadimovie.com"+location.pathname.replace(/^\/movie(\/|$)/,"/")+location.search+location.hash)};i.onerror=show;setTimeout(show,2500);i.src="https://shaadimovie.com/movie/emoji/1f3ac.webp"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your Shaadi Movie · Inkstreak</title>
 <meta name="robots" content="noindex">
@@ -30,7 +33,7 @@ video{width:100%;border-radius:16px;background:#000;margin:14px 0}
 </head>
 <body class="cine">
 <header class="wtop dark"><div class="wrap row">
-  <a class="wbrand" href="/movie/"><span class="mark">✦</span><span>Inkstreak <small>Shaadi Movie</small></span></a>
+  <a class="wbrand" href="/"><span class="mark">✦</span><span>Shaadi Movie <small>by Inkstreak</small></span></a>
   <button class="lang-toggle" type="button">हिंदी</button>
 </div></header>
 <main class="wrap narrow st" id="st"><div class="skeleton" style="height:200px;border-radius:16px;opacity:.2"></div></main>

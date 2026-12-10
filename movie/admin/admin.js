@@ -57,14 +57,14 @@
     const { leads } = await call("movie-admin?leads=1");
     const wa = (l) => {
       const d = l.phone.replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
-      const msg = l.lang === "hi" ? `नमस्ते! आपने Inkstreak पर ${l.names} की फ़िल्म का पोस्टर बनाया था। फ़िल्म पूरी करनी हो तो यहाँ से: https://inkstreak.app/movie/` : `Hi! You made a poster for ${l.names}'s film on Inkstreak. If you'd like to finish the film, it's here: https://inkstreak.app/movie/`;
+      const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म का पोस्टर बनाया था। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : `Hi! You made a poster for ${l.names}'s film on Shaadi Movie. If you'd like to finish the film, it's here: https://shaadimovie.com/`;
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     };
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "Poster leads"),
-      el("p", { class: "muted" }, `${leads.length} in the last 60 days. Only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
-      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
-        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : "no"),
+      el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
+      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
+        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
           el("td", {}, l.remind && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
         : el("p", {}, "No leads yet."));
@@ -150,7 +150,7 @@
     const job = (f) => jobs[f] || {};
     const badge = (j) => el("span", { class: `badge ${j.status === "done" ? "delivered" : j.status === "failed" ? "failed" : j.status ? "filming" : ""}` }, j.status || "waiting", j.tries > 1 ? ` · try ${j.tries}` : "");
     const a = o.answers || {};
-    const statusLink = `${W.SITE}/movie/status/#id=${o.id}&key=${o.key || ""}`;
+    const statusLink = `${W.MOVIE_SITE}/status/#id=${o.id}&key=${o.key || ""}`;
     const phone = (o.contact?.phone || "").replace(/\D/g, "");
     const waPhone = phone.length === 10 ? `91${phone}` : phone;
 

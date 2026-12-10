@@ -386,7 +386,7 @@
       el("label", { class: "field" }, el("span", {}, T("WhatsApp number", "WhatsApp नंबर", "WhatsApp number")), phone),
       el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.remind, onchange: (e) => { state.remind = e.target.checked; save(); } }),
-        el("span", {}, T("Inkstreak may send me a WhatsApp reminder about my film if I don't finish ordering (at most 2).", "अगर मैं ऑर्डर पूरा न करूँ तो Inkstreak मुझे WhatsApp पर याद दिला सकता है (ज़्यादा से ज़्यादा 2 बार)।", "Agar main order poora na karun to Inkstreak mujhe WhatsApp pe yaad dila sakta hai (zyada se zyada 2 baar)."))),
+        el("span", {}, T("Remind me about my film if I don't finish ordering (at most 2 emails and 2 WhatsApp messages, then never again).", "अगर मैं ऑर्डर पूरा न करूँ तो मुझे याद दिलाएँ (ज़्यादा से ज़्यादा 2 ईमेल और 2 WhatsApp मैसेज, फिर कभी नहीं)।", "Agar main order poora na karun to mujhe yaad dilayein (zyada se zyada 2 email aur 2 WhatsApp message, phir kabhi nahi)."))),
       el("p", { class: "hint small", style: "margin-top:12px" }, T("🔒 No spam, never shared. Used only for your poster and film.", "🔒 कोई स्पैम नहीं, किसी को नहीं दिया जाता। सिर्फ़ आपके पोस्टर और फ़िल्म के लिए।", "🔒 Koi spam nahi, kisi ko share nahi. Sirf aapke poster aur film ke liye."))];
   }
   /// Saves the number before the poster. Never blocks the flow: if it can't be saved, they carry on.
@@ -394,7 +394,7 @@
     const key = JSON.stringify([state.contact.phone, state.contact.email, state.remind]);
     if (state.leadFor === key && state.lead) return;
     try {
-      const r = await W.api("movie-lead", { body: { phone: state.contact.phone, email: state.contact.email || "", remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: lang(), gift: gift(), ref: state.ref || "", ads: W.ads.payload() } });
+      const r = await W.api("movie-lead", { body: { device: W.device(), phone: state.contact.phone, email: state.contact.email || "", remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: lang(), gift: gift(), ref: state.ref || "", ads: W.ads.payload() } });
       if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie poster" }, r.id); W.track("movie_lead", { lang: lang(), gift: gift() }); }
     } catch {}
   }
@@ -414,7 +414,7 @@
     if (!cfg?.features?.movie) { posterErr = T("Free posters open very soon. You can still continue.", "मुफ़्त पोस्टर बहुत जल्द शुरू होंगे। आप आगे बढ़ सकते हैं।", "Free posters bahut jald shuru honge. Aap aage badh sakte hain."); redrawPoster(); return; }
     posterBusy = true; posterErr = ""; posterStart = Date.now(); redrawPoster();
     try {
-      const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
+      const r = await W.api("movie-poster", { body: { device: W.device(), bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
       state.poster = r.image; save();
       W.track("movie_poster", { lang: lang() });
     } catch (e) {
@@ -498,7 +498,7 @@
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
         if (!order) {
-          order = await W.api("movie", { body: { answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, lead: state.lead || "", ref: state.ref || "" } });
+          order = await W.api("movie", { body: { device: W.device(), answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
@@ -506,9 +506,9 @@
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         W.track("movie_checkout", { minutes: state.minutes, lang: lang(), gift: gift() });
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
-        await W.buy(TIERS.find((t) => t.m === state.minutes).sku, { movie: order.id, key: order.key, back: `/movie/status/#id=${order.id}&key=${order.key}` });
+        await W.buy(TIERS.find((t) => t.m === state.minutes).sku, { movie: order.id, key: order.key, back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
-        if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `/movie/status/#id=${state.order.id}&key=${state.order.key}`; return; }
+        if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
     }
@@ -593,7 +593,7 @@
   // The header gets the same three-way language switch as the first question.
   document.querySelectorAll(".lang-toggle").forEach((b) => b.replaceWith(langPills()));
 
-  // Partner links: inkstreak.app/movie/?ref=partnername. Kept with the draft and recorded on the order.
+  // Partner links: shaadimovie.com/?ref=partnername. Kept with the draft and recorded on the order.
   const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   if (ref) { state.ref = ref; save(); }
   document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));

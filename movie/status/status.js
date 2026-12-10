@@ -37,7 +37,7 @@
     ];
     if (m.status === "draft") {
       parts.push(el("div", { class: "notice" }, tr("We haven't received payment for this film yet. If money was taken, it will show up here within a few minutes.", "इस फ़िल्म का पेमेंट अभी नहीं मिला। पैसा कटा है तो कुछ मिनट में यहाँ दिखेगा।")),
-        el("a", { class: "btn gold block", href: "/movie/#order" }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
+        el("a", { class: "btn gold block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
       return root.replaceChildren(...parts);
     }
     if (m.status === "delivered" && m.final) {
@@ -59,7 +59,7 @@
     root.replaceChildren(...parts);
 
     async function share() {
-      const text = tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://inkstreak.app/movie/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://inkstreak.app/movie/`);
+      const text = tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
       try {
         const blob = await (await fetch(m.final)).blob();
         const r = await W.shareImage(new Blob([blob], { type: "video/mp4" }), "our-shaadi-movie.mp4", text);

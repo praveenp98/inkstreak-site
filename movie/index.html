@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* The movie lives at shaadimovie.com; old inkstreak.app/movie links forward there, but only once
+   shaadimovie.com is really serving this site (checked with one tiny image), so nobody lands on a parking page. */
+if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentElement,show=function(){d.style.visibility=""};d.style.visibility="hidden";var i=new Image();i.onload=function(){location.replace("https://shaadimovie.com"+location.pathname.replace(/^\/movie(\/|$)/,"/")+location.search+location.hash)};i.onerror=show;setTimeout(show,2500);i.src="https://shaadimovie.com/movie/emoji/1f3ac.webp"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Our Shaadi Movie: your love story as a film, from 2 photos · Inkstreak</title>
+<title>Shaadi Movie: your love story as a film, from 2 photos</title>
 <meta name="description" content="Send two photos and tell us your story. Get a 30-second to 3-minute wedding film, realistic or animated, starring the two of you, ready to play at the sangeet or share on WhatsApp. In Hindi or English.">
-<link rel="canonical" href="https://inkstreak.app/movie/">
+<link rel="canonical" href="https://shaadimovie.com/">
 <meta name="theme-color" content="#1A0B0E">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Inkstreak">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Shaadi Movie">
 <meta property="og:title" content="Our Shaadi Movie: your love story, as a film">
 <meta property="og:description" content="Two photos and your story become a film starring you two, realistic or animated. Ready in 48 hours.">
-<meta property="og:url" content="https://inkstreak.app/movie/"><meta property="og:image" content="https://inkstreak.app/movie/og-movie.jpg">
+<meta property="og:url" content="https://shaadimovie.com/"><meta property="og:image" content="https://shaadimovie.com/movie/og-movie.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,8 +24,7 @@
 </head>
 <body class="cine">
 <header class="wtop dark"><div class="wrap row">
-  <a class="wbrand" href="/wedding/"><span class="mark">✦</span><span>Inkstreak <small>Shaadi Movie</small></span></a>
-  <nav class="wnav" aria-label="Wedding"><a href="/create/">Cards</a><a href="/shaadi/">Website</a><a href="/movie/" aria-current="page">Movie</a></nav>
+  <a class="wbrand" href="/"><span class="mark">✦</span><span>Shaadi Movie <small>by Inkstreak</small></span></a>
   <button class="lang-toggle" type="button">हिंदी</button>
 </div></header>
 
@@ -90,7 +92,7 @@
 
 <footer class="wfoot dark"><div class="wrap row">
   <span>© Inkstreak</span>
-  <nav><a href="/wedding/">Wedding home</a><a href="/wedding/terms.html">Terms</a><a href="/wedding/refunds.html">Refunds</a><a href="/wedding/privacy.html">Privacy</a><a href="mailto:support@inkstreak.app">Help</a></nav>
+  <nav><a href="https://inkstreak.app/wedding/">More from Inkstreak</a><a href="/wedding/terms.html">Terms</a><a href="/wedding/refunds.html">Refunds</a><a href="/wedding/privacy.html">Privacy</a><a href="mailto:support@inkstreak.app">Help</a></nav>
 </div></footer>
 
 <script src="/wedding/common.js"></script>

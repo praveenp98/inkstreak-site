@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Unsubscribe · Shaadi Movie</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/movie/movie.css">
+</head>
+<body class="cine">
+<header class="wtop dark"><div class="wrap row"><a class="wbrand" href="/"><span class="mark">✦</span><span>Shaadi Movie <small>by Inkstreak</small></span></a></div></header>
+<main class="wrap narrow" style="padding:48px 20px 80px">
+  <h1 style="font-size:1.8rem" id="h">Unsubscribing…</h1>
+  <p id="p"></p>
+</main>
+<script src="/wedding/common.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const h = document.getElementById("h"), p = document.getElementById("p");
+  const hi = (navigator.language || "").startsWith("hi");
+  try {
+    const r = await fetch(`${Wedding.API}/api/wedding/movie-unsub?id=${encodeURIComponent(q.get("id") || "")}&t=${encodeURIComponent(q.get("t") || "")}`, { method: "POST" });
+    if (!r.ok) throw new Error();
+    h.textContent = hi ? "हो गया" : "Done";
+    p.textContent = hi ? "आपको Shaadi Movie से आगे कोई रिमाइंडर ईमेल नहीं मिलेगा।" : "You won't get any more reminder emails from Shaadi Movie.";
+  } catch {
+    h.textContent = hi ? "यह लिंक सही नहीं लगता" : "This link doesn't look right";
+    p.innerHTML = hi ? 'support@inkstreak.app पर लिखिए, हम आपको हटा देंगे।' : 'Write to <a href="mailto:support@inkstreak.app">support@inkstreak.app</a> and we\'ll remove you.';
+  }
+})();
+</script>
+</body>
+</html>

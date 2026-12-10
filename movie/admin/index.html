@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* The movie lives at shaadimovie.com; old inkstreak.app/movie links forward there, but only once
+   shaadimovie.com is really serving this site (checked with one tiny image), so nobody lands on a parking page. */
+if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentElement,show=function(){d.style.visibility=""};d.style.visibility="hidden";var i=new Image();i.onload=function(){location.replace("https://shaadimovie.com"+location.pathname.replace(/^\/movie(\/|$)/,"/")+location.search+location.hash)};i.onerror=show;setTimeout(show,2500);i.src="https://shaadimovie.com/movie/emoji/1f3ac.webp"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shaadi Movie admin</title>
 <meta name="robots" content="noindex, nofollow">
@@ -12,7 +15,7 @@
 <link rel="stylesheet" href="/movie/admin/admin.css">
 </head>
 <body>
-<header class="wtop"><div class="wrap row"><a class="wbrand" href="/movie/admin/"><span class="mark">✦</span><span>Shaadi Movie <small>Admin</small></span></a><button class="btn small ghost" id="logout" type="button">Sign out</button></div></header>
+<header class="wtop"><div class="wrap row"><a class="wbrand" href="/admin/"><span class="mark">✦</span><span>Shaadi Movie <small>Admin</small></span></a><button class="btn small ghost" id="logout" type="button">Sign out</button></div></header>
 <main class="wrap" id="app" style="padding:20px 20px 80px"></main>
 <script src="/wedding/common.js"></script>
 <script src="/movie/admin/admin.js"></script>
