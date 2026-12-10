@@ -14,7 +14,7 @@
 
     { "src": "/(.*)\\.(jpg|png|webp|ico)", "headers": { "cache-control": "public, max-age=86400" }, "continue": true },
     { "src": "/movie/emoji/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
-    { "src": "/(.*)", "headers": { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(), geolocation=()", "x-frame-options": "SAMEORIGIN" }, "continue": true },
+    { "src": "/(.*)", "headers": { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(self), microphone=(), geolocation=()", "x-frame-options": "SAMEORIGIN" }, "continue": true },
     { "src": "/admin/?(.*)", "headers": { "x-robots-tag": "noindex", "cache-control": "no-store" }, "continue": true },
 
     { "src": "/", "dest": "/movie/index.html" },
