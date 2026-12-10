@@ -943,10 +943,51 @@
   }
   const redrawJhalak = () => { if (STEPS[at]?.id === "jhalak" && !document.getElementById("wizard").hidden) show(at); };
   const toStory = () => go(1);
+  // The First Look as a poster they want to send: their picture, then a maroon title band with their names and
+  // "Our Shaadi film · Coming soon". Made on this phone; what they see is exactly what they send.
+  const posters = new Map(), posterReady = new Map();
+  const coupleNames = () => `${(A.bride || "").trim() || T("Dulhan", "दुल्हन", "Dulhan")} & ${(A.groom || "").trim() || T("Dulha", "दूल्हा", "Dulha")}`;
+  function jhalakPoster(src) {
+    const key = `${src}|${coupleNames()}|${state.lang}`;
+    if (!posters.has(key)) posters.set(key, (async () => {
+      const pic = await createImageBitmap(await (await fetch(src)).blob());
+      if (document.fonts?.load) await Promise.all([document.fonts.load('92px "Rozha One"'), document.fonts.load('92px "Rozha One"', "दुल्हन"), document.fonts.load("600 40px Mukta")]).catch(() => {});
+      const W0 = 1080, ih = Math.round(pic.height * W0 / pic.width), band = 380, H0 = ih + band;
+      const c = document.createElement("canvas"); c.width = W0; c.height = H0;
+      const g = c.getContext("2d"), t = BRAND;
+      const grd = g.createRadialGradient(W0 / 2, ih + band * 0.4, 40, W0 / 2, ih + band / 2, W0 * 0.8);
+      grd.addColorStop(0, t.bg[0]); grd.addColorStop(1, t.bg[1]);
+      g.fillStyle = grd; g.fillRect(0, 0, W0, H0);
+      g.drawImage(pic, 0, 0, W0, ih);
+      const fade = g.createLinearGradient(0, ih - 160, 0, ih); fade.addColorStop(0, "rgba(62,14,22,0)"); fade.addColorStop(1, t.bg[0]);
+      g.fillStyle = fade; g.fillRect(0, ih - 160, W0, 160);
+      g.strokeStyle = t.soft; g.lineWidth = 2; g.strokeRect(28, 28, W0 - 56, H0 - 56);
+      g.textAlign = "center"; g.fillStyle = t.ink;
+      const names = coupleNames(), face = (n) => `${n}px "Rozha One", "Tiro Devanagari Hindi", Georgia, serif`;
+      let size = 92; g.font = face(size);
+      while (g.measureText(names).width > 940 && size > 40) { size -= 4; g.font = face(size); }
+      g.fillText(names, W0 / 2, ih + 120);
+      g.strokeStyle = t.gold; g.lineWidth = 2; g.beginPath(); g.moveTo(W0 / 2 - 90, ih + 158); g.lineTo(W0 / 2 + 90, ih + 158); g.stroke();
+      g.fillStyle = t.gold; g.font = "600 46px Mukta, sans-serif";
+      const hi = state.lang === "hi";
+      if ("letterSpacing" in g && !hi) g.letterSpacing = "6px";
+      g.fillText(T("OUR SHAADI FILM", "हमारी शादी फ़िल्म", "HAMARI SHAADI FILM"), W0 / 2, ih + 228);
+      if ("letterSpacing" in g) g.letterSpacing = "0px";
+      g.fillStyle = t.ink; g.font = "600 38px Mukta, sans-serif";
+      g.fillText(T("Coming soon", "जल्द आ रही है", "Jald aa rahi hai"), W0 / 2, ih + 282);
+      g.globalAlpha = 0.7; g.font = "400 26px Mukta, sans-serif";
+      g.fillText(`${SITE_LINK} · ${T("Made with AI", "AI से बनी", "AI se bani")}`, W0 / 2, ih + 336);
+      for (const q of [0.88, 0.8, 0.7]) { const b = await new Promise((res) => c.toBlob(res, "image/jpeg", q)); if (b && b.size <= 600 * 1024) return b; }
+      return new Promise((res) => c.toBlob(res, "image/jpeg", 0.6));
+    })().then((b) => { posterReady.set(key, b); return b; }, (e) => { posters.delete(key); throw e; }));
+    return posters.get(key);
+  }
   function jhalakShot(src) {
-    const names = `${(A.bride || "").trim() || T("Dulhan", "दुल्हन", "Dulhan")} & ${(A.groom || "").trim() || T("Dulha", "दूल्हा", "Dulha")}`;
-    return el("div", { class: "shot" }, el("img", { src, alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") }), el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")),
-      el("div", { class: "cap" }, el("b", {}, names), el("span", {}, T("Our Shaadi film · Coming soon", "हमारी शादी फ़िल्म · जल्द आ रही है", "Hamari Shaadi film · Jald aa rahi hai"))));
+    const img = el("img", { alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") });
+    const box = el("div", { class: "shot" }, img);
+    jhalakPoster(src).then((b) => { img.src = URL.createObjectURL(b); })
+      .catch(() => { img.src = src; box.append(el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")), el("div", { class: "cap" }, el("b", {}, coupleNames()), el("span", {}, T("Our Shaadi film · Coming soon", "हमारी शादी फ़िल्म · जल्द आ रही है", "Hamari Shaadi film · Jald aa rahi hai")))); });
+    return box;
   }
   function renderJhalak() {
     const j = state.jhalak || {};
@@ -954,9 +995,23 @@
       ["One still of the two of you, in the style you picked. Free, once per number.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर नंबर पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har number pe ek baar."])];
     const slot = el("div", { class: "jhalak" });
     const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue with my story", "कहानी आगे बढ़ाएँ", "Kahani aage badhao"));
+    // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
+    const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), async (ev) => {
+      const btn = ev.currentTarget;
+      if (btn.disabled) return;
+      W.track("movie_jhalak_share", {});
+      const text = T("Our Shaadi film is coming soon 🎬 shaadimovie.com", "हमारी शादी फ़िल्म जल्द आ रही है 🎬 shaadimovie.com", "Hamari Shaadi film jald aa rahi hai 🎬 shaadimovie.com");
+      let blob = posterReady.get(`${src}|${coupleNames()}|${state.lang}`);
+      if (!blob) {
+        btn.disabled = true; toast(T("Getting your picture ready…", "आपकी फ़ोटो तैयार हो रही है…", "Aapki photo ready ho rahi hai…"));
+        try { blob = await jhalakPoster(src).catch(async () => (await fetch(src)).blob()); } catch { blob = null; } finally { btn.disabled = false; }
+      }
+      if (!blob) return toast(T("Couldn't get the picture. Please try again.", "फ़ोटो नहीं मिली। फिर से कोशिश करें।", "Photo nahi mili. Phir se try karein."));
+      await W.shareImage(blob, "our-shaadi-film.jpg", text).catch(() => {});
+    });
     if (jBusy) slot.append(progressView());
-    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), cont);
-    else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, cont);
+    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), cont);
+    else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont);
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
     else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont);
