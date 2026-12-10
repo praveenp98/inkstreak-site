@@ -209,7 +209,8 @@
     { id: "styles", render: renderStyles, group: 1,
       valid: () => (!A.look ? T("Tap a look to continue.", "आगे बढ़ने के लिए एक लुक चुनें।", "Aage badhne ke liye ek look chunein.") : ""),
       leave: () => W.track("movie_style_pick", { look: A.look, vibe: A.vibe || "bollywood" }) },
-    { id: "frame", render: renderFrame, group: 1, valid: () => "" },
+    // The raw-photo card only suits the realistic look; an animated film's card waits for its First Look picture.
+    { id: "frame", render: renderFrame, group: 1, valid: () => "", when: () => A.look === "realistic" },
     { id: "names", render: renderNames, group: 2, valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.") : "") },
     { id: "contact", render: renderContact, group: 3, leave: saveLead, valid: () => phoneError() },
     { id: "jhalak", render: renderJhalak, group: 4, valid: () => "", when: () => Boolean(A.look && state.lead) },
@@ -755,10 +756,20 @@
     g.fillStyle = grd; g.fillRect(0, 0, CARD_W, CARD_H);
     // a thin gold frame, like zari edging
     g.strokeStyle = t.soft; g.lineWidth = 2; g.strokeRect(44, 44, CARD_W - 88, CARD_H - 88);
-    // the two photos in arches
-    SLOTS.forEach((s) => {
+    // The animated look: their First Look picture in one wide arch once it exists, else two empty arches.
+    // Their real photos never go on an animated film's card (the film won't look like that).
+    const real = A.look === "realistic";
+    const jImg = !real && state.jhalak?.image ? loadImg(state.jhalak.image) : null;
+    if (jImg && jImg.complete && jImg.naturalWidth) {
+      const s = { x: SLOTS[0].x, y: SLOTS[0].y, w: SLOTS[1].x + SLOTS[1].w - SLOTS[0].x, h: SLOTS[0].h };
+      g.save(); archPath(g, { ...s, w: s.w }); g.clip();
+      const sc = Math.max(s.w / jImg.naturalWidth, s.h / jImg.naturalHeight);
+      const dw = jImg.naturalWidth * sc, dh = jImg.naturalHeight * sc;
+      g.drawImage(jImg, s.x - (dw - s.w) / 2, s.y - (dh - s.h) * 0.25, dw, dh); g.restore();
+      g.save(); archPath(g, s); g.strokeStyle = t.gold; g.lineWidth = 3; g.stroke(); g.restore();
+    } else SLOTS.forEach((s) => {
       g.save(); archPath(g, s); g.fillStyle = "rgba(251,246,236,.08)"; g.fill(); g.clip();
-      const img = loadImg(state.photos[s.role]);
+      const img = real ? loadImg(state.photos[s.role]) : null;
       if (img && img.complete && img.naturalWidth) {
         const sc = Math.max(s.w / img.naturalWidth, s.h / img.naturalHeight);
         const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
@@ -798,7 +809,7 @@
     const paint = () => drawCard(canvas);
     paint();
     // redraw once photos decode and fonts arrive
-    SLOTS.forEach((s) => { const i = loadImg(state.photos[s.role]); if (i && !i.complete) i.addEventListener("load", paint, { once: true }); });
+    [...SLOTS.map((s) => state.photos[s.role]), state.jhalak?.image].forEach((src) => { const i = loadImg(src); if (i && !i.complete) i.addEventListener("load", paint, { once: true }); });
     if (document.fonts?.load) Promise.all([document.fonts.load('96px "Rozha One"'), document.fonts.load('96px "Rozha One"', "दुल्हन"), document.fonts.load("600 44px Mukta")]).then(paint).catch(() => {});
     canvas._paint = paint;
     if (drag) {
@@ -806,7 +817,7 @@
       const pt = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (CARD_W / r.width), y: (e.clientY - r.top) * (CARD_H / r.height) }; };
       canvas.addEventListener("pointerdown", (e) => {
         const p = pt(e); const s = SLOTS.find((s) => p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h);
-        if (!s || !state.photos[s.role]) return;
+        if (!s || !state.photos[s.role] || A.look !== "realistic") return;
         d = { s, p, c: { ...(state.crop[s.role] || { x: 0.5, y: 0.15 }) } }; canvas.setPointerCapture(e.pointerId);
       });
       canvas.addEventListener("pointermove", (e) => {
@@ -849,7 +860,7 @@
   function renderNames() {
     let card;
     const live = () => card?.querySelector("canvas")?._paint();
-    card = teaser({ mini: true });
+    card = A.look === "realistic" ? teaser({ mini: true }) : null; // an animated film's card waits for its First Look
     return [card, ...H(T("Who are the stars?", "फ़िल्म के हीरो-हीरोइन कौन?", "Film ke hero-heroine kaun?"), ["Names go on the title cards.", "नाम टाइटल में दिखेंगे।", "Naam title cards pe dikhenge."]),
       field(["Bride's name", "दुल्हन का नाम", "Dulhan ka naam"], "bride", { ph: ["Ananya", "अनन्या", "Ananya"], max: 60, onInput: live }),
       field(["Groom's name", "दूल्हे का नाम", "Dulhe ka naam"], "groom", { ph: ["Arjun", "अर्जुन", "Arjun"], max: 60, onInput: live }),
@@ -982,7 +993,8 @@
     else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : bridge(), cont);
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")), cont);
-    out.push(slot, teaser({ mini: !jBusy && j.status === "ok" }));
+    if (A.look === "realistic" || j.image) out.push(slot, teaser({ mini: !jBusy && j.status === "ok" }));
+    else out.push(slot);
     return out;
   }
 
