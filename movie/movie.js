@@ -18,6 +18,15 @@
   // The free AI picture's name, in one place so it can be renamed everywhere.
   const JHALAK_NAME = { en: "First Look", hg: "Pehli Jhalak", hi: "पहली झलक" };
   const SITE_LINK = "shaadimovie.com";
+  // The film looks. Only those in LOOK_KEYS are offered; realistic is hidden until its likeness is good enough
+  // (add "realistic" back to LOOK_KEYS to offer it again). With one look, the step only picks the film's feel.
+  const ALL_LOOKS = [
+    ["realistic", "🎬", "Realistic", "असली जैसी", "Asli jaisi", "Like a big wedding music video", "शादी के बड़े म्यूज़िक वीडियो जैसी", "Shaadi ke bade music video jaisi"],
+    ["animated", "🧸", "3D animated", "3D एनिमेशन", "3D animation", "Like a family animated movie", "एनिमेटेड फ़िल्म जैसी", "Animated movie jaisi"],
+  ];
+  const LOOK_KEYS = ["animated"];
+  const LOOKS = ALL_LOOKS.filter((l) => LOOK_KEYS.includes(l[0]));
+  const ONE_LOOK = LOOKS.length === 1;
   let cfg = { prices: {}, features: {} };
   let samples = { hero: false, styles: [], tiers: [], inputs: [] };
 
@@ -46,12 +55,13 @@
   state.contact = Object.assign({ cc: "+91" }, state.contact);
   delete state.poster; // older drafts
   const A = state.answers;
-  if (A.look && !["realistic", "animated"].includes(A.look)) delete A.look; // saved from when there were more looks
+  if (A.look && !LOOK_KEYS.includes(A.look)) delete A.look; // saved from when other looks were offered
   if (!A.music) A.music = "romantic";
   if (!state.lang || !state.langPicked) state.lang = filmLang(cur);
   // Optional extra photos (up to 8 more), kept apart from the draft so a full phone storage never loses the main two.
   const EXTRA = "ink-movie-extra", MAX_EXTRA = 8;
-  let extra = (() => { try { return JSON.parse(localStorage.getItem(EXTRA) || "[]").slice(0, MAX_EXTRA); } catch { return []; } })();
+  // Each is { src, who }: who is "bride" or "groom" when it came from the guided photos, else "".
+  let extra = (() => { try { return JSON.parse(localStorage.getItem(EXTRA) || "[]").slice(0, MAX_EXTRA).map((x) => (typeof x === "string" ? { src: x, who: "" } : x)); } catch { return []; } })();
   const saveExtra = () => { try { localStorage.setItem(EXTRA, JSON.stringify(extra)); } catch { try { localStorage.removeItem(EXTRA); } catch {} } };
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; try { localStorage.setItem(DRAFT, JSON.stringify(rest)); } catch {} } };
 
@@ -160,11 +170,6 @@
       ["Their families have been friends for years", "👨‍👩‍👧", "Families are old friends", "घरवाले पुराने दोस्त हैं", "Gharwale purane dost hain"]] },
   };
 
-  const LOOKS = [
-  // Two looks: realistic (a cinematic wedding-anthem film) and 3D animated.
-    ["realistic", "🎬", "Realistic", "असली जैसी", "Asli jaisi", "Like a big wedding music video", "शादी के बड़े म्यूज़िक वीडियो जैसी", "Shaadi ke bade music video jaisi"],
-    ["animated", "🧸", "3D animated", "3D एनिमेशन", "3D animation", "Like a family animated movie", "एनिमेटेड फ़िल्म जैसी", "Animated movie jaisi"],
-  ];
   const VIBES = [
     ["bollywood", "Bollywood romance", "बॉलीवुड रोमांस", "Bollywood romance"],
     ["royal", "Royal", "शाही", "Shahi"],
@@ -393,12 +398,30 @@
     if (samples.hero) {
       const v = el("video", { src: "/movie/samples/hero.mp4", poster: "/movie/samples/hero.webp", muted: true, autoplay: true, loop: true, playsinline: true, preload: "metadata", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
       v.muted = true; film.append(v); v.play?.().catch(() => {});
+      if (samples.full) {
+        // the whole sample film, with its music, in place of the muted loop
+        const full = el("button", { type: "button", class: "hf-full", onclick: () => {
+          W.track("movie_sample_play", {});
+          const fv = el("video", { src: "/movie/samples/full.mp4", poster: "/movie/samples/hero.webp", controls: true, autoplay: true, playsinline: true, "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
+          const close = () => { fv.pause(); box.remove(); document.removeEventListener("keydown", esc); };
+          const esc = (e) => { if (e.key === "Escape") close(); };
+          const box = el("div", { class: "sample-modal", role: "dialog", "aria-modal": "true", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film"), onclick: (e) => { if (e.target === box) close(); } },
+            el("div", { class: "sm-inner" },
+              el("button", { type: "button", class: "sm-x", "aria-label": T("Close", "बंद करें", "Band karein"), onclick: close }, "✕"), fv,
+              el("p", {}, T("Made from our founders' own photos.", "हमारे फ़ाउंडर्स की अपनी फ़ोटो से बनी।", "Hamare founders ki apni photos se bani.")),
+              el("button", { type: "button", class: "btn block", onclick: close }, T("Close", "बंद करें", "Band karein"))));
+          document.addEventListener("keydown", esc);
+          document.body.append(box); fv.play?.().catch(() => {});
+        } }, T("▶ Sound on", "▶ आवाज़ के साथ", "▶ Awaaz ke saath"));
+        film.append(full);
+      }
     } else film.append(el("div", { class: "hf-soon" }, eager("🎬", 40), el("span", {}, T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald"))));
     return el("div", { class: "hero2" },
       el("div", { class: "hf", "aria-hidden": samples.hero ? null : "true" },
         el("div", { class: "hf-photos" }, photo(1, "👰"), photo(2, "🤵")),
         el("div", { class: "hf-arrow", "aria-hidden": "true" }, eager("✨", 28), el("span", {}, "→")),
         film),
+      samples.hero ? el("p", { class: "hf-cap" }, T("Sample: our founders' own photos, made into a 3D animated film by Shaadi Movie.", "सैंपल: हमारे फ़ाउंडर्स की अपनी फ़ोटो से Shaadi Movie ने बनाई 3D एनिमेटेड फ़िल्म।", "Sample: hamare founders ki apni photos se Shaadi Movie ki banayi 3D animated film.")) : null,
       el("h1", {}, T("Your love story, as a film.", "आपकी प्रेम कहानी, एक फ़िल्म।", "Aapki love story, ek film.")),
       el("p", { class: "hero-sub" }, T(`Just 2 photos. See your ${JHALAK_NAME.en} free.`, `बस 2 फ़ोटो। ${JHALAK_NAME.hi} मुफ़्त देखिए।`, `Bas 2 photos. ${JHALAK_NAME.hg} bilkul free.`)),
       el("ul", { class: "trust" },
@@ -430,7 +453,7 @@
       const input = el("input", { type: "file", accept: "image/*", multiple: true, style: "position:absolute;opacity:0;width:1px;height:1px", "aria-label": T("Add more photos", "और फ़ोटो जोड़ें", "Aur photo add karein") });
       input.addEventListener("change", async () => {
         const files = [...input.files].slice(0, MAX_EXTRA - extra.length);
-        for (const f of files) { try { extra.push(await W.shrinkImage(f, 1024, 0.82)); } catch (e) { toast(e.message); } }
+        for (const f of files) { try { extra.push({ src: await W.shrinkImage(f, 1024, 0.82), who: "" }); } catch (e) { toast(e.message); } }
         saveExtra(); W.track("movie_extra_photos", { n: extra.length }); draw();
       });
       box.replaceChildren(
@@ -439,12 +462,174 @@
           `आप दोनों की ${MAX_EXTRA} तक और फ़ोटो: क़रीब से, साथ में, पसंदीदा जगहों पर। ज़्यादा फ़ोटो से AI आपको बेहतर बनाता है।`,
           `Aap dono ki ${MAX_EXTRA} tak aur photo: close-up, saath mein, pasandeeda jagah pe. Zyada photo se AI aapko behtar banata hai.`)),
         el("div", { class: "x-grid" },
-          ...extra.map((src, i) => el("span", { class: "x-thumb" }, el("img", { src, alt: "" }),
+          ...extra.map(({ src }, i) => el("span", { class: "x-thumb" }, el("img", { src, alt: "" }),
             el("button", { type: "button", class: "x-del", "aria-label": T("Remove photo", "फ़ोटो हटाएँ", "Photo hatayein"), onclick: () => { extra.splice(i, 1); saveExtra(); draw(); } }, "×"))),
           extra.length < MAX_EXTRA ? el("label", { class: "x-add" }, input, el("span", { "aria-hidden": "true" }, "+"), el("small", {}, `${extra.length}/${MAX_EXTRA}`)) : null));
     };
     draw();
     return box;
+  }
+  // ---------- guided photos: the partner takes 4 photos of each of them, shot by shot ----------
+  // Front, a little to one side, the other side and a real laugh. More angles in good light = a film that looks like them.
+  // Everything stays on this phone until they order, like the other photos. If the camera can't open in the page
+  // (no permission, old browser), each shot opens the phone's own camera instead.
+  const SHOTS = [
+    ["front", "😊", ["Look straight at the camera", "सीधे कैमरे की तरफ़ देखिए", "Seedha camera ki taraf dekhiye"], ["Soft smile, chin level, face in the oval", "हल्की मुस्कान, ठुड्डी सीधी, चेहरा घेरे में", "Halki muskaan, chin seedhi, chehra oval mein"]],
+    ["side1", "📷", ["Turn your face a little to one side", "चेहरा थोड़ा एक तरफ़ घुमाइए", "Chehra thoda ek taraf ghumaiye"], ["Halfway, both eyes still visible", "आधा, दोनों आँखें दिखती रहें", "Aadha, dono aankhein dikhti rahein"]],
+    ["side2", "📸", ["Now a little to the other side", "अब थोड़ा दूसरी तरफ़", "Ab thoda doosri taraf"], ["Halfway, both eyes still visible", "आधा, दोनों आँखें दिखती रहें", "Aadha, dono aankhein dikhti rahein"]],
+    ["laugh", "😂", ["Now laugh, a real one!", "अब खुलकर हँसिए!", "Ab khulkar hansiye!"], ["Say something funny to them", "उन्हें कुछ मज़ेदार कहिए", "Unhe kuch mazedaar kahiye"]],
+  ];
+  const PEOPLE = [["bride", ["Bride", "दुल्हन", "Dulhan"], "👰"], ["groom", ["Groom", "दूल्हा", "Dulha"], "🤵"]];
+  const guidedCount = () => (state.guided ? PEOPLE.length + extra.filter((x) => x.who).length : 0);
+  function guidedFlow(onDone) {
+    const shots = { bride: {}, groom: {} };
+    let stream = null, facing = "environment", p = 0, k = 0, fromSummary = false; // fromSummary: a retake goes back to the summary
+    const root = el("div", { class: "gp", role: "dialog", "aria-modal": "true", "aria-label": T("Guided photos", "गाइडेड फ़ोटो", "Guided photos") });
+    const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+    const close = () => { stop(); root.remove(); document.body.classList.remove("gp-open"); };
+    const person = () => PEOPLE[p];
+    const top = (title) => el("div", { class: "gp-top" }, el("b", {}, title),
+      el("button", { type: "button", class: "gp-x", "aria-label": T("Close", "बंद करें", "Band karein"), onclick: () => { W.track("movie_guided_close", { p, k }); close(); } }, "✕"));
+    const paint = (...kids) => { root.replaceChildren(...kids.filter(Boolean)); };
+
+    // how bright a photo is (0-255), to catch dark ones before the AI sees them
+    const brightness = (canvas) => {
+      const s = document.createElement("canvas"); s.width = 32; s.height = 40;
+      const g = s.getContext("2d"); g.drawImage(canvas, 0, 0, 32, 40);
+      const d = g.getImageData(0, 0, 32, 40).data; let t = 0;
+      for (let i = 0; i < d.length; i += 4) t += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      return t / (d.length / 4);
+    };
+    // a portrait (4:5) crop from the middle, at most `max` px tall, as a JPEG
+    const toPhoto = (src, w, h, max) => {
+      const ratio = 4 / 5; let cw = w, ch = h;
+      if (w / h > ratio) cw = Math.round(h * ratio); else ch = Math.round(w / ratio);
+      const scale = Math.min(1, max / ch);
+      const c = document.createElement("canvas"); c.width = Math.round(cw * scale); c.height = Math.round(ch * scale);
+      c.getContext("2d").drawImage(src, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+      return c;
+    };
+
+    function intro() {
+      stop();
+      paint(top(T("Guided photos", "गाइडेड फ़ोटो", "Guided photos")),
+        el("div", { class: "gp-body" },
+          el("h2", {}, T("2 minutes for a film that looks like you", "2 मिनट, ताकि फ़िल्म में आप जैसे ही दिखें", "2 minute, taaki film mein aap jaise hi dikho")),
+          el("ol", { class: "gp-tips" },
+            el("li", {}, T("Your partner holds the phone and takes 4 photos of you, then you take 4 of them.", "आपके साथी फ़ोन पकड़कर आपकी 4 फ़ोटो लें, फिर आप उनकी 4।", "Aapka partner phone pakad kar aapki 4 photo le, phir aap unki 4.")),
+            el("li", {}, T("Face a window or stand in shade. No harsh sun, no flash.", "खिड़की की तरफ़ मुँह करें या छाँव में खड़े हों। तेज़ धूप या फ़्लैश नहीं।", "Khidki ki taraf munh karein ya chhaon mein khade hon. Tez dhoop ya flash nahi.")),
+            el("li", {}, T("No filters, sunglasses or beauty mode. Hair off the face.", "फ़िल्टर, काला चश्मा या ब्यूटी मोड नहीं। बाल चेहरे से हटाकर।", "Filter, kaala chashma ya beauty mode nahi. Baal chehre se hata kar.")),
+            el("li", {}, T("Stand about one arm's length away, face inside the oval.", "लगभग एक हाथ की दूरी पर, चेहरा घेरे के अंदर।", "Lagbhag ek haath ki doori par, chehra oval ke andar."))),
+          el("p", { class: "gp-note" }, T("Photos stay on this phone until you order.", "ऑर्डर करने तक फ़ोटो इसी फ़ोन में रहती हैं।", "Order karne tak photo isi phone mein rehti hai."))),
+        el("div", { class: "gp-foot" }, el("button", { type: "button", class: "btn block", onclick: () => { W.track("movie_guided_start", {}); camera(); } },
+          T(`Start: ${person()[1][0].toLowerCase()}'s photos`, `शुरू करें: ${person()[1][1]} की फ़ोटो`, `Shuru: ${person()[1][2]} ki photo`))));
+    }
+
+    async function openCamera() {
+      stop();
+      if (!navigator.mediaDevices?.getUserMedia) return false;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1920 } } });
+        return true;
+      } catch { stream = null; return false; }
+    }
+
+    async function camera() {
+      const [role, label] = person();
+      const [, icon, say, small] = SHOTS[k];
+      const title = T(`${label[0]}: photo ${k + 1} of ${SHOTS.length}`, `${label[1]}: फ़ोटो ${k + 1}/${SHOTS.length}`, `${label[2]}: photo ${k + 1}/${SHOTS.length}`);
+      const ok = stream || (await openCamera());
+      const say1 = el("div", { class: "gp-say" }, el("b", {}, L(say)), el("small", {}, L(small)));
+      const skip = k > 0 ? el("button", { type: "button", class: "linkish gp-skip", onclick: () => (fromSummary ? summary() : next()) }, T("Skip this one", "इसे छोड़ें", "Isse skip karein")) : null;
+      if (!ok) { // the phone's own camera, one shot at a time
+        const input = el("input", { type: "file", accept: "image/*", capture: facing === "user" ? "user" : "environment", style: "position:absolute;opacity:0;width:1px;height:1px" });
+        input.addEventListener("change", async () => {
+          const f = input.files[0]; if (!f) return;
+          try {
+            const img = await W.loadImage(URL.createObjectURL(f));
+            review(toPhoto(img, img.naturalWidth, img.naturalHeight, k === 0 ? 1280 : 1024));
+          } catch { toast(T("That photo couldn't be opened. Try again.", "फ़ोटो नहीं खुली। फिर कोशिश करें।", "Photo nahi khuli. Phir try karein.")); }
+        });
+        paint(top(title), el("div", { class: "gp-body" }, say1,
+          el("p", { class: "gp-note" }, T("Your phone's camera will open for each photo.", "हर फ़ोटो के लिए फ़ोन का कैमरा खुलेगा।", "Har photo ke liye phone ka camera khulega."))),
+          el("div", { class: "gp-foot" }, el("label", { class: "btn block" }, input, T("Open camera", "कैमरा खोलें", "Camera kholein")), skip));
+        return;
+      }
+      const video = el("video", { autoplay: true, playsinline: true, muted: true, class: facing === "user" ? "mirror" : "" });
+      video.muted = true; video.srcObject = stream; video.play?.().catch(() => {});
+      const shutter = el("button", { type: "button", class: "gp-shutter", "aria-label": T("Take photo", "फ़ोटो लें", "Photo lein"), onclick: () => {
+        if (!video.videoWidth) return toast(T("The camera is starting, try again in a second.", "कैमरा शुरू हो रहा है, एक सेकंड में फिर दबाएँ।", "Camera shuru ho raha hai, ek second mein phir dabayein."));
+        review(toPhoto(video, video.videoWidth, video.videoHeight, k === 0 ? 1280 : 1024));
+      } });
+      const flip = el("button", { type: "button", class: "gp-flip", onclick: async () => { facing = facing === "user" ? "environment" : "user"; stop(); camera(); } },
+        facing === "user" ? T("Back camera", "पीछे का कैमरा", "Peeche ka camera") : T("Selfie camera", "सेल्फ़ी कैमरा", "Selfie camera"));
+      paint(top(title),
+        el("div", { class: "gp-cam" }, video, el("div", { class: "gp-oval", "aria-hidden": "true" }), say1),
+        el("div", { class: "gp-foot row" }, flip, shutter, skip || el("span", { class: "gp-spacer" })));
+    }
+
+    function review(canvas) {
+      const [role, label] = person();
+      const lum = brightness(canvas);
+      const src = canvas.toDataURL("image/jpeg", k === 0 ? 0.88 : 0.82);
+      const warn = lum < 70 ? T("A bit dark. Move nearer a window or light and retake for a better film.", "थोड़ी अँधेरी है। खिड़की या रोशनी के पास जाकर दोबारा लें।", "Thodi andheri hai. Khidki ya roshni ke paas jaakar dobara lein.")
+        : lum > 225 ? T("Too bright. Step out of direct sun and retake.", "बहुत ज़्यादा रोशनी। सीधी धूप से हटकर दोबारा लें।", "Bahut zyada roshni. Seedhi dhoop se hatkar dobara lein.") : "";
+      if (warn) W.track("movie_guided_warn", { lum: Math.round(lum) });
+      paint(top(T(`${label[0]}: photo ${k + 1} of ${SHOTS.length}`, `${label[1]}: फ़ोटो ${k + 1}/${SHOTS.length}`, `${label[2]}: photo ${k + 1}/${SHOTS.length}`)),
+        el("div", { class: "gp-cam" }, el("img", { src, alt: "" })),
+        warn ? el("p", { class: "gp-warn" }, warn) : null,
+        el("div", { class: "gp-foot two" },
+          el("button", { type: "button", class: "btn ghost", onclick: () => camera() }, T("Retake", "दोबारा लें", "Dobara lein")),
+          el("button", { type: "button", class: "btn", onclick: () => { shots[role][SHOTS[k][0]] = src; if (fromSummary) summary(); else next(); } }, T("Use this", "यही ठीक है", "Yahi theek hai"))));
+    }
+
+    function next() {
+      if (k < SHOTS.length - 1) { k++; return camera(); }
+      stop();
+      if (p < PEOPLE.length - 1) {
+        p++; k = 0;
+        const [, label, icon] = person();
+        return paint(top(T("Guided photos", "गाइडेड फ़ोटो", "Guided photos")),
+          el("div", { class: "gp-body center" }, el("h2", {}, T("Great! Now switch", "बढ़िया! अब बदलिए", "Badhiya! Ab badliye")),
+            el("p", {}, T(`Hand the phone over. Now the ${label[0].toLowerCase()}'s 4 photos.`, `फ़ोन दूसरे को दीजिए। अब ${label[1]} की 4 फ़ोटो।`, `Phone doosre ko dijiye. Ab ${label[2]} ki 4 photo.`))),
+          el("div", { class: "gp-foot" }, el("button", { type: "button", class: "btn block", onclick: () => camera() }, T(`Start: ${label[0].toLowerCase()}'s photos`, `शुरू करें: ${label[1]} की फ़ोटो`, `Shuru: ${label[2]} ki photo`))));
+      }
+      summary();
+    }
+
+    function summary() {
+      stop(); fromSummary = true;
+      const grid = el("div", { class: "gp-grid" }, ...PEOPLE.flatMap(([role, label]) => [
+        el("b", { class: "gp-who" }, L(label)),
+        ...SHOTS.map(([key], i) => el("button", { type: "button", class: "gp-thumb", "aria-label": T("Retake", "दोबारा लें", "Dobara lein"),
+          onclick: () => { p = PEOPLE.findIndex((x) => x[0] === role); k = i; camera(); } },
+          shots[role][key] ? el("img", { src: shots[role][key], alt: "" }) : el("span", { class: "gp-num" }, String(i + 1))))]));
+      const ready = PEOPLE.every(([role]) => shots[role].front);
+      paint(top(T("Your photos", "आपकी फ़ोटो", "Aapki photos")),
+        el("div", { class: "gp-body" }, el("p", { class: "gp-note" }, T("Tap any photo to retake it.", "दोबारा लेने के लिए किसी भी फ़ोटो पर टैप करें।", "Dobara lene ke liye kisi bhi photo par tap karein.")), grid,
+          ready ? null : el("p", { class: "gp-warn" }, T("We need at least the front photo of each of you.", "दोनों की सामने वाली फ़ोटो ज़रूरी है।", "Dono ki saamne wali photo zaroori hai."))),
+        el("div", { class: "gp-foot" }, el("button", { type: "button", class: "btn block", disabled: !ready, onclick: () => {
+          for (const [role] of PEOPLE) { state.photos[role] = shots[role].front; delete state.crop[role]; }
+          const angles = PEOPLE.flatMap(([role]) => SHOTS.slice(1).map(([key]) => shots[role][key] && { src: shots[role][key], who: role }).filter(Boolean));
+          extra = [...angles, ...extra.filter((x) => !x.who)].slice(0, MAX_EXTRA);
+          state.guided = true; state.photosLater = false; save(); saveExtra();
+          W.track("movie_guided_done", { n: PEOPLE.length + angles.length });
+          close(); onDone();
+        } }, T("Use these photos", "यही फ़ोटो लगाएँ", "Yahi photo lagayein"))));
+    }
+
+    document.body.append(root); document.body.classList.add("gp-open");
+    intro();
+  }
+  function guidedCard(redraw) {
+    const n = guidedCount();
+    return el("div", { class: `gcard${n ? " done" : ""}` },
+      el("div", { class: "gc-head" }, el("div", {},
+        el("b", {}, n ? T(`Guided photos added (${n})`, `गाइडेड फ़ोटो जुड़ गईं (${n})`, `Guided photos add ho gayi (${n})`) : T("Best results: guided photos", "सबसे अच्छा नतीजा: गाइडेड फ़ोटो", "Best result: guided photos")),
+        el("small", {}, n ? T("Front, sides and a laugh of each of you. Your film will look more like you.", "आप दोनों की सामने से, दोनों तरफ़ से और हँसते हुए फ़ोटो। फ़िल्म में आप ज़्यादा अपने जैसे दिखेंगे।", "Aap dono ki saamne se, dono taraf se aur hanste hue photo. Film mein aap zyada apne jaise dikhoge.")
+          : T("2 minutes. We guide your partner shot by shot: front, both sides and a laugh. Your film looks much more like you.", "2 मिनट। हम आपके साथी को हर फ़ोटो के लिए बताते हैं: सामने, दोनों तरफ़ और हँसी। फ़िल्म में आप कहीं ज़्यादा अपने जैसे दिखते हैं।", "2 minute. Hum aapke partner ko har photo ke liye batate hain: saamne, dono taraf aur hansi. Film mein aap kahin zyada apne jaise dikhte ho.")))),
+      el("button", { type: "button", class: n ? "btn ghost block" : "btn block", onclick: () => guidedFlow(redraw) },
+        n ? T("Take them again", "फिर से लें", "Phir se lein") : T("Start guided photos", "गाइडेड फ़ोटो शुरू करें", "Guided photos shuru karein")));
   }
   // Two tiny drawings (not photos of anyone): what works and what to avoid.
   const tipSvg = (good) => {
@@ -461,8 +646,10 @@
     const agree = gift()
       ? T("I have the couple's permission to use these photos for their film.", "इन फ़ोटो से फ़िल्म बनाने के लिए दूल्हा-दुल्हन की अनुमति है।", "In photos se film banane ke liye dulha-dulhan ki permission hai.")
       : T("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।", "Hum dono in photos se apni film banane ke liye agree karte hain.");
-    return [...H(T("Start with 2 photos", "2 फ़ोटो से शुरू कीजिए", "2 photo se shuru karein"),
-      ["One of the bride, one of the groom. Front-facing, good light. A selfie works.", "एक दुल्हन की, एक दूल्हे की। सामने से, अच्छी रोशनी में। सेल्फ़ी भी चलेगी।", "Ek dulhan ki, ek dulhe ki. Saamne se, achhi roshni mein. Selfie bhi chalegi."]),
+    return [...H(T("Start with your photos", "अपनी फ़ोटो से शुरू कीजिए", "Apni photo se shuru karein"),
+      ["At least one of the bride and one of the groom. Front-facing, good light.", "कम से कम एक दुल्हन की, एक दूल्हे की। सामने से, अच्छी रोशनी में।", "Kam se kam ek dulhan ki, ek dulhe ki. Saamne se, achhi roshni mein."]),
+      guidedCard(() => { show(at); }),
+      el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
       el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", ["Groom", "दूल्हा", "Dulha"], "🤵")),
       el("div", { class: "tips" },
         el("figure", {}, tipSvg(true), el("figcaption", {}, el("b", {}, T("Good", "अच्छी", "Achhi")), T("One face, front, bright", "एक चेहरा, सामने से, रोशनी में", "Ek chehra, saamne se, roshni mein"))),
@@ -499,6 +686,7 @@
       if (e.intersectionRatio >= 0.6) { if (v.preload === "none") v.preload = "auto"; v.play?.().catch(() => {}); }
       else v.pause?.();
     }), { threshold: [0, 0.6] }) : null;
+    if (ONE_LOOK && A.look !== LOOKS[0][0]) { A.look = LOOKS[0][0]; if (!A.vibe) A.vibe = "bollywood"; save(); } // the only look: start chosen
     // looks with a sample for their tradition first
     const looks = [...LOOKS].sort((a, b) => Number(Boolean(clipName(b[0]).endsWith(tradKey()) && tradKey())) - Number(Boolean(clipName(a[0]).endsWith(tradKey()) && tradKey())));
     const box = el("div", { class: "styles" });
@@ -511,7 +699,7 @@
           const vid = el("video", { muted: true, playsinline: true, loop: true, preload: first ? "metadata" : "none", poster: `/movie/samples/${name}.webp`, src: `/movie/samples/${name}.mp4`, "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
           vid.muted = true;
           vid.addEventListener("timeupdate", () => { if (vid.currentTime >= 2 && !viewed.has(v)) { viewed.add(v); W.track("movie_style_view", { look: v }); } });
-          clip.append(vid, el("span", { class: "tag" }, T("Sample couple", "सैंपल जोड़ी", "Sample jodi")));
+          clip.append(vid, el("span", { class: "tag" }, T("Sample: our founders", "सैंपल: हमारे फ़ाउंडर्स", "Sample: hamare founders")));
           styleObserver?.observe(vid);
         } else clip.append(el("div", { class: "soon" }, pic(icon, 56), T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald")));
         first = false;
@@ -524,13 +712,15 @@
             el("span", { class: "head" }, pic(icon, 32), el("b", {}, T(en, hi, hg), el("br"), el("small", {}, T(den, dhi, dhg))), el("span", { class: "tick", "aria-hidden": "true" }, on ? "✓" : "")),
             el("span", { class: `sample${name ? "" : " none"}` }, el("span", { class: "ins", "aria-hidden": "true" }, ...ins), el("span", { class: "arrow", "aria-hidden": "true" }, "→"), clip),
             el("span", { class: "yours" }, ...yourThumbs(), el("span", {}, T("Your film: you two in this look", "आपकी फ़िल्म: आप दोनों इसी लुक में", "Aapki film: aap dono isi look mein")))),
-          on ? el("div", { class: "vibes" }, el("span", { class: "label" }, T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
+          on ? el("div", { class: "vibes" }, el("span", { class: "label" }, ONE_LOOK ? T("Pick one", "एक चुनिए", "Ek chuniye") : T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
             chips("vibe", VIBES, Object.assign(() => save(), { toggle: false }), T("Feel", "अंदाज़", "Andaaz"))) : null);
       }));
     };
     draw();
+    if (ONE_LOOK) return [...H(T("Pick your film's feel", "अपनी फ़िल्म का अंदाज़ चुनिए", "Apni film ka andaaz chuniye"),
+      ["Your film is 3D animated, starring you two from your photos. The sample is our founders' own film.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ। सैंपल हमारे फ़ाउंडर्स की अपनी फ़िल्म है।", "Aapki film 3D animated hogi, aapki photo se aap dono ke saath. Sample hamare founders ki apni film hai."]), box];
     return [...H(T("Pick your film's look", "अपनी फ़िल्म का लुक चुनिए", "Apni film ka look chuniye"),
-      ["These are sample couples. Your film uses your photos.", "ये सैंपल जोड़ियाँ हैं। आपकी फ़िल्म आपकी फ़ोटो से बनेगी।", "Ye sample jodiyan hain. Aapki film aapki photo se banegi."]), box];
+      ["These are sample films. Your film uses your photos.", "ये सैंपल फ़िल्में हैं। आपकी फ़िल्म आपकी फ़ोटो से बनेगी।", "Ye sample filmein hain. Aapki film aapki photo se banegi."]), box];
   }
 
   // ---------- 5. the teaser card: drawn on this phone, no AI, free ----------
@@ -866,7 +1056,7 @@
           // optional extra photos go one at a time (each request stays small); a failed one is simply skipped
           for (let i = 0; i < extra.length; i++) {
             W.busy(payBtn, false); W.busy(payBtn, true, T(`Adding your photos ${i + 1}/${extra.length}…`, `आपकी फ़ोटो जुड़ रही हैं ${i + 1}/${extra.length}…`, `Aapki photo add ho rahi hai ${i + 1}/${extra.length}…`));
-            try { await W.api("movie", { body: { action: "photo", id: order.id, key: order.key, image: extra[i] } }); } catch {}
+            try { await W.api("movie", { body: { action: "photo", id: order.id, key: order.key, image: extra[i].src, who: extra[i].who || "" } }); } catch {}
           }
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
@@ -908,7 +1098,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;
@@ -922,11 +1112,11 @@
       extra = el("button", { type: "button", class: "linkish", onclick: () => { W.track("movie_skip_story", { step: s.id }); go(1, true); } }, T("Skip, the team will write it", "छोड़ें, टीम लिख देगी", "Skip, team likh degi"));
     }
     if (s.id === "photos") {
-      label = T("See the film looks", "फ़िल्म के लुक देखें", "Film ke look dekho");
+      label = ONE_LOOK ? T("Next: pick the feel", "आगे: अंदाज़ चुनिए", "Aage: andaaz chuniye") : T("See the film looks", "फ़िल्म के लुक देखें", "Film ke look dekho");
       if (!hasPhotos()) extra = el("button", { type: "button", class: "linkish", onclick: () => { state.photosLater = true; save(); go(1); } }, T("See samples first, add photos later", "पहले सैंपल देखें, फ़ोटो बाद में", "Pehle sample dekho, photo baad mein"));
     }
     if (s.id === "tradition" && !A.tradition && !A.region) label = T("Skip", "छोड़ें", "Skip karein");
-    if (s.id === "styles") { hidden = !A.look; label = T("Choose this look", "यही लुक चाहिए", "Yahi look chahiye"); }
+    if (s.id === "styles") { hidden = !A.look; label = ONE_LOOK ? T("Continue", "आगे बढ़ें", "Aage badhein") : T("Choose this look", "यही लुक चाहिए", "Yahi look chahiye"); }
     if (s.id === "frame") label = T("Continue", "आगे", "Aage");
     foot.hidden = hidden && !extra;
     next.hidden = hidden;

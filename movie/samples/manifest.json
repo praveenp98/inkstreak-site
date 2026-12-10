@@ -1,6 +1,13 @@
 {
-  "hero": false,
-  "styles": [],
-  "tiers": [],
-  "inputs": []
+  "hero": true,
+  "styles": [
+    "animated-general"
+  ],
+  "tiers": [
+    "movie_30s"
+  ],
+  "inputs": [
+    "animated"
+  ],
+  "full": true
 }

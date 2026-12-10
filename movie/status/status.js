@@ -50,7 +50,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        shareRow(m, names),
+        shareRow(m, names), m.silent ? songBox(m) : null,
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked by our team. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, हमारी टीम द्वारा जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(m));
       W.track("movie_watch");
@@ -118,6 +118,43 @@
     return el("div", { class: "share-box" },
       el("p", { class: "label" }, tr("Share your film", "अपनी फ़िल्म शेयर करें")),
       el("div", { class: "share-row" }, tile("whatsapp", "WhatsApp"), tile("instagram", "Instagram"), tile("more", tr("More", "और")), tile("save", tr("Save", "सेव करें"))));
+  }
+
+  // ---------- the film without music, for adding a Bollywood song inside Instagram ----------
+  // We can't put film songs in the film ourselves (they need a licence from the music label). Instagram has those
+  // licences for Reels, so the couple adds the song there, from Instagram's own music library.
+  let silentFile = null, silentFetch = null;
+  const getSilent = (url) => (silentFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
+    .then((b) => (silentFile = new File([b], "our-shaadi-movie-no-music.mp4", { type: "video/mp4" }))).catch((e) => { silentFetch = null; throw e; }));
+  function songBox(m) {
+    const files = canShareFiles();
+    const btn = el("button", { type: "button", class: "btn ghost block", onclick: async () => {
+      W.track("movie_share", { to: "no_music" });
+      if (files) {
+        if (!silentFile) {
+          W.busy(btn, true, tr("Getting it ready…", "तैयार हो रही है…"));
+          try { await getSilent(m.silent); } catch { W.busy(btn, false); return save(); }
+          W.busy(btn, false);
+          return W.toast(tr("Ready. Tap again to share it to Instagram.", "तैयार है। Instagram पर शेयर करने के लिए फिर टैप करें।"), 3500);
+        }
+        try { await navigator.share({ files: [silentFile] }); return; }
+        catch (e) { if (e?.name === "AbortError") return; }
+      }
+      return save();
+    } }, tr("Get the version without music", "बिना म्यूज़िक वाला वर्ज़न लें"));
+    const save = async () => {
+      try { W.download(silentFile || (await getSilent(m.silent)), "our-shaadi-movie-no-music.mp4"); W.toast(tr("Saved. Now open Instagram and follow the steps above.", "सेव हो गया। अब Instagram खोलकर ऊपर के स्टेप करें।"), 4500); }
+      catch { window.open(m.silent, "_blank", "noopener"); }
+    };
+    return el("details", { class: "song-box" },
+      el("summary", {}, tr("Want your favourite Bollywood song on it?", "अपना पसंदीदा बॉलीवुड गाना लगाना है?")),
+      el("p", { class: "hint small" }, tr("Instagram lets you add almost any film song to a Reel, legally. Use the version without music:", "Instagram पर Reel में लगभग कोई भी फ़िल्मी गाना जोड़ सकते हैं, पूरी तरह क़ानूनी। बिना म्यूज़िक वाला वर्ज़न लीजिए:")),
+      el("ol", { class: "steps small" },
+        el("li", {}, tr("Tap the button below and save or share it to Instagram.", "नीचे का बटन दबाकर इसे सेव करें या Instagram पर शेयर करें।")),
+        el("li", {}, tr("In Instagram, make it a Reel (tap + then Reel, and pick the video).", "Instagram में इसे Reel बनाइए (+ दबाकर Reel, फिर वीडियो चुनिए)।")),
+        el("li", {}, tr("Tap the music button, search your song and pick the part you love.", "म्यूज़िक बटन दबाइए, गाना खोजिए और पसंदीदा हिस्सा चुनिए।"))),
+      btn,
+      el("p", { class: "hint small" }, tr("For WhatsApp and family, keep using the version above: it has its own music.", "WhatsApp और परिवार के लिए ऊपर वाला वर्ज़न ही भेजिए: उसमें अपना म्यूज़िक है।")));
   }
 
   /// May we use the film in our ads? Asked at purchase, never ticked for them, and changeable here any time.
