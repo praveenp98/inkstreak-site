@@ -45,7 +45,7 @@
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null),
-          el("td", {}, `${o.minutes} min`), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""))))
+          el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -157,7 +157,7 @@
     const head = el("div", {},
       el("button", { class: "btn small ghost", type: "button", onclick: list }, "← All orders"),
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
-      el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes} min · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
+      el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.5 ? "30 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
       cost.budgetInr ? el("div", { class: "cost" },
         el("div", { class: "cost-bar" }, el("i", { style: `width:${Math.min(100, Math.round((cost.inr / cost.budgetInr) * 100))}%`, class: cost.inr > cost.budgetInr ? "over" : "" })),

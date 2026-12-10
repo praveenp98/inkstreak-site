@@ -52,6 +52,7 @@
   const Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   const TIERS = [
+    { m: 0.5, sku: "movie_30s", name: ["30 seconds", "30 सेकंड", "30 second"], list: [["4 film scenes", "4 फ़िल्मी सीन", "4 filmi scenes"], ["A short teaser of your story", "आपकी कहानी का छोटा टीज़र", "Aapki kahani ka chhota teaser"], ["Perfect for WhatsApp Status and Reels", "WhatsApp स्टेटस और Reels के लिए बढ़िया", "WhatsApp status aur Reels ke liye perfect"]] },
     { m: 1, sku: "movie_1", name: ["1 minute", "1 मिनट", "1 minute"], list: [["9 film scenes", "9 फ़िल्मी सीन", "9 filmi scenes"], ["2 chapters of the story", "कहानी के 2 हिस्से", "Kahani ke 2 chapters"], ["Perfect for WhatsApp Status", "WhatsApp स्टेटस के लिए बढ़िया", "WhatsApp status ke liye perfect"]] },
     { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], best: true, list: [["20 film scenes", "20 फ़िल्मी सीन", "20 filmi scenes"], ["4 chapters, from first hello to the wedding", "4 हिस्से, पहली मुलाक़ात से शादी तक", "4 chapters, pehli mulaqat se shaadi tak"], ["Made for the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"]] },
     { m: 3, sku: "movie_3", name: ["3 minutes", "3 मिनट", "3 minute"], list: [["31 film scenes", "31 फ़िल्मी सीन", "31 filmi scenes"], ["5 chapters, the full story", "5 हिस्से, पूरी कहानी", "5 chapters, poori kahani"], ["The complete love story", "पूरी प्रेम कहानी", "Poori love story"]] },
@@ -596,7 +597,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });
