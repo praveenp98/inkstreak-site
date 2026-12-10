@@ -46,6 +46,7 @@
   state.contact = Object.assign({ cc: "+91" }, state.contact);
   delete state.poster; // older drafts
   const A = state.answers;
+  if (A.look && A.look !== "animated") A.look = "animated"; // saved from when there were more looks
   if (!A.music) A.music = "romantic";
   if (!state.lang || !state.langPicked) state.lang = filmLang(cur);
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; try { localStorage.setItem(DRAFT, JSON.stringify(rest)); } catch {} } };
@@ -156,10 +157,8 @@
   };
 
   const LOOKS = [
-    ["realistic", "🎬", "Realistic", "असली जैसी", "Asli jaisi", "Like a real film shoot", "जैसे असली शूटिंग हुई हो", "Jaise asli shooting hui ho"],
+  // Only the 3D animated look is offered now (realistic and painted looks were removed).
     ["animated", "🧸", "3D animated", "3D एनिमेशन", "3D animation", "Like a family animated movie", "एनिमेटेड फ़िल्म जैसी", "Animated movie jaisi"],
-    ["watercolour", "🎨", "Watercolour", "वॉटरकलर", "Watercolour", "A hand-painted storybook", "हाथ से रंगी कहानी की किताब", "Haath se rangi kahani ki kitaab"],
-    ["miniature", "🖼", "Miniature painting", "मिनिएचर पेंटिंग", "Miniature painting", "Like a royal Indian painting", "शाही भारतीय चित्रकला जैसी", "Shahi Indian painting jaisi"],
   ];
   const VIBES = [
     ["bollywood", "Bollywood romance", "बॉलीवुड रोमांस", "Bollywood romance"],
@@ -472,6 +471,7 @@
       if (e.intersectionRatio >= 0.6) { if (v.preload === "none") v.preload = "auto"; v.play?.().catch(() => {}); }
       else v.pause?.();
     }), { threshold: [0, 0.6] }) : null;
+    if (A.look !== "animated") { A.look = "animated"; if (!A.vibe) A.vibe = "bollywood"; save(); } // the only look now: start chosen
     // looks with a sample for their tradition first
     const looks = [...LOOKS].sort((a, b) => Number(Boolean(clipName(b[0]).endsWith(tradKey()) && tradKey())) - Number(Boolean(clipName(a[0]).endsWith(tradKey()) && tradKey())));
     const box = el("div", { class: "styles" });
@@ -497,13 +497,13 @@
             el("span", { class: "head" }, pic(icon, 32), el("b", {}, T(en, hi, hg), el("br"), el("small", {}, T(den, dhi, dhg))), el("span", { class: "tick", "aria-hidden": "true" }, on ? "✓" : "")),
             el("span", { class: `sample${name ? "" : " none"}` }, el("span", { class: "ins", "aria-hidden": "true" }, ...ins), el("span", { class: "arrow", "aria-hidden": "true" }, "→"), clip),
             el("span", { class: "yours" }, ...yourThumbs(), el("span", {}, T("Your film: you two in this look", "आपकी फ़िल्म: आप दोनों इसी लुक में", "Aapki film: aap dono isi look mein")))),
-          on ? el("div", { class: "vibes" }, el("span", { class: "label" }, T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
+          on ? el("div", { class: "vibes" }, el("span", { class: "label" }, T("Pick one", "एक चुनिए", "Ek chuniye")),
             chips("vibe", VIBES, Object.assign(() => save(), { toggle: false }), T("Feel", "अंदाज़", "Andaaz"))) : null);
       }));
     };
     draw();
-    return [...H(T("Pick your film's look", "अपनी फ़िल्म का लुक चुनिए", "Apni film ka look chuniye"),
-      ["These are sample couples. Your film uses your 2 photos.", "ये सैंपल जोड़ियाँ हैं। आपकी फ़िल्म आपकी 2 फ़ोटो से बनेगी।", "Ye sample jodiyan hain. Aapki film aapki 2 photo se banegi."]), box];
+    return [...H(T("Pick your film's feel", "अपनी फ़िल्म का अंदाज़ चुनिए", "Apni film ka andaaz chuniye"),
+      ["Your film is 3D animated, starring you two from your 2 photos. The sample is another couple.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी 2 फ़ोटो से आप दोनों के साथ। सैंपल किसी और जोड़ी का है।", "Aapki film 3D animated hogi, aapki 2 photo se aap dono ke saath. Sample kisi aur jodi ka hai."]), box];
   }
 
   // ---------- 5. the teaser card: drawn on this phone, no AI, free ----------
@@ -527,7 +527,7 @@
   }
   function drawCard(canvas) {
     const g = canvas.getContext("2d");
-    const t = TEMPLATES[A.look] || TEMPLATES.realistic;
+    const t = TEMPLATES[A.look] || TEMPLATES.animated;
     const grd = g.createLinearGradient(0, 0, CARD_W, CARD_H); grd.addColorStop(0, t.bg[0]); grd.addColorStop(1, t.bg[1]);
     g.fillStyle = grd; g.fillRect(0, 0, CARD_W, CARD_H);
     g.save();
@@ -876,7 +876,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ["Look", "अंदाज़", "Andaaz"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ["Feel", "अंदाज़", "Andaaz"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;
@@ -894,7 +894,7 @@
       if (!hasPhotos()) extra = el("button", { type: "button", class: "linkish", onclick: () => { state.photosLater = true; save(); go(1); } }, T("See samples first, add photos later", "पहले सैंपल देखें, फ़ोटो बाद में", "Pehle sample dekho, photo baad mein"));
     }
     if (s.id === "tradition" && !A.tradition && !A.region) label = T("Skip", "छोड़ें", "Skip karein");
-    if (s.id === "styles") { hidden = !A.look; label = T("Choose this look", "यही लुक चाहिए", "Yahi look chahiye"); }
+    if (s.id === "styles") { hidden = !A.look; label = T("Continue", "आगे बढ़ें", "Aage badhein"); }
     if (s.id === "frame") label = T("Continue", "आगे", "Aage");
     foot.hidden = hidden && !extra;
     next.hidden = hidden;
