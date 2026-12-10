@@ -9,5 +9,12 @@
   "inputs": [
     "animated"
   ],
-  "full": true
+  "full": true,
+  "vibes": [
+    "bollywood",
+    "royal",
+    "fairytale",
+    "comedy",
+    "travel"
+  ]
 }

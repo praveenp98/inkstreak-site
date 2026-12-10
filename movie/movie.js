@@ -721,7 +721,7 @@
             el("span", { class: `sample${name ? "" : " none"}` }, el("span", { class: "ins", "aria-hidden": "true" }, ...ins), el("span", { class: "arrow", "aria-hidden": "true" }, "→"), clip),
             el("span", { class: "yours" }, ...yourThumbs(), el("span", {}, T("Your film: you two in this look", "आपकी फ़िल्म: आप दोनों इसी लुक में", "Aapki film: aap dono isi look mein")))),
           on ? el("div", { class: "vibes" }, el("span", { class: "label" }, ONE_LOOK ? T("Pick one", "एक चुनिए", "Ek chuniye") : T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
-            chips("vibe", VIBES, Object.assign(() => { save(); drawVibe(); }, { toggle: false }), T("Feel", "अंदाज़", "Andaaz")), vibeBox) : null);
+            chips("vibe", VIBES, Object.assign(() => { save(); drawVibe(); vibeBox.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, { toggle: false }), T("Feel", "अंदाज़", "Andaaz")), vibeBox) : null);
       }));
     };
     draw(); drawVibe();
