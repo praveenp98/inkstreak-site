@@ -27,7 +27,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .cine .wbrand{font-family:var(--font-ui);font-weight:600;font-size:var(--fs-lg);color:var(--c-text);gap:var(--sp-2);min-height:var(--tap);flex:1}
 .cine .wbrand img{width:28px;height:28px}
 .wa-help{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--tap);min-width:var(--tap);justify-content:center;padding:0 var(--sp-2);border-radius:var(--r-pill);color:var(--c-accent);font-weight:600;font-size:var(--fs-sm);text-decoration:none}
-.wa-help:hover{background:var(--c-soft)}
+@media (hover:hover) and (pointer:fine){.wa-help:hover{background:var(--c-soft)}}
 .wa-help img{width:22px;height:22px}
 @media (max-width:420px){.wa-help span{display:none}.cine .wbrand{font-size:var(--fs-md)}}
 .m-lang{display:inline-flex;border:1px solid var(--c-line);border-radius:var(--r-pill);padding:2px;gap:2px;background:var(--c-bg)}
@@ -36,13 +36,13 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 
 /* buttons: primary, ghost, WhatsApp. 52px tall. */
 .cine .btn{min-height:52px;padding:var(--sp-3) var(--sp-5);border-radius:var(--r-md);font-family:var(--font-ui);font-weight:600;font-size:var(--fs-md);background:var(--c-accent);color:var(--c-on-accent);box-shadow:none;border:0}
-.cine .btn:hover{background:var(--c-accent-press);transform:none}
+@media (hover:hover) and (pointer:fine){.cine .btn:hover{background:var(--c-accent-press);transform:none}}
 .cine .btn.ghost{background:var(--c-bg);color:var(--c-accent);border:1.5px solid var(--c-accent)}
-.cine .btn.ghost:hover{background:var(--c-accent-soft)}
+@media (hover:hover) and (pointer:fine){.cine .btn.ghost:hover{background:var(--c-accent-soft)}}
 .cine .btn.wa{background:var(--c-wa);color:var(--c-on-accent);border:0}
-.cine .btn.wa:hover{background:var(--c-wa-press)}
+@media (hover:hover) and (pointer:fine){.cine .btn.wa:hover{background:var(--c-wa-press)}}
 .cine .btn.wa.ghost{background:var(--c-bg);color:var(--c-wa-press);border:1.5px solid var(--c-wa)}
-.cine .btn.wa.ghost:hover{background:var(--c-soft)}
+@media (hover:hover) and (pointer:fine){.cine .btn.wa.ghost:hover{background:var(--c-soft)}}
 .cine .btn.small{min-height:var(--tap);font-size:var(--fs-sm);padding:var(--sp-2) var(--sp-4)}
 .cine .btn img{width:22px;height:22px}
 .cine .btn + .btn{margin-top:var(--sp-3)}
@@ -91,11 +91,11 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .picks.grid2 .pick small{font-size:var(--fs-xs)}
 
 /* wizard */
-#wizard{min-height:100vh;background:var(--c-bg)}
+#wizard{min-height:100vh;min-height:100svh;background:var(--c-bg)}
 .wz-top{position:sticky;top:0;z-index:5;background:var(--c-bg);padding:var(--sp-1) 0 var(--sp-2);border-bottom:1px solid var(--c-line)}
 .wz-top .row{display:flex;align-items:center;gap:var(--sp-2)}
 .wz-back{flex:none;background:none;border:0;color:var(--c-accent);font-size:var(--fs-xl);line-height:1;cursor:pointer;width:var(--tap);height:var(--tap);margin-left:calc(-1 * var(--sp-2));border-radius:var(--r-sm)}
-.wz-back:hover{background:var(--c-accent-soft)}
+@media (hover:hover) and (pointer:fine){.wz-back:hover{background:var(--c-accent-soft)}}
 .dots{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:var(--sp-1);list-style:none;margin:0;padding:0}
 .dots li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-xs);color:var(--c-muted);text-align:center;line-height:var(--lh-tight)}
 .dots li::before{content:"";width:10px;height:10px;border-radius:var(--r-pill);background:var(--c-line)}
@@ -130,7 +130,8 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 /* photos */
 .photos{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .ph{aspect-ratio:3/4;border:2px dashed var(--c-line);border-radius:var(--r-lg);display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;position:relative;background:var(--c-soft);color:var(--c-text-2);padding:var(--sp-3)}
-.ph:hover,.ph:focus-within{border-color:var(--c-accent)}
+.ph:focus-within{border-color:var(--c-accent)}
+@media (hover:hover) and (pointer:fine){.ph:hover{border-color:var(--c-accent)}}
 .ph img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .ph .add img{width:44px;height:44px;margin:0 auto var(--sp-2)}
 .ph .lbl{position:absolute;left:var(--sp-2);bottom:var(--sp-2);background:var(--c-bg);color:var(--c-text);font-size:var(--fs-xs);font-weight:600;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill)}
@@ -147,7 +148,8 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .x-thumb img{width:100%;height:100%;object-fit:cover}
 .x-del{position:absolute;top:2px;right:2px;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:28px;cursor:pointer}
 .x-add{display:grid;place-items:center;align-content:center;border:2px dashed var(--c-line);background:var(--c-bg);color:var(--c-text-2);cursor:pointer;min-height:64px}
-.x-add:focus-within,.x-add:hover{border-color:var(--c-accent)}
+.x-add:focus-within{border-color:var(--c-accent)}
+@media (hover:hover) and (pointer:fine){.x-add:hover{border-color:var(--c-accent)}}
 .x-add span{font-size:24px;line-height:1}
 .x-add small{font-size:var(--fs-xs)}
 
@@ -155,7 +157,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .picks{display:grid;gap:var(--sp-3);margin:var(--sp-4) 0 var(--sp-2)}
 @media (min-width:640px){.picks{grid-template-columns:1fr 1fr}}
 .pick{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:72px;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);border-radius:var(--r-lg);border:1.5px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font:inherit;text-align:left;cursor:pointer}
-.pick:hover{border-color:var(--c-accent)}
+@media (hover:hover) and (pointer:fine){.pick:hover{border-color:var(--c-accent)}}
 .pick .ic{flex:none;width:56px;height:56px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--c-soft)}
 .pick .ic img{width:44px;height:44px;object-fit:contain}
 .pick .tx{flex:1;display:flex;flex-direction:column;gap:2px}
@@ -167,7 +169,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .pick[aria-pressed=true] .tick{background:var(--c-accent);border-color:var(--c-accent)}
 .write{margin-top:var(--sp-3)}
 .write-open{display:flex;align-items:center;gap:var(--sp-2);background:none;border:1.5px dashed var(--c-line);color:var(--c-accent);border-radius:var(--r-md);min-height:52px;padding:var(--sp-2) var(--sp-4);width:100%;font:inherit;font-weight:600;text-align:left;cursor:pointer}
-.write-open:hover{background:var(--c-soft)}
+@media (hover:hover) and (pointer:fine){.write-open:hover{background:var(--c-soft)}}
 .write-open img{width:24px;height:24px}
 .write small{display:block;margin-top:var(--sp-2);color:var(--c-muted)}
 .more{margin-top:var(--sp-3)}
@@ -332,11 +334,11 @@ body.cine{--c-bg:#FBF6EC;--c-paper:#FFFDF8;--c-soft:#F4EBDA;--c-line:#E6D9C2;--c
 .cine h3{line-height:1.3}
 .lic{display:inline-block;vertical-align:-.18em;flex:none}
 .cine .btn{background:var(--c-gold);color:var(--c-on-gold);border-radius:14px}
-.cine .btn:hover{background:var(--c-gold-deep);color:var(--c-on-gold)}
+@media (hover:hover) and (pointer:fine){.cine .btn:hover{background:var(--c-gold-deep);color:var(--c-on-gold)}}
 .cine .btn.ghost{background:var(--c-paper);color:var(--c-accent);border:1.5px solid var(--c-accent)}
-.cine .btn.ghost:hover{background:var(--c-accent-soft)}
+@media (hover:hover) and (pointer:fine){.cine .btn.ghost:hover{background:var(--c-accent-soft)}}
 .cine .btn.wa{background:var(--c-wa);color:#fff}
-.cine .btn.wa:hover{background:var(--c-wa-press)}
+@media (hover:hover) and (pointer:fine){.cine .btn.wa:hover{background:var(--c-wa-press)}}
 .cine .btn.wa.ghost{background:var(--c-paper);color:var(--c-wa-press);border:1.5px solid var(--c-wa)}
 .cine .btn .lic{margin-right:var(--sp-1)}
 .cine .btn .spin{border-color:rgba(42,26,22,.2);border-top-color:var(--c-on-gold)}
@@ -418,3 +420,29 @@ html:lang(hi) .hero3 .eyebrow{letter-spacing:0;text-transform:none;font-size:var
 .vs-film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vs-sound{position:absolute;left:50%;bottom:var(--sp-3);transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:14px;min-height:var(--tap);padding:6px 12px;font:inherit;font-size:var(--fs-xs);font-weight:600;background:rgba(42,26,22,.72);color:#fff;cursor:pointer}
 .vs-cap{text-align:center;font-size:var(--fs-xs);color:var(--c-muted);margin:var(--sp-2) 0 0}
+
+/* Feel like an app on a phone. Hover styles above only apply with a mouse, because a tap leaves :hover stuck on
+   touch screens. These undo wedding.css's shared .btn:hover on touch, give an instant press response instead, and
+   stop the browser's grey tap flash, double-tap delay and long-press text selection on controls. */
+html{-webkit-tap-highlight-color:transparent}
+@media (hover:none),(pointer:coarse){
+  .cine .btn:hover{background:var(--c-gold);color:var(--c-on-gold);transform:none}
+  .cine .btn.ghost:hover{background:var(--c-paper);color:var(--c-accent)}
+  .cine .btn.wa:hover{background:var(--c-wa);color:#fff}
+  .cine .btn.wa.ghost:hover{background:var(--c-paper);color:var(--c-wa-press)}
+  .gp .btn:hover{background:var(--c-gold);color:#1F1416}
+  .gp .btn.ghost:hover{background:transparent;color:#FBF6EC}
+}
+.cine button,.cine .btn,.cine a,.cine [role=button],.cine label{touch-action:manipulation}
+.cine button,.cine .btn,.cine .pick,.cine .chip,.cine .dots,.m-lang{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cine .btn:active{background:var(--c-gold-deep)}
+.cine .btn.ghost:active,.cine .btn.wa.ghost:active{background:var(--c-accent-soft)}
+.cine .btn.wa:active{background:var(--c-wa-press)}
+.gp .btn.ghost:active{background:rgba(251,246,236,.12)}
+.pick:active,.cine .chip:active{border-color:var(--c-accent)}
+@media (prefers-reduced-motion:no-preference){
+  .cine .btn,.pick,.cine .chip{transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms,border-color 120ms}
+  .cine .btn:active{transform:scale(.97)}
+  .pick:active,.cine .chip:active{transform:scale(.98)}
+}
+.sample-modal,.gp{overscroll-behavior:contain}
