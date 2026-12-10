@@ -182,7 +182,7 @@
       const s = o.script;
       parts.push(el("h2", { class: "sec" }, `“${s.title}” · ${s.tagline}`));
       const music = job("music");
-      parts.push(el("p", {}, "Music: ", badge(music), " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
+      parts.push(el("p", {}, "Music: ", badge(music), music.fromLibrary ? ` · from the music library (${music.mood})` : music.lib ? ` · new, kept in the library (${music.lib.mood})` : "", " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
         el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, `Redo music (~₹${pr.music ?? "?"})`)));
       s.chapters.forEach((ch, ci) => {
         parts.push(el("h3", { style: "margin:18px 0 8px" }, `Chapter ${ci + 1}: ${ch.title}`), el("p", { class: "muted small" }, ch.line));
@@ -192,6 +192,8 @@
           const mo = el("textarea", { "aria-label": "Motion prompt", style: "min-height:44px" }); mo.value = shot.motion;
           return el("div", { class: "shot" },
             el("div", { class: "small" }, el("b", {}, `Scene ${shot.i + 1}`), ` · ${shot.who} · image `, badge(st), " clip ", badge(cl)),
+            st.check && st.check !== "ok" ? el("div", { class: "small", style: "color:var(--c-bad)" }, `⚠ AI check: ${st.check}. Look closely before approving.`) : null,
+            st.lastProblem && st.check === "ok" ? el("div", { class: "small muted" }, `Remade after the AI check said: ${st.lastProblem}`) : null,
             el("div", { class: "media" },
               st.url ? el("a", { href: st.url, target: "_blank", rel: "noopener" }, el("img", { src: st.url, alt: "", loading: "lazy" })) : el("div", { class: "ph" }, st.error || "image"),
               cl.url ? el("video", { src: cl.url, controls: true, muted: true, loop: true, playsinline: true, preload: "none", poster: st.url || "" }) : el("div", { class: "ph" }, cl.error || "clip")),

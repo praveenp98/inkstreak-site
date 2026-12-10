@@ -182,9 +182,9 @@
       title: () => T("Who is this film for?", "ये फ़िल्म किसके लिए है?", "Ye film kiske liye hai?"),
       opts: [
         ["us", "💑", "Our own wedding", "हमारी अपनी शादी", "Hamari apni shaadi"],
-        ["child", "👪", "A gift for my son or daughter", "बेटे या बेटी के लिए तोहफ़ा", "Bete ya beti ke liye gift"],
-        ["sibling", "🎁", "A gift for my brother or sister", "भाई या बहन के लिए तोहफ़ा", "Bhai ya behen ke liye gift"],
-        ["friend", "🤗", "A gift for a friend", "दोस्त के लिए तोहफ़ा", "Dost ke liye gift"]],
+        ["child", "👪", "Son or daughter", "बेटे या बेटी के लिए", "Bete ya beti ke liye", "A gift", "तोहफ़ा", "Gift"],
+        ["sibling", "🎁", "Brother or sister", "भाई या बहन के लिए", "Bhai ya behen ke liye", "A gift", "तोहफ़ा", "Gift"],
+        ["friend", "🤗", "A friend", "दोस्त के लिए", "Dost ke liye", "A gift", "तोहफ़ा", "Gift"]],
       answer: { us: "The couple themselves", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift" } },
     { id: "photos", render: renderPhotos, group: 0, leave: () => { if (hasPhotos()) W.track("movie_photos_done", { lang: cur }); },
       valid: () => (state.photosLater ? "" : !hasPhotos() ? T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")
@@ -325,7 +325,7 @@
   }
   function pickList(s, { autoNext = true } = {}) {
     const multi = s.type === "multi";
-    const list = el("div", { class: "picks", role: "group", "aria-label": s.title() });
+    const list = el("div", { class: `picks${s.top ? " grid2" : ""}`, role: "group", "aria-label": s.title() });
     const isOn = (v) => (multi ? (state.picks[s.id] || []).includes(v) : state.picks[s.id] === v);
     const draw = () => list.replaceChildren(...optsOf(s).map(([v, icon, en, hi, hg, den, dhi, dhg]) => el("button", {
       type: "button", class: `pick${multi ? " multi" : ""}`, "aria-pressed": String(isOn(v)),
@@ -378,20 +378,29 @@
   const privacyLine = (text) => el("p", { class: "privacy" }, pic("🔒", 22), L(text));
 
   // ---------- first screen: the sample film ----------
+  // The promise in one picture: two photos turn into a film. Full width, the headline under it (never beside it).
+  // With no sample yet, the two photo cards are plain illustrations and the film frame says a sample is coming.
   function heroBlock() {
-    const film = el("div", { class: "hero-film", "aria-hidden": "true" });
+    const eager = (icon, size) => { const i = pic(icon, size); i.loading = "eager"; return i; };
+    const inputs = samples.inputs?.[0];
+    const photo = (n, icon) => el("div", { class: `hf-photo p${n}` },
+      inputs ? el("img", { src: `/movie/samples/${inputs}-in-${n}.webp`, alt: "", width: "84", height: "104" }) : eager(icon, 48));
+    const film = el("div", { class: "hf-film" });
     if (samples.hero) {
-      film.append(el("video", { src: "/movie/samples/hero.mp4", poster: "/movie/samples/hero.webp", muted: true, autoplay: true, loop: true, playsinline: true, preload: "metadata" }));
-      const v = film.querySelector("video"); v.muted = true; v.play?.().catch(() => {});
-    } else film.append(el("div", { class: "ph-art" }, pic("🎬"), T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald")));
-    return el("div", {},
-      el("div", { class: "hero" }, film, el("div", {},
-        el("h1", {}, T("Your love story, as a film. From 2 photos.", "आपकी प्रेम कहानी, एक फ़िल्म। सिर्फ़ 2 फ़ोटो से।", "Aapki love story, ek film. Sirf 2 photo se.")))),
-      el("div", { class: "badges" },
-        el("span", {}, T(`Free ${JHALAK_NAME.hg}`, `मुफ़्त ${JHALAK_NAME.hi}`, `Free ${JHALAK_NAME.hg}`)),
-        el("span", {}, T("Pay only at the end", "पेमेंट सबसे आख़िर में", "Payment sabse last mein")),
-        el("span", {}, T("Ready in 48 hours", "48 घंटे में तैयार", "48 ghante mein ready")),
-        el("span", {}, "UPI")));
+      const v = el("video", { src: "/movie/samples/hero.mp4", poster: "/movie/samples/hero.webp", muted: true, autoplay: true, loop: true, playsinline: true, preload: "metadata", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
+      v.muted = true; film.append(v); v.play?.().catch(() => {});
+    } else film.append(el("div", { class: "hf-soon" }, eager("🎬", 40), el("span", {}, T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald"))));
+    return el("div", { class: "hero2" },
+      el("div", { class: "hf", "aria-hidden": samples.hero ? null : "true" },
+        el("div", { class: "hf-photos" }, photo(1, "👰"), photo(2, "🤵")),
+        el("div", { class: "hf-arrow", "aria-hidden": "true" }, eager("✨", 28), el("span", {}, "→")),
+        film),
+      el("h1", {}, T("Your love story, as a film.", "आपकी प्रेम कहानी, एक फ़िल्म।", "Aapki love story, ek film.")),
+      el("p", { class: "hero-sub" }, T(`Just 2 photos. See your ${JHALAK_NAME.en} free.`, `बस 2 फ़ोटो। ${JHALAK_NAME.hi} मुफ़्त देखिए।`, `Bas 2 photos. ${JHALAK_NAME.hg} bilkul free.`)),
+      el("ul", { class: "trust" },
+        el("li", {}, T(`Free ${JHALAK_NAME.en}`, `मुफ़्त ${JHALAK_NAME.hi}`, `Free ${JHALAK_NAME.hg}`)),
+        el("li", {}, T("Pay after the preview", "पेमेंट झलक के बाद", "Payment jhalak ke baad")),
+        el("li", {}, "UPI")));
   }
 
   // ---------- 2. photos ----------
@@ -902,6 +911,7 @@
     const s = STEPS[at];
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
     document.querySelector(".wz-back").style.visibility = at === 0 ? "hidden" : "visible";
+    document.querySelector(".wz-top").hidden = Boolean(s.top); // no progress bar before anything is asked
     drawDots(s);
     syncFoot();
     if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `${location.search}#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: cur }); }

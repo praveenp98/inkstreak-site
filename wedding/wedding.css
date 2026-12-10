@@ -22,7 +22,7 @@
   --c-bad-soft:#FDECEC; --c-ok-soft:#EAF6EF; --c-on-accent:#FFFFFF; --c-dark:#1A0B0E;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
   --r-sm:10px; --r-md:14px; --r-lg:18px; --r-pill:999px;
-  --tap:48px;
+  --tap:48px; --shadow-card:0 4px 14px rgba(40,20,10,.16);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
