@@ -109,7 +109,6 @@
     { m: 3, sku: "movie_3", name: ["3 minutes", "3 मिनट", "3 minute"], line: ["The full story", "पूरी कहानी", "Poori kahani"], icon: "🎬",
       list: [["31 film scenes", "31 फ़िल्मी सीन", "31 filmi scenes"], ["5 chapters, the complete love story", "5 हिस्से, पूरी प्रेम कहानी", "5 chapters, poori love story"]] },
   ];
-  const MOST_CHOSEN = () => T("Most chosen", "सबसे ज़्यादा चुनी गई", "Sabse zyada chuni gayi");
   const price = (sku) => cfg?.prices?.[sku]?.rupees;
   const carted = new Set(); // film lengths already reported to Meta as AddToCart this visit
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
@@ -123,6 +122,14 @@
     return img;
   }
   const ico = (icon) => { const i = pic(icon, 20); i.className = "ico"; return i; };
+  // One line-icon set (stroke 1.75, currentColor). The design rules: no emoji as icons.
+  const SVGS = {
+    lock: '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/>',
+    wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/><path d="M9.5 9.5c.3 1.8 2.2 3.8 4 4.3l1-1 1.8.9c-.3 1-1 1.6-2 1.6-3 0-6-3-6-6 0-1 .6-1.7 1.6-2l.9 1.8-1 1z" stroke-width="1.2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    play: '<path d="M8 5.5v13l11-6.5z"/>',
+  };
+  const svg = (name, size = 20) => { const d = document.createElement("span"); d.className = "lic"; d.setAttribute("aria-hidden", "true"); d.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${SVGS[name]}</svg>`; return d; };
 
   // ---------- the questions ----------
   // Options are [value, icon, en, hi, hinglish, (description en, hi, hinglish)].
@@ -321,7 +328,7 @@
     const draw = (isOpen) => {
       if (!isOpen) {
         box.replaceChildren(el("button", { type: "button", class: "write-open", onclick: () => { draw(true); box.querySelector("textarea").focus(); } },
-          pic("✍️", 24), T("Write in your own words (optional)", "अपने शब्दों में लिखें (वैकल्पिक)", "Apne shabdon mein likhein (optional)")));
+          T("Write in your own words (optional)", "अपने शब्दों में लिखें (वैकल्पिक)", "Apne shabdon mein likhein (optional)")));
         return;
       }
       const ta = el("textarea", { maxlength: 600, placeholder: s.ph ? L(s.ph) : T("Hindi, English or Hinglish, anything is fine", "हिंदी, English या Hinglish, कुछ भी चलेगा", "Hindi, English ya Hinglish, kuch bhi chalega"),
@@ -352,9 +359,9 @@
         const here = at;
         setTimeout(() => { if (at === here) go(1); }, 260); // tapping an answer moves on, like turning a page
       },
-    }, el("span", { class: "ic", "aria-hidden": "true" }, pic(icon)),
+    },
       el("span", { class: "tx" }, el("b", {}, T(en, hi, hg)), den ? el("small", {}, T(den, dhi, dhg)) : null),
-      multi ? el("span", { class: "tick", "aria-hidden": "true" }, isOn(v) ? "✓" : "") : null)));
+      multi ? el("span", { class: "tick", "aria-hidden": "true" }, isOn(v) ? svg("check", 16) : "") : null)));
     draw();
     return list;
   }
@@ -380,21 +387,17 @@
     const box = el("div", { class: "opt-grid" });
     const draw = () => box.replaceChildren(...list.map(([v, icon, name, desc]) => el("button", {
       type: "button", class: "opt", "aria-pressed": String(get() === v), onclick: () => { set(v); save(); draw(); },
-    }, el("b", {}, icon ? pic(icon, 24) : null, L(name)), desc ? el("span", {}, L(desc)) : null)));
+    }, el("b", {}, L(name)), desc ? el("span", {}, L(desc)) : null)));
     draw();
     return box;
   }
-  const privacyLine = (text) => el("p", { class: "privacy" }, pic("🔒", 22), L(text));
+  const privacyLine = (text) => el("p", { class: "privacy" }, svg("lock", 20), L(text));
 
   // ---------- first screen: the sample film ----------
   // The promise in one picture: two photos turn into a film. Full width, the headline under it (never beside it).
   // With no sample yet, the two photo cards are plain illustrations and the film frame says a sample is coming.
   function heroBlock() {
-    const eager = (icon, size) => { const i = pic(icon, size); i.loading = "eager"; return i; };
-    const inputs = samples.inputs?.[0];
-    const photo = (n, icon) => el("div", { class: `hf-photo p${n}` },
-      inputs ? el("img", { src: `/movie/samples/${inputs}-in-${n}.webp`, alt: "", width: "84", height: "104" }) : eager(icon, 48));
-    const film = el("div", { class: "hf-film" });
+    const film = el("div", { class: "arch-film" });
     if (samples.hero) {
       const v = el("video", { src: "/movie/samples/hero.mp4", poster: "/movie/samples/hero.webp", muted: true, autoplay: true, loop: true, playsinline: true, preload: "metadata", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
       v.muted = true; film.append(v); v.play?.().catch(() => {});
@@ -412,22 +415,21 @@
               el("button", { type: "button", class: "btn block", onclick: close }, T("Close", "बंद करें", "Band karein"))));
           document.addEventListener("keydown", esc);
           document.body.append(box); fv.play?.().catch(() => {});
-        } }, T("▶ Sound on", "▶ आवाज़ के साथ", "▶ Awaaz ke saath"));
+        } }, svg("play", 14), T("Watch with sound", "आवाज़ के साथ देखें", "Awaaz ke saath dekho"));
         film.append(full);
       }
-    } else film.append(el("div", { class: "hf-soon" }, eager("🎬", 40), el("span", {}, T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald"))));
-    return el("div", { class: "hero2" },
-      el("div", { class: "hf", "aria-hidden": samples.hero ? null : "true" },
-        el("div", { class: "hf-photos" }, photo(1, "👰"), photo(2, "🤵")),
-        el("div", { class: "hf-arrow", "aria-hidden": "true" }, eager("✨", 28), el("span", {}, "→")),
-        film),
-      samples.hero ? el("p", { class: "hf-cap" }, T("Sample: our founders' own photos, made into a 3D animated film by Shaadi Movie.", "सैंपल: हमारे फ़ाउंडर्स की अपनी फ़ोटो से Shaadi Movie ने बनाई 3D एनिमेटेड फ़िल्म।", "Sample: hamare founders ki apni photos se Shaadi Movie ki banayi 3D animated film.")) : null,
+    } else if (hasPhotos()) film.append(el("img", { src: state.photos.bride, alt: "" })); // no sample yet: never an empty frame
+    const inputs = samples.inputs?.[0];
+    const toWho = () => { const q = document.querySelector("#wz-body .picks"); q?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); };
+    return el("div", { class: "hero3" },
+      el("span", { class: "eyebrow" }, T("Your wedding film", "आपकी शादी की फ़िल्म", "Aapki shaadi ki film")),
       el("h1", {}, T("Your love story, as a film.", "आपकी प्रेम कहानी, एक फ़िल्म।", "Aapki love story, ek film.")),
-      el("p", { class: "hero-sub" }, T(`Just 2 photos. See your ${JHALAK_NAME.en} free.`, `बस 2 फ़ोटो। ${JHALAK_NAME.hi} मुफ़्त देखिए।`, `Bas 2 photos. ${JHALAK_NAME.hg} bilkul free.`)),
-      el("ul", { class: "trust" },
-        el("li", {}, T(`Free ${JHALAK_NAME.en}`, `मुफ़्त ${JHALAK_NAME.hi}`, `Free ${JHALAK_NAME.hg}`)),
-        el("li", {}, T("Pay after the preview", "पेमेंट झलक के बाद", "Payment jhalak ke baad")),
-        el("li", {}, "UPI")));
+      el("p", { class: "hero-sub" }, T(`From just 2 photos. See your ${JHALAK_NAME.en} free.`, `बस 2 फ़ोटो से। ${JHALAK_NAME.hi} मुफ़्त देखिए।`, `Bas 2 photos se. ${JHALAK_NAME.hg} bilkul free.`)),
+      el("div", { class: "arch" }, film),
+      samples.hero ? el("p", { class: "hf-cap" }, inputs ? el("span", { class: "hf-ins", "aria-hidden": "true" }, el("img", { src: `/movie/samples/${inputs}-in-1.webp`, alt: "" }), el("img", { src: `/movie/samples/${inputs}-in-2.webp`, alt: "" })) : null,
+        T("Sample: our founders' own photos, made into a 3D animated film by Shaadi Movie.", "सैंपल: हमारे फ़ाउंडर्स की अपनी फ़ोटो से Shaadi Movie ने बनाई 3D एनिमेटेड फ़िल्म।", "Sample: hamare founders ki apni photos se Shaadi Movie ki banayi 3D animated film.")) : null,
+      el("button", { type: "button", class: "btn block hero-cta", onclick: toWho }, T("Start with 2 photos", "2 फ़ोटो से शुरू करें", "2 photo se shuru karein")),
+      el("p", { class: "trust" }, T(`Free ${JHALAK_NAME.en} · Pay after the preview · UPI`, `मुफ़्त ${JHALAK_NAME.hi} · पेमेंट झलक के बाद · UPI`, `Free ${JHALAK_NAME.hg} · Payment jhalak ke baad · UPI`)));
   }
 
   // ---------- 2. photos ----------
@@ -437,7 +439,7 @@
     const draw = () => {
       box.replaceChildren(input);
       if (state.photos[role]) box.append(el("img", { class: "photo", src: state.photos[role], alt: "" }), el("span", { class: "lbl" }, L(label)));
-      else box.append(el("div", { class: "add" }, pic(icon), el("b", {}, L(label)), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
+      else box.append(el("div", { class: "add" }, el("span", { class: "arch-ph", "aria-hidden": "true" }), el("b", {}, L(label)), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
     };
     input.addEventListener("change", async () => {
       const f = input.files[0]; if (!f) return;
@@ -676,7 +678,7 @@
   let styleObserver;
   function yourThumbs() {
     if (hasPhotos()) return [el("img", { src: state.photos.bride, alt: "" }), el("img", { src: state.photos.groom, alt: "" })];
-    return [pic("👰", 40), pic("🤵", 40)];
+    return [el("span", { class: "arch-ph mini" }), el("span", { class: "arch-ph mini" })];
   }
   function renderStyles() {
     styleObserver?.disconnect();
@@ -701,7 +703,7 @@
           vid.addEventListener("timeupdate", () => { if (vid.currentTime >= 2 && !viewed.has(v)) { viewed.add(v); W.track("movie_style_view", { look: v }); } });
           clip.append(vid, el("span", { class: "tag" }, T("Sample: our founders", "सैंपल: हमारे फ़ाउंडर्स", "Sample: hamare founders")));
           styleObserver?.observe(vid);
-        } else clip.append(el("div", { class: "soon" }, pic(icon, 56), T("Sample film coming soon", "सैंपल फ़िल्म जल्द", "Sample film jald")));
+        } else if (hasPhotos()) clip.append(el("img", { class: "own", src: state.photos.bride, alt: "" }));
         first = false;
         const ins = samples.inputs.includes(v)
           ? [el("img", { src: `/movie/samples/${v}-in-1.webp`, alt: "", loading: "lazy" }), el("img", { src: `/movie/samples/${v}-in-2.webp`, alt: "", loading: "lazy" })]
@@ -709,7 +711,7 @@
         const on = A.look === v;
         return el("div", {},
           el("button", { type: "button", class: "style-card", "aria-pressed": String(on), onclick: () => { A.look = v; if (!A.vibe) A.vibe = "bollywood"; state.jhalak = state.jhalak?.status === "ok" || state.jhalak?.status === "limit" ? state.jhalak : null; save(); draw(); syncFoot(); } },
-            el("span", { class: "head" }, pic(icon, 32), el("b", {}, T(en, hi, hg), el("br"), el("small", {}, T(den, dhi, dhg))), el("span", { class: "tick", "aria-hidden": "true" }, on ? "✓" : "")),
+            el("span", { class: "head" }, el("b", {}, T(en, hi, hg), el("br"), el("small", {}, T(den, dhi, dhg))), el("span", { class: "tick", "aria-hidden": "true" }, on ? svg("check", 16) : "")),
             el("span", { class: `sample${name ? "" : " none"}` }, el("span", { class: "ins", "aria-hidden": "true" }, ...ins), el("span", { class: "arrow", "aria-hidden": "true" }, "→"), clip),
             el("span", { class: "yours" }, ...yourThumbs(), el("span", {}, T("Your film: you two in this look", "आपकी फ़िल्म: आप दोनों इसी लुक में", "Aapki film: aap dono isi look mein")))),
           on ? el("div", { class: "vibes" }, el("span", { class: "label" }, ONE_LOOK ? T("Pick one", "एक चुनिए", "Ek chuniye") : T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
@@ -725,12 +727,6 @@
 
   // ---------- 5. the teaser card: drawn on this phone, no AI, free ----------
   const CARD_W = 1080, CARD_H = 1350;
-  const TEMPLATES = {
-    realistic: { bg: ["#2B1216", "#5A1E2A"], ink: "#FFF4DC", accent: "#E7C27A", deco: "film" },
-    animated: { bg: ["#FFE3CF", "#F7A9BD"], ink: "#3B1730", accent: "#8E1B33", deco: "bokeh" },
-    watercolour: { bg: ["#FBF4EC", "#EBD9EA"], ink: "#4A2B3A", accent: "#C98BA6", deco: "wash" },
-    miniature: { bg: ["#7A1F2B", "#3E0E16"], ink: "#F6E3B4", accent: "#D9B76A", deco: "border" },
-  };
   const imgCache = new Map();
   function loadImg(src) {
     if (!src) return null;
@@ -742,20 +738,20 @@
     const r = w / 2;
     g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + r); g.arc(x + r, y + r, r, Math.PI, 0); g.lineTo(x + w, y + h); g.closePath();
   }
+  // One look for every film style: the brand's title card (maroon ground, gold zari hairlines, the two of them in
+  // jharokha arches, names in Rozha One). Drawn here on the phone; no AI.
+  const BRAND = { bg: ["#7A1F2B", "#3E0E16"], ink: "#FBF6EC", gold: "#D7B263", soft: "rgba(215,178,99,.55)" };
   function drawCard(canvas) {
     const g = canvas.getContext("2d");
-    const t = TEMPLATES[A.look] || TEMPLATES.animated;
-    const grd = g.createLinearGradient(0, 0, CARD_W, CARD_H); grd.addColorStop(0, t.bg[0]); grd.addColorStop(1, t.bg[1]);
+    const t = BRAND;
+    const grd = g.createRadialGradient(CARD_W / 2, CARD_H * 0.38, 80, CARD_W / 2, CARD_H * 0.45, CARD_H * 0.8);
+    grd.addColorStop(0, t.bg[0]); grd.addColorStop(1, t.bg[1]);
     g.fillStyle = grd; g.fillRect(0, 0, CARD_W, CARD_H);
-    g.save();
-    if (t.deco === "film") { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, 0, CARD_W, 70); g.fillRect(0, CARD_H - 70, CARD_W, 70); g.fillStyle = "rgba(255,255,255,.18)"; for (let i = 20; i < CARD_W; i += 60) { g.fillRect(i, 22, 30, 26); g.fillRect(i, CARD_H - 48, 30, 26); } }
-    if (t.deco === "bokeh") { for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(255,255,255,${0.12 + (i % 5) * 0.05})`; g.beginPath(); g.arc((i * 197) % CARD_W, (i * 311) % CARD_H, 20 + (i * 13) % 60, 0, 7); g.fill(); } }
-    if (t.deco === "wash") { [["rgba(201,139,166,.22)", 200, 200, 260], ["rgba(231,194,122,.2)", 900, 380, 300], ["rgba(156,31,55,.12)", 300, 1150, 340], ["rgba(120,160,190,.16)", 860, 1180, 260]].forEach(([c, x, y, r]) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0.5, 0, 7); g.fill(); }); }
-    if (t.deco === "border") { g.strokeStyle = t.accent; g.lineWidth = 10; g.strokeRect(34, 34, CARD_W - 68, CARD_H - 68); g.lineWidth = 3; g.strokeRect(56, 56, CARD_W - 112, CARD_H - 112); g.fillStyle = t.accent; for (let i = 90; i < CARD_W - 60; i += 50) { g.beginPath(); g.arc(i, 45, 6, 0, 7); g.arc(i, CARD_H - 45, 6, 0, 7); g.fill(); } }
-    g.restore();
+    // a thin gold frame, like zari edging
+    g.strokeStyle = t.soft; g.lineWidth = 2; g.strokeRect(44, 44, CARD_W - 88, CARD_H - 88);
     // the two photos in arches
     SLOTS.forEach((s) => {
-      g.save(); archPath(g, s); g.fillStyle = "rgba(255,255,255,.25)"; g.fill(); g.clip();
+      g.save(); archPath(g, s); g.fillStyle = "rgba(251,246,236,.08)"; g.fill(); g.clip();
       const img = loadImg(state.photos[s.role]);
       if (img && img.complete && img.naturalWidth) {
         const sc = Math.max(s.w / img.naturalWidth, s.h / img.naturalHeight);
@@ -763,31 +759,32 @@
         const c = state.crop[s.role] || { x: 0.5, y: 0.15 };
         g.drawImage(img, s.x - (dw - s.w) * c.x, s.y - (dh - s.h) * c.y, dw, dh);
       } else {
-        g.fillStyle = t.ink; g.globalAlpha = 0.5; g.font = "600 40px Mukta, sans-serif"; g.textAlign = "center";
+        g.fillStyle = t.ink; g.globalAlpha = 0.6; g.font = `40px "Rozha One", Georgia, serif`; g.textAlign = "center";
         g.fillText(s.role === "bride" ? T("Bride", "दुल्हन", "Dulhan") : T("Groom", "दूल्हा", "Dulha"), s.x + s.w / 2, s.y + s.h / 2);
       }
       g.restore();
-      g.save(); archPath(g, s); g.strokeStyle = t.accent; g.lineWidth = 8; g.stroke(); g.restore();
+      g.save(); archPath(g, s); g.strokeStyle = t.gold; g.lineWidth = 3; g.stroke();
+      archPath(g, { x: s.x - 14, y: s.y - 14, w: s.w + 28, h: s.h + 14 }); g.strokeStyle = t.soft; g.lineWidth = 1.5; g.stroke(); g.restore();
     });
     // names and the line
     g.fillStyle = t.ink; g.textAlign = "center"; g.textBaseline = "alphabetic";
-    const names = `${(A.bride || "").trim() || T("Dulhan", "दुल्हन", "Dulhan")} ♥ ${(A.groom || "").trim() || T("Dulha", "दूल्हा", "Dulha")}`;
-    const deva = /[ऀ-ॿ]/.test(names);
-    let size = 92;
-    const face = (n) => (deva ? `600 ${n}px Mukta, sans-serif` : `${n}px "Rozha One", Georgia, serif`);
+    const names = `${(A.bride || "").trim() || T("Dulhan", "दुल्हन", "Dulhan")} & ${(A.groom || "").trim() || T("Dulha", "दूल्हा", "Dulha")}`;
+    let size = 96;
+    const face = (n) => `${n}px "Rozha One", "Tiro Devanagari Hindi", Georgia, serif`;
     g.font = face(size);
-    while (g.measureText(names).width > 940 && size > 40) { size -= 4; g.font = face(size); }
-    g.fillText(names, CARD_W / 2, 1010);
-    g.font = "600 46px Mukta, sans-serif"; g.fillStyle = t.accent;
-    g.fillText(T("Our film is coming", "हमारी फ़िल्म आ रही है", "Hamari film aa rahi hai"), CARD_W / 2, 1090);
-    g.font = "400 30px Mukta, sans-serif"; g.fillStyle = t.ink; g.globalAlpha = 0.85;
-    g.fillText(SITE_LINK, CARD_W / 2, 1160);
+    while (g.measureText(names).width > 920 && size > 40) { size -= 4; g.font = face(size); }
+    g.fillText(names, CARD_W / 2, 1015);
+    g.strokeStyle = t.gold; g.lineWidth = 2; g.beginPath(); g.moveTo(CARD_W / 2 - 90, 1052); g.lineTo(CARD_W / 2 + 90, 1052); g.stroke();
+    g.font = "600 44px Mukta, sans-serif"; g.fillStyle = t.gold;
+    g.fillText(T("Our film is coming", "हमारी फ़िल्म आ रही है", "Hamari film aa rahi hai"), CARD_W / 2, 1112);
+    g.font = "400 30px Mukta, sans-serif"; g.fillStyle = t.ink; g.globalAlpha = 0.8;
+    g.fillText(SITE_LINK, CARD_W / 2, 1200);
     // corner label: honest about what this is
-    const label = T("Sample frame · Film made after order", "सैंपल फ़्रेम · फ़िल्म ऑर्डर के बाद बनेगी", "Sample frame · Film order ke baad banegi");
+    const label = T("Sample frame: the film is made after you order", "सैंपल फ़्रेम: फ़िल्म ऑर्डर के बाद बनेगी", "Sample frame: film order ke baad banegi");
     g.globalAlpha = 1; g.font = "600 26px Mukta, sans-serif";
     const lw = g.measureText(label).width + 36;
-    g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.roundRect ? g.roundRect(CARD_W - lw - 40, 110, lw, 48, 24) : g.rect(CARD_W - lw - 40, 110, lw, 48); g.fill();
-    g.fillStyle = "#FFFFFF"; g.textAlign = "left"; g.fillText(label, CARD_W - lw - 22, 143);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect ? g.roundRect(CARD_W - lw - 70, 90, lw, 48, 14) : g.rect(CARD_W - lw - 70, 90, lw, 48); g.fill();
+    g.fillStyle = t.ink; g.textAlign = "left"; g.fillText(label, CARD_W - lw - 52, 123);
   }
   function teaser({ mini = false, drag = false } = {}) {
     const canvas = el("canvas", { width: String(CARD_W), height: String(CARD_H), role: "img", "aria-label": T("Your teaser card", "आपका टीज़र कार्ड", "Aapka teaser card") });
@@ -796,7 +793,7 @@
     paint();
     // redraw once photos decode and fonts arrive
     SLOTS.forEach((s) => { const i = loadImg(state.photos[s.role]); if (i && !i.complete) i.addEventListener("load", paint, { once: true }); });
-    if (document.fonts?.load) Promise.all([document.fonts.load('92px "Rozha One"'), document.fonts.load("600 46px Mukta")]).then(paint).catch(() => {});
+    if (document.fonts?.load) Promise.all([document.fonts.load('96px "Rozha One"'), document.fonts.load('96px "Rozha One"', "दुल्हन"), document.fonts.load("600 44px Mukta")]).then(paint).catch(() => {});
     canvas._paint = paint;
     if (drag) {
       let d = null;
@@ -832,7 +829,7 @@
     W.track("movie_frame_share", { look: A.look || "" });
     await W.shareImage(blob, "our-film.jpg", T("Our love story is becoming a film 🎬 shaadimovie.com", "हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 shaadimovie.com", "Hamari love story film ban rahi hai 🎬 shaadimovie.com"));
   }
-  const waBtn = (label, onclick, ghost) => el("button", { type: "button", class: `btn wa block${ghost ? " ghost" : ""}`, onclick }, pic("💬", 22), label);
+  const waBtn = (label, onclick, ghost) => el("button", { type: "button", class: `btn wa block${ghost ? " ghost" : ""}`, onclick }, svg("wa", 22), label);
   function renderFrame() {
     return [...H(T("Your film's first frame", "आपकी फ़िल्म का पहला फ़्रेम", "Aapki film ka pehla frame"),
       hasPhotos() ? ["Drag a photo to move it. This card is made on your phone.", "फ़ोटो खिसकाने के लिए खींचें। ये कार्ड आपके फ़ोन पर बनता है।", "Photo hilaane ke liye kheencho. Ye card aapke phone pe banta hai."]
@@ -933,29 +930,22 @@
       else { state.jhalak = { status: "failed", retry: e.data?.retry !== false && (state.jhalak?.status !== "failed") }; W.track("movie_jhalak_failed", {}); }
     } finally { jBusy = false; save(); redrawJhalak(); }
   }
-  const BARS = [
-    [() => T("Looking at your photos", "आपकी फ़ोटो देख रहे हैं", "Aapki photo dekh rahe hain"), 3500],
-    [() => T(`Placing ${A.bride || "the bride"} and ${A.groom || "the groom"} in the scene`, `${A.bride || "दुल्हन"} और ${A.groom || "दूल्हे"} को सीन में ला रहे हैं`, `${A.bride || "Dulhan"} aur ${A.groom || "Dulhe"} ko scene mein la rahe hain`), 14000],
-    [() => T(`Painting your ${JHALAK_NAME.en}`, `आपकी ${JHALAK_NAME.hi} बना रहे हैं`, `Aapki ${JHALAK_NAME.hg} bana rahe hain`), 26000],
+  const STAGES = [
+    [() => T("Matching your faces", "आपके चेहरे मिला रहे हैं", "Aapke chehre mila rahe hain"), 0],
+    [() => T("Setting the light", "रोशनी सजा रहे हैं", "Roshni saja rahe hain"), 9000],
+    [() => T("Adding the film grain", "फ़िल्म का रंग चढ़ा रहे हैं", "Film ka rang chadha rahe hain"), 20000],
   ];
   function progressView() {
-    const rows = BARS.map(([label]) => {
-      const i = el("i"); const pct = el("b", {}, "0%");
-      return [el("div", { class: "pbar" }, el("div", { class: "pbar-top" }, el("span", {}, label()), pct), el("div", { class: "pbar-track" }, i)), i, pct];
-    });
+    const rows = STAGES.map(([label]) => el("li", {}, el("span", { class: "st-dot" }), el("span", {}, label())));
+    const list = el("ol", { class: "jstages" }, ...rows);
     const tick = () => {
-      if (!document.body.contains(rows[0][0])) return clearInterval(barTimer);
+      if (!document.body.contains(list)) return clearInterval(barTimer);
       const t = Date.now() - (jStart || Date.now());
-      let from = 0;
-      BARS.forEach(([, until], k) => {
-        const span = until - from;
-        const v = t <= from ? 0 : Math.min(97, Math.round(100 * (1 - Math.exp(-3 * (t - from) / span)))); // never looks finished before it is
-        rows[k][1].style.width = `${v}%`; rows[k][2].textContent = `${v}%`;
-        from = until * 0.55;
-      });
+      let cur = 0; STAGES.forEach(([, from], k) => { if (t >= from) cur = k; });
+      rows.forEach((r, k) => { r.className = k < cur ? "done" : k === cur ? "now" : ""; const d = r.firstChild; d.replaceChildren(k < cur ? svg("check", 14) : ""); });
     };
-    clearInterval(barTimer); barTimer = setInterval(tick, 250); setTimeout(tick, 0);
-    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Painting your First Look… about 30 seconds. Your teaser card is below while you wait.", "आपकी पहली झलक बन रही है… लगभग 30 सेकंड। तब तक नीचे आपका टीज़र कार्ड देखिए।", "Aapki Pehli Jhalak ban rahi hai… lagbhag 30 second. Tab tak neeche aapka teaser card dekho.")), ...rows.map((r) => r[0]));
+    clearInterval(barTimer); barTimer = setInterval(tick, 500); setTimeout(tick, 0);
+    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Making your First Look. It takes about 30 seconds. Your teaser card is below while you wait.", "आपकी पहली झलक बन रही है। लगभग 30 सेकंड लगेंगे। तब तक नीचे आपका टीज़र कार्ड देखिए।", "Aapki Pehli Jhalak ban rahi hai. Lagbhag 30 second lagenge. Tab tak neeche aapka teaser card dekho.")), list);
   }
   const redrawJhalak = () => { if (STEPS[at]?.id === "jhalak" && !document.getElementById("wizard").hidden) show(at); };
   const toOrder = () => { W.track("movie_jhalak_to_pay", {}); show(STEPS.findIndex((s) => s.id === "order")); };
@@ -980,12 +970,12 @@
       catch { window.open(src, "_blank", "noopener"); }
     });
     if (jBusy) slot.append(progressView());
-    else if (j.status === "ok" && j.image) slot.append(el("h3", {}, T("Here's your First Look ✨", "ये रही आपकी पहली झलक ✨", "Ye rahi aapki Pehli Jhalak ✨")), jhalakShot(j.image), share(j.image), bridge(), cont);
+    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), bridge(), cont);
     else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, bridge(), cont);
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), waBtn(T("Send the teaser card on WhatsApp", "टीज़र कार्ड WhatsApp पर भेजें", "Teaser card WhatsApp pe bhejo"), () => shareCard().catch((e) => toast(e.message)), true), bridge(), cont);
     else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : bridge(), cont);
-    else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, pic("✨", 22), T("Make my First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")), cont);
+    else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")), cont);
     out.push(slot, teaser({ mini: !jBusy && j.status === "ok" }));
     return out;
   }
@@ -1015,13 +1005,13 @@
     if (samples.tiers.includes(t.sku)) {
       const v = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "none", poster: `/movie/samples/tier-${t.sku}.webp`, src: `/movie/samples/tier-${t.sku}.mp4` });
       v.muted = true; box.append(v);
-    } else { const i = pic(t.icon, 32); i.className = "e"; box.classList.add("none"); box.append(i); }
+    } else box.classList.add("none");
     return box;
   }
   function renderOrder() {
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
-    const payLabel = () => { const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} and make the film`, `${p} देकर फ़िल्म बनवाएँ`, `${p} pay karke film banwayein`); };
+    const payLabel = () => { const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`); };
     const payBtn = el("button", { class: "btn block", type: "button", onclick: pay }, payLabel());
     // Meta "AddToCart": the buyer has a film length in hand on the order screen. Once per length per visit.
     const addToCart = () => {
@@ -1032,7 +1022,7 @@
     };
     addToCart();
     const drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); } },
-      t.best ? el("span", { class: "tag" }, MOST_CHOSEN()) : null, tierThumb(t),
+      tierThumb(t),
       el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, rupees(price(t.sku))))));
     drawTiersHere();
     async function pay() {
@@ -1170,11 +1160,10 @@
   function drawTiers() {
     const box = document.getElementById("tiers");
     if (!box) return;
-    box.replaceChildren(...TIERS.map((t) => el("div", { class: `m-tier${t.best ? " best" : ""}` },
-      t.best ? el("span", { class: "tag" }, MOST_CHOSEN()) : null,
+    box.replaceChildren(...TIERS.map((t) => el("div", { class: "m-tier" },
       el("h3", {}, L(t.name)), el("div", { class: "price" }, rupees(price(t.sku))),
       el("ul", {}, [t.line, ...t.list].map((x) => el("li", {}, L(x)))),
-      el("button", { class: `btn${t.best ? "" : " ghost"} block`, type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
+      el("button", { class: "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
   }
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
   document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));

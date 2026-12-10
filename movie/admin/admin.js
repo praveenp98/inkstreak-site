@@ -210,6 +210,21 @@
       const music = job("music");
       parts.push(el("p", {}, "Music: ", badge(music), music.fromLibrary ? ` · from the music library (${music.mood})` : music.lib ? ` · new, kept in the library (${music.lib.mood})` : "", " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
         el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, `Redo music (~₹${pr.music ?? "?"})`)));
+      // A scene's dialogue line: its voice, the clip with the subtitle burned in, and a way to change it.
+      const sayBox = (shot) => {
+        const v = job(`voice:${shot.i}`), sub = job(`sub:${shot.i}`);
+        const text = el("input", { type: "text", "aria-label": "Line on screen", value: shot.say.text, style: "width:100%" });
+        const spoken = el("input", { type: "text", "aria-label": "Line as spoken (Devanagari for Hindi)", value: shot.say.spoken || "", style: "width:100%" });
+        return el("div", { class: "say" },
+          el("div", { class: "small" }, el("b", {}, `Line (${shot.say.who})`), " · voice ", badge(v), " · subtitle ", badge(sub)),
+          el("label", { class: "small muted" }, "On screen"), text,
+          el("label", { class: "small muted" }, "Spoken by the voice"), spoken,
+          v.url ? el("audio", { src: v.url, controls: true, preload: "none" }) : null,
+          sub.url ? el("video", { src: sub.url, controls: true, muted: true, playsinline: true, preload: "none", style: "max-width:160px" }) : null,
+          el("div", { class: "row" },
+            el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `line:${shot.i}`, text: text.value, spoken: spoken.value }, "Remaking the line") }, "Save line and remake voice (~₹1)"),
+            el("button", { class: "btn small ghost", type: "button", onclick: (e) => { if (confirm("Remove this line from the film?")) act(e.currentTarget, { action: "redo", field: `line:${shot.i}`, text: "" }, "Removing the line"); } }, "Remove line")));
+      };
       s.chapters.forEach((ch, ci) => {
         parts.push(el("h3", { style: "margin:18px 0 8px" }, `Chapter ${ci + 1}: ${ch.title}`), el("p", { class: "muted small" }, ch.line));
         parts.push(el("div", { class: `shots${o.format === "wide" ? " wide" : ""}` }, s.shots.filter((x) => x.chapter === ci).map((shot) => {
@@ -224,6 +239,7 @@
               st.url ? el("a", { href: st.url, target: "_blank", rel: "noopener" }, el("img", { src: st.url, alt: "", loading: "lazy" })) : el("div", { class: "ph" }, st.error || "image"),
               cl.url ? el("video", { src: cl.url, controls: true, muted: true, loop: true, playsinline: true, preload: "none", poster: st.url || "" }) : el("div", { class: "ph" }, cl.error || "clip")),
             img, mo,
+            shot.say ? sayBox(shot) : null,
             el("div", { class: "row" },
               el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `still:${shot.i}`, image: img.value, motion: mo.value }, "Remaking image and clip") }, `Redo image (~₹${(pr.still || 0) + (pr.clip || 0)})`),
               el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "zoom", shot: shot.i, zoom: !shot.zoom }, shot.zoom ? "Making an AI clip" : "Making a camera move") }, shot.zoom ? `Use an AI clip instead (~₹${pr.clip || 0})` : "Use a free camera move"),

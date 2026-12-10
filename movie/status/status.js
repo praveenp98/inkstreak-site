@@ -211,7 +211,7 @@
           else if (picked.size >= m.editScenes) return W.toast(tr(`Up to ${m.editScenes} scenes in one round.`, `एक राउंड में ${m.editScenes} सीन तक।`));
           else picked.add(sc.i);
           b.setAttribute("aria-pressed", String(picked.has(sc.i))); sync();
-        } }, sc.url ? el("img", { src: sc.url, alt: "", loading: "lazy" }) : el("span", {}, "🎬"), el("b", {}, String(n + 1)));
+        } }, sc.url ? el("img", { src: sc.url, alt: "", loading: "lazy" }) : el("span", { class: "arch-ph mini", "aria-hidden": "true" }), el("b", {}, String(n + 1)));
         return b;
       }));
       sync();

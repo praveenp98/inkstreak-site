@@ -8,19 +8,20 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your Shaadi Movie</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FBF6EC">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preload" href="/movie/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/wedding/wedding.css">
 <link rel="stylesheet" href="/movie/movie.css">
 <style>
 .st{padding:26px 20px 60px}
-.st h1{font-size:clamp(2.2rem,8vw,3.2rem);margin:6px 0 6px;font-family:var(--font-ui);font-weight:600;color:var(--c-text)}
+.st h1{font-size:clamp(2rem,8vw,3rem);margin:6px 0 6px;font-family:var(--font-display);font-weight:400;line-height:1.3;color:var(--c-text)}
 .stages{list-style:none;padding:0;margin:24px 0}
 .stages li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;color:var(--c-muted)}
 .stages li i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--c-line);display:grid;place-items:center;font-style:normal;font-size:.8rem}
 .stages li.done{color:var(--c-text-2)}.stages li.done i{background:var(--c-accent);border-color:var(--c-accent);color:var(--c-on-accent)}
 .stages li.now{color:var(--c-text);font-weight:600}.stages li.now i{border-color:var(--c-accent);color:var(--c-accent);animation:pulse 1.4s infinite}
+@media (prefers-reduced-motion:reduce){.stages li.now i{animation:none}}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(156,31,55,.12)}}
 .peek{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 20px}
 .peek img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
@@ -43,12 +44,12 @@ video{width:100%;max-height:62vh;max-height:62svh;object-fit:contain;border-radi
 </head>
 <body class="cine">
 <header class="wtop"><div class="wrap row">
-  <a class="wbrand" href="/"><img src="/movie/emoji/1f3ac.webp" alt="" width="28" height="28"><span>Shaadi Movie</span></a>
+  <a class="wbrand" href="/"><svg class="lic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/><path d="M10.5 11.5v5l4-2.5z"/></svg><span>Shaadi Movie</span></a>
   <button class="lang-toggle" type="button">हिंदी</button>
-  <a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><img src="/movie/emoji/1f4ac.webp" alt="" width="22" height="22"><span>Help</span></a>
+  <a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/></svg><span>Help</span></a>
 </div></header>
 <main class="wrap narrow st" id="st"><div class="skeleton" style="height:200px;border-radius:16px;opacity:.2"></div></main>
-<footer class="wfoot"><div class="wrap row"><span>© Shaadi Movie</span><nav><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><img src="/movie/emoji/1f4ac.webp" alt="" width="22" height="22"><span>Help on WhatsApp</span></a></nav></div></footer>
+<footer class="wfoot"><div class="wrap row"><span>© Shaadi Movie</span><nav><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a class="wa-help" aria-label="Help on WhatsApp" data-wa-help hidden target="_blank" rel="noopener"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/></svg><span>Help on WhatsApp</span></a></nav></div></footer>
 <script src="/wedding/common.js"></script>
 <script src="/movie/status/status.js"></script>
 </body>

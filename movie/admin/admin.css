@@ -24,3 +24,4 @@
 .cost-bar{height:8px;background:#eee4d4;border-radius:6px;overflow:hidden}
 .cost-bar i{display:block;height:100%;background:#b8893a}
 .cost-bar i.over,td.over{background:#b3261e;color:#fff}
+.say{display:grid;gap:6px;margin:8px 0;padding:8px;border:1px solid var(--c-line);border-radius:10px}
