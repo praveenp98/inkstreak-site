@@ -176,6 +176,13 @@
         ["Temple visits", "🛕", "Temple visits", "मंदिर जाना", "Mandir jaana"],
         ["Dancing", "💃", "Dancing", "डांस", "Dance"],
         ["Their pet", "🐶", "Pets", "पालतू जानवर", "Pets"]] },
+    { id: "look", type: "pick", field: "look", resetsPoster: true,
+      title: () => T("How should your film look?", "आपकी फ़िल्म कैसी दिखे?", "Aapki film kaisi dikhe?"),
+      opts: [
+        ["realistic", "🎬", "Realistic", "असली जैसी", "Asli jaisi", "Like a real film shoot", "जैसे असली शूटिंग हुई हो", "Jaise asli shooting hui ho"],
+        ["animated", "🧸", "3D animated", "3D एनिमेशन", "3D animation", "Like a family animated movie", "एनिमेटेड फ़िल्म जैसी", "Animated movie jaisi"],
+        ["watercolour", "🎨", "Watercolour", "वॉटरकलर", "Watercolour", "A hand-painted storybook", "हाथ से रंगी कहानी की किताब", "Haath se rangi kahani ki kitaab"],
+        ["miniature", "🖼", "Miniature painting", "मिनिएचर पेंटिंग", "Miniature painting", "Like a royal Indian painting", "शाही भारतीय चित्रकला जैसी", "Shahi Indian painting jaisi"]] },
     { id: "vibe", type: "pick", field: "vibe", resetsPoster: true,
       title: () => T("Pick the feel of the film", "फ़िल्म का अंदाज़ चुनें", "Film ka andaaz chunein"),
       opts: [
@@ -407,7 +414,7 @@
     if (!cfg?.features?.movie) { posterErr = T("Free posters open very soon. You can still continue.", "मुफ़्त पोस्टर बहुत जल्द शुरू होंगे। आप आगे बढ़ सकते हैं।", "Free posters bahut jald shuru honge. Aap aage badh sakte hain."); redrawPoster(); return; }
     posterBusy = true; posterErr = ""; posterStart = Date.now(); redrawPoster();
     try {
-      const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
+      const r = await W.api("movie-poster", { body: { bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
       state.poster = r.image; save();
       W.track("movie_poster", { lang: lang() });
     } catch (e) {
