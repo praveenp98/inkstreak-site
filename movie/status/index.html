@@ -28,6 +28,15 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 .peek.wide img{aspect-ratio:16/9}
 video{width:100%;border-radius:16px;background:#000;margin:14px 0}
 .stack{display:flex;flex-direction:column;gap:10px}
+.changes{margin-top:26px;padding-top:18px;border-top:1px solid rgba(0,0,0,.08)}
+.changes h3{font-size:1.25rem;margin:0 0 6px}
+.peek.pick .scene{position:relative;padding:0;border:3px solid transparent;border-radius:12px;background:#F4E7E4;cursor:pointer;display:grid;place-items:center;aspect-ratio:9/16;overflow:hidden}
+.peek.pick.wide .scene{aspect-ratio:16/9}
+.peek.pick .scene img{width:100%;height:100%;border-radius:0}
+.peek.pick .scene b{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:1px 7px;font-size:.8rem}
+.peek.pick .scene[aria-pressed="true"]{border-color:#9C1F37}
+.peek.pick .scene[aria-pressed="true"]::after{content:"✓";position:absolute;right:6px;top:6px;background:#9C1F37;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:.8rem}
+.changes textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #E2CFCB}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="fe1f036c-1ed7-4bc9-9ce5-910496a35b1e"></script>
 </head>

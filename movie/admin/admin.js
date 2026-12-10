@@ -33,7 +33,7 @@
     history.replaceState(null, "", location.pathname);
     app.replaceChildren(el("p", {}, "Loading…"));
     const { orders } = await call("movie-admin?list=1");
-    const waiting = orders.filter((o) => ["review", "ready", "failed"].includes(o.status)).length;
+    const waiting = orders.filter((o) => ["review", "changes", "ready", "failed"].includes(o.status)).length;
     const paid = orders.filter((o) => o.paidAt);
     const revenue = paid.reduce((sum, o) => sum + (o.amount || 0), 0) / 100;
     const refs = {};
@@ -42,10 +42,10 @@
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "Poster leads")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
-      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner"].map((t) => el("th", {}, t))),
+      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
-          el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null),
-          el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""))))
+          el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null),
+          el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -132,7 +132,7 @@
   async function detail(id) {
     clearTimeout(timer);
     history.replaceState(null, "", `#${id}`);
-    const { order: o, jobs, cost = {} } = await call(`movie-admin?id=${encodeURIComponent(id)}`);
+    const { order: o, jobs, cost = {}, editsLeft = 0 } = await call(`movie-admin?id=${encodeURIComponent(id)}`);
     const pr = cost.prices || {};
     const busyStates = ["paid", "writing", "filming", "assembling"];
     const act = async (btn, payload, msg) => {
@@ -159,6 +159,12 @@
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
       el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.5 ? "30 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
+      el("p", { class: "small" }, o.adsOk?.ok ? `✓ OK to use in our ads and posts (said yes ${when(o.adsOk.at)}${o.adsOk.gift ? ", gift buyer confirmed the couple agrees" : ""})` : `✗ Not OK to use in ads or posts${o.adsOk?.changed ? ` (changed ${when(o.adsOk.at)})` : ""}`),
+      ...(o.edits || []).map((e, n) => el("div", { class: `notice${e.doneAt ? "" : " bad"}` },
+        el("b", {}, `Changes round ${n + 1} · asked ${when(e.at)}${e.doneAt ? ` · done ${when(e.doneAt)}` : " · TO DO"}`), el("br"),
+        [e.scenes.length ? `Scenes ${e.scenes.map((i) => i + 1).join(", ")}` : "", e.music ? "new music" : "", e.titles ? "names / title text" : ""].filter(Boolean).join(" · "), el("br"),
+        `“${e.note}”`)),
+      (o.edits || []).length ? el("p", { class: "small muted" }, `Rounds left for the couple: ${editsLeft}. Redo the scenes / music below, fix the title cards, assemble, watch, then Approve and deliver: that marks the changes done.`) : null,
       cost.budgetInr ? el("div", { class: "cost" },
         el("div", { class: "cost-bar" }, el("i", { style: `width:${Math.min(100, Math.round((cost.inr / cost.budgetInr) * 100))}%`, class: cost.inr > cost.budgetInr ? "over" : "" })),
         el("span", { class: "small" }, `AI cost so far ₹${cost.inr} · planned ₹${cost.plannedInr} · limit ₹${cost.budgetInr} (estimates; check your fal.ai bill)`)) : null,
@@ -196,7 +202,7 @@
         })));
       });
 
-      if (["review", "ready", "assembling"].includes(o.status)) {
+      if (["review", "ready", "assembling", "changes"].includes(o.status)) {
         const edits = {};
         const wrapCards = el("div", { class: "cards" });
         const fields = el("div", { class: "cardfields" });
@@ -221,11 +227,11 @@
             toast("Assembling. This takes a few minutes.");
             await detail(id);
           } catch (e) { toast(e.message, 6000); W.busy(go, false); }
-        } }, o.status === "ready" ? "Re-assemble with these cards" : "Assemble the film");
+        } }, o.status === "ready" || o.status === "changes" ? "Re-assemble with these cards" : "Assemble the film");
         parts.push(el("h2", { class: "sec" }, "Title cards"), el("p", { class: "muted small" }, "Edit the words if needed. Failed scenes are left out of the film automatically; redo them first if you want them in."), fields, wrapCards, go);
       }
-      if (o.status === "ready" || o.status === "delivered") {
-        parts.push(el("h2", { class: "sec" }, o.status === "ready" ? "Watch it all the way through, then deliver" : "Delivered"),
+      if (o.status === "ready" || o.status === "delivered" || (o.status === "changes" && o.final)) {
+        parts.push(el("h2", { class: "sec" }, o.status === "ready" ? "Watch it all the way through, then deliver" : o.status === "changes" ? "The version they have now" : "Delivered"),
           el("video", { src: o.final, controls: true, playsinline: true, style: `width:100%;max-width:${o.format === "wide" ? 900 : 420}px;border-radius:12px;background:#000` }));
         if (o.status === "ready") parts.push(el("div", { style: "margin-top:10px" }, el("button", { class: "btn gold", type: "button", onclick: (e) => act(e.currentTarget, { action: "deliver" }, "Delivered. Now send the couple their link on WhatsApp.") }, "Approve and deliver")));
       }

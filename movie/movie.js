@@ -380,13 +380,13 @@
   function renderContact() {
     const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "98765 43210", value: state.contact.phone || "", oninput: (e) => { state.contact.phone = e.target.value; save(); } });
     const email = el("input", { type: "email", autocomplete: "email", placeholder: "you@example.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); } });
-    if (state.remind === undefined) state.remind = true;
+    if (state.remindAsked !== 2) { state.remind = false; state.remindAsked = 2; } // nobody is signed up for emails unless they tick the box
     return [...H(gift() ? T("Where should we send the poster?", "पोस्टर कहाँ भेजें?", "Poster kahan bhejein?") : T("Your poster is almost ready. Where should we send it?", "आपका पोस्टर लगभग तैयार है। कहाँ भेजें?", "Aapka poster lagbhag ready hai. Kahan bhejein?"),
       ["If you order, your film link comes to this number too.", "ऑर्डर करने पर फ़िल्म का लिंक भी इसी नंबर पर आएगा।", "Order karne pe film ka link bhi isi number pe aayega."]),
       el("label", { class: "field" }, el("span", {}, T("WhatsApp number", "WhatsApp नंबर", "WhatsApp number")), phone),
       el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.remind, onchange: (e) => { state.remind = e.target.checked; save(); } }),
-        el("span", {}, T("Remind me about my film if I don't finish ordering (at most 2 emails and 2 WhatsApp messages, then never again).", "अगर मैं ऑर्डर पूरा न करूँ तो मुझे याद दिलाएँ (ज़्यादा से ज़्यादा 2 ईमेल और 2 WhatsApp मैसेज, फिर कभी नहीं)।", "Agar main order poora na karun to mujhe yaad dilayein (zyada se zyada 2 email aur 2 WhatsApp message, phir kabhi nahi)."))),
+        el("span", {}, T("Email me about my film: tips, prices and reminders (up to 6 emails over 2 weeks, stops when you order, unsubscribe anytime). We may also send up to 2 WhatsApp reminders.", "मुझे मेरी फ़िल्म के बारे में ईमेल भेजें: टिप्स, कीमतें और रिमाइंडर (2 हफ़्ते में ज़्यादा से ज़्यादा 6 ईमेल, ऑर्डर करते ही बंद, कभी भी बंद कर सकते हैं)। ज़्यादा से ज़्यादा 2 WhatsApp रिमाइंडर भी आ सकते हैं।", "Mujhe meri film ke baare mein email bhejein: tips, prices aur reminders (2 hafte mein zyada se zyada 6 email, order karte hi band, kabhi bhi band kar sakte hain). Zyada se zyada 2 WhatsApp reminder bhi aa sakte hain."))),
       el("p", { class: "hint small", style: "margin-top:12px" }, T("🔒 No spam, never shared. Used only for your poster and film.", "🔒 कोई स्पैम नहीं, किसी को नहीं दिया जाता। सिर्फ़ आपके पोस्टर और फ़िल्म के लिए।", "🔒 Koi spam nahi, kisi ko share nahi. Sirf aapke poster aur film ke liye."))];
   }
   /// Saves the number before the poster. Never blocks the flow: if it can't be saved, they carry on.
@@ -498,10 +498,12 @@
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
         if (!order) {
-          order = await W.api("movie", { body: { device: W.device(), answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, lead: state.lead || "", ref: state.ref || "" } });
+          order = await W.api("movie", { body: { device: W.device(), answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, adsOk: Boolean(state.adsOk), gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
+        } else {
+          await W.api("movie", { body: { action: "ads", id: order.id, key: order.key, ok: Boolean(state.adsOk), gift: gift() } }).catch(() => {});
         }
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         W.track("movie_checkout", { minutes: state.minutes, lang: lang(), gift: gift() });
@@ -520,6 +522,10 @@
       el("label", { class: "field" }, el("span", {}, T("Your WhatsApp number (we send the film link here)", "आपका WhatsApp नंबर (फ़िल्म का लिंक यहीं आएगा)", "Aapka WhatsApp number (film ka link yahin aayega)")), phone),
       el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
       el("p", { class: "hint small" }, T("Ready in about 48 hours. A person on our team checks every film before you get it.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है।", "Lagbhag 48 ghante mein ready. Bhejne se pehle hamari team har film dekhti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: Boolean(state.adsOk), onchange: (e) => { state.adsOk = e.target.checked; save(); } }),
+        el("span", {}, gift()
+          ? T("Optional: the couple is happy for Shaadi Movie to share the finished film, or parts of it, in our ads and social media posts. You can change this later on the film's page.", "वैकल्पिक: दूल्हा-दुल्हन सहमत हैं कि Shaadi Movie तैयार फ़िल्म या उसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। बाद में फ़िल्म के पेज पर बदल सकते हैं।", "Optional: dulha-dulhan agree karte hain ki Shaadi Movie poori film ya uske hisse apne ads aur social media posts mein dikha sakta hai. Baad mein film ke page pe badal sakte hain.")
+          : T("Optional: you can share our finished film, or parts of it, in Shaadi Movie ads and social media posts. You can change this later on the film's page.", "वैकल्पिक: Shaadi Movie हमारी तैयार फ़िल्म या उसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। बाद में फ़िल्म के पेज पर बदल सकते हैं।", "Optional: Shaadi Movie hamari poori film ya uske hisse apne ads aur social media posts mein dikha sakta hai. Baad mein film ke page pe badal sakte hain."))),
       payBtn, status];
   }
 

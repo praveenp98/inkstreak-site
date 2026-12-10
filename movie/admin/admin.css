@@ -2,7 +2,7 @@
 .a-list th,.a-list td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
 .a-list tr{cursor:pointer}.a-list tr:hover td{background:var(--ivory-2)}
 .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--ivory-2);color:var(--ink-2)}
-.badge.review,.badge.ready{background:#FCE9B8;color:#6A4A0C}.badge.delivered{background:#D6F0DF;color:#1F5C38}.badge.failed{background:#F8D4D4;color:#7A1F1F}
+.badge.review,.badge.ready,.badge.changes{background:#FCE9B8;color:#6A4A0C}.badge.delivered{background:#D6F0DF;color:#1F5C38}.badge.failed{background:#F8D4D4;color:#7A1F1F}
 .badge.filming,.badge.writing,.badge.assembling,.badge.paid{background:#DCE8F8;color:#1F3F6A}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .shot{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--paper)}
