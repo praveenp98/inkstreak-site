@@ -195,7 +195,7 @@
       wrap.append(el("h3", {}, tr("Want more changes?", "और बदलाव चाहिए?")),
         el("p", { class: "hint small" }, tr(`You've used your included changes. Another round covers up to ${m.editScenes} scenes, the music, or the names and titles.`, `आपके शामिल बदलाव इस्तेमाल हो चुके। एक और राउंड में ${m.editScenes} सीन तक, संगीत, या नाम और टाइटल बदल सकते हैं।`)),
         buyBtn,
-        el("p", { class: "hint small" }, tr("If something is wrong in the film (a face, a glitch, a name), that's our mistake and we fix it free: just message us on WhatsApp or email support@inkstreak.app.", "अगर फ़िल्म में कोई ग़लती है (चेहरा, गड़बड़ी, नाम), तो वो हमारी ग़लती है और हम मुफ़्त ठीक करेंगे: बस WhatsApp या support@inkstreak.app पर बताइए।")));
+        el("p", { class: "hint small" }, tr("If something is wrong in the film (a face, a glitch, a name), that's our mistake and we fix it free: just message us on WhatsApp or email shaadimovieai@gmail.com.", "अगर फ़िल्म में कोई ग़लती है (चेहरा, गड़बड़ी, नाम), तो वो हमारी ग़लती है और हम मुफ़्त ठीक करेंगे: बस WhatsApp या shaadimovieai@gmail.com पर बताइए।")));
     }
     return wrap;
 

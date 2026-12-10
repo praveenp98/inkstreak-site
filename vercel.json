@@ -23,6 +23,8 @@
     { "src": "/terms/?", "dest": "/wedding/terms.html" },
     { "src": "/refunds/?", "dest": "/wedding/refunds.html" },
     { "src": "/privacy/?", "dest": "/wedding/privacy.html" },
+    { "src": "/contact/?", "dest": "/wedding/contact.html" },
+    { "src": "/shipping/?", "dest": "/wedding/shipping.html" },
     { "src": "/unsubscribe/?", "dest": "/movie/unsubscribe/index.html" },
     { "src": "/robots\\.txt", "dest": "/movie/robots.txt" },
     { "src": "/sitemap\\.xml", "dest": "/movie/sitemap.xml" }

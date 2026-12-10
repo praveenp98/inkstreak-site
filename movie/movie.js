@@ -668,6 +668,18 @@
   }
 
   // ---------- 4. styles: premade sample clips, the visitor's own photos beside each ----------
+  // A 15 s sample per feel (style-{vibe}.mp4, listed in manifest "vibes"): plays muted, tap for sound.
+  const vibeBox = el("div", { class: "vibe-sample" });
+  function drawVibe() {
+    const v = A.vibe, row = VIBES.find((x) => x[0] === v);
+    if (!v || !row || !(samples.vibes || []).includes(v)) return vibeBox.replaceChildren();
+    const vid = el("video", { src: `/movie/samples/style-${v}.mp4`, poster: `/movie/samples/style-${v}.webp`, muted: true, autoplay: true, loop: true, playsinline: true, preload: "metadata", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
+    vid.muted = true; vid.play?.().catch(() => {});
+    const snd = el("button", { type: "button", class: "vs-sound", onclick: () => { vid.muted = !vid.muted; if (!vid.muted) { vid.currentTime = 0; vid.play?.().catch(() => {}); W.track("movie_vibe_sound", { vibe: v }); } snd.replaceChildren(svg("play", 14), vid.muted ? T("Tap for sound", "आवाज़ के लिए छुएँ", "Awaaz ke liye tap karein") : T("Sound on", "आवाज़ चालू", "Awaaz on")); } },
+      svg("play", 14), T("Tap for sound", "आवाज़ के लिए छुएँ", "Awaaz ke liye tap karein"));
+    vibeBox.replaceChildren(el("div", { class: "vs-film" }, vid, snd), el("p", { class: "vs-cap" }, T(`Sample film: ${row[1]}`, `सैंपल फ़िल्म: ${row[2]}`, `Sample film: ${row[3]}`)));
+    W.track("movie_vibe_sample", { vibe: v });
+  }
   const clipName = (look) => { const t = tradKey(); return t && samples.styles.includes(`${look}-${t}`) ? `${look}-${t}` : samples.styles.includes(`${look}-general`) ? `${look}-general` : ""; };
   let styleObserver;
   function yourThumbs() {
@@ -709,10 +721,10 @@
             el("span", { class: `sample${name ? "" : " none"}` }, el("span", { class: "ins", "aria-hidden": "true" }, ...ins), el("span", { class: "arrow", "aria-hidden": "true" }, "→"), clip),
             el("span", { class: "yours" }, ...yourThumbs(), el("span", {}, T("Your film: you two in this look", "आपकी फ़िल्म: आप दोनों इसी लुक में", "Aapki film: aap dono isi look mein")))),
           on ? el("div", { class: "vibes" }, el("span", { class: "label" }, ONE_LOOK ? T("Pick one", "एक चुनिए", "Ek chuniye") : T("And the feel?", "और अंदाज़?", "Aur andaaz?")),
-            chips("vibe", VIBES, Object.assign(() => save(), { toggle: false }), T("Feel", "अंदाज़", "Andaaz"))) : null);
+            chips("vibe", VIBES, Object.assign(() => { save(); drawVibe(); }, { toggle: false }), T("Feel", "अंदाज़", "Andaaz")), vibeBox) : null);
       }));
     };
-    draw();
+    draw(); drawVibe();
     if (ONE_LOOK) return [...H(T("Pick your film's feel", "अपनी फ़िल्म का अंदाज़ चुनिए", "Apni film ka andaaz chuniye"),
       ["Your film is 3D animated, starring you two from your photos.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ।", "Aapki film 3D animated hogi, aapki photos se aap dono ke saath."]), box];
     return [...H(T("Pick your film's look", "अपनी फ़िल्म का लुक चुनिए", "Apni film ka look chuniye"),
