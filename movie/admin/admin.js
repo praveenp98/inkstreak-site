@@ -191,7 +191,7 @@
           const img = el("textarea", { "aria-label": "Image prompt" }); img.value = shot.image;
           const mo = el("textarea", { "aria-label": "Motion prompt", style: "min-height:44px" }); mo.value = shot.motion;
           return el("div", { class: "shot" },
-            el("div", { class: "small" }, el("b", {}, `Scene ${shot.i + 1}`), ` · ${shot.who} · image `, badge(st), " clip ", badge(cl)),
+            el("div", { class: "small" }, el("b", {}, `Scene ${shot.i + 1}`), ` · ${shot.who} · image `, badge(st), shot.zoom ? " camera move " : " clip ", badge(cl)),
             st.check && st.check !== "ok" ? el("div", { class: "small", style: "color:var(--c-bad)" }, `⚠ AI check: ${st.check}. Look closely before approving.`) : null,
             st.lastProblem && st.check === "ok" ? el("div", { class: "small muted" }, `Remade after the AI check said: ${st.lastProblem}`) : null,
             el("div", { class: "media" },
@@ -200,6 +200,7 @@
             img, mo,
             el("div", { class: "row" },
               el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `still:${shot.i}`, image: img.value, motion: mo.value }, "Remaking image and clip") }, `Redo image (~₹${(pr.still || 0) + (pr.clip || 0)})`),
+              el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "zoom", shot: shot.i, zoom: !shot.zoom }, shot.zoom ? "Making an AI clip" : "Making a camera move") }, shot.zoom ? `Use an AI clip instead (~₹${pr.clip || 0})` : "Use a free camera move"),
               el("button", { class: "btn small ghost", type: "button", disabled: !st.url, onclick: (e) => act(e.currentTarget, { action: "redo", field: `clip:${shot.i}`, motion: mo.value }, "Remaking clip") }, `Redo clip (~₹${pr.clip ?? "?"})`)));
         })));
       });
