@@ -992,9 +992,11 @@
   }
   function jhalakShot(src) {
     const img = el("img", { alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") });
-    const box = el("div", { class: "shot" }, img);
+    // Reserve the poster's size before it is drawn (picture + 380px title band at 1080 wide), so the buttons
+    // under it don't jump down when it appears.
+    const box = el("div", { class: "shot", style: `--shot-ar:1080/${state.format === "wide" ? 608 + 380 : 1440 + 380}` }, img);
     jhalakPoster(src).then((b) => { img.src = URL.createObjectURL(b); })
-      .catch(() => { img.src = src; box.append(el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")), el("div", { class: "cap" }, el("b", {}, coupleNames()), el("span", {}, T("Our Shaadi film · Coming soon", "हमारी शादी फ़िल्म · जल्द आ रही है", "Hamari Shaadi film · Jald aa rahi hai")))); });
+      .catch(() => { img.src = src; box.style.setProperty("--shot-ar", state.format === "wide" ? "16/9" : "3/4"); box.append(el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")), el("div", { class: "cap" }, el("b", {}, coupleNames()), el("span", {}, T("Our Shaadi film · Coming soon", "हमारी शादी फ़िल्म · जल्द आ रही है", "Hamari Shaadi film · Jald aa rahi hai")))); });
     return box;
   }
   function renderJhalak() {

@@ -17,6 +17,8 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="/movie/brand/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/movie/brand/favicon-192.png"><link rel="apple-touch-icon" href="/movie/brand/apple-touch-icon.png">
 <link rel="preload" href="/movie/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/movie/fonts/mukta-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/movie/fonts/rozha-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* Hindi readers: start the Hindi font download right away. */
 try{var l=new URLSearchParams(location.search).get("l")||localStorage.getItem("ink-movie-ui");if(l==="hi"){document.documentElement.lang="hi";["400","600"].forEach(function(w){var k=document.createElement("link");k.rel="preload";k.as="font";k.type="font/woff2";k.crossOrigin="";k.href="/movie/fonts/mukta-dev-"+w+".woff2";document.head.appendChild(k)})}}catch(e){}</script>
 <link rel="stylesheet" href="/wedding/wedding.css">

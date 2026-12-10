@@ -30,7 +30,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 @media (hover:hover) and (pointer:fine){.wa-help:hover{background:var(--c-soft)}}
 .wa-help img{width:22px;height:22px}
 @media (max-width:420px){.wa-help span{display:none}.cine .wbrand{font-size:var(--fs-md)}}
-.m-lang{display:inline-flex;border:1px solid var(--c-line);border-radius:var(--r-pill);padding:2px;gap:2px;background:var(--c-bg)}
+.m-lang{display:inline-flex;min-height:50px;min-width:170px;box-sizing:border-box;border:1px solid var(--c-line);border-radius:var(--r-pill);padding:2px;gap:2px;background:var(--c-bg)}
 .m-lang button{background:none;border:0;color:var(--c-text-2);font:inherit;font-size:var(--fs-xs);min-height:calc(var(--tap) - 6px);min-width:calc(var(--tap) - 6px);padding:0 var(--sp-2);border-radius:var(--r-pill);cursor:pointer;white-space:nowrap}
 .m-lang button[aria-pressed=true]{background:var(--c-accent);color:var(--c-on-accent);font-weight:600}
 
@@ -218,7 +218,7 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 /* Pehli Jhalak */
 .jhalak{margin:var(--sp-4) 0}
 .jhalak .shot{position:relative;border-radius:var(--r-lg);overflow:hidden;margin:var(--sp-3) auto;max-width:min(100%,calc(58vh * 3 / 4))}
-.jhalak .shot img{display:block;width:100%}
+.jhalak .shot img{display:block;width:100%;height:auto;aspect-ratio:var(--shot-ar,1080/1820);object-fit:contain;background:#3E0E16}
 .jhalak .shot .ai{position:absolute;left:var(--sp-2);top:var(--sp-2);background:var(--c-bg);color:var(--c-text);font-size:var(--fs-xs);padding:2px var(--sp-2);border-radius:var(--r-pill)}
 .jhalak .shot .cap{position:absolute;left:0;right:0;bottom:0;padding:var(--sp-6) var(--sp-3) 9%;text-align:center;background:linear-gradient(to top,rgba(40,8,14,.85),rgba(40,8,14,.55) 60%,transparent);color:#FBF6EC;pointer-events:none}
 .jhalak .shot .cap b{display:block;font-family:var(--font-display);font-weight:400;font-size:clamp(1.4rem,6vw,2rem);line-height:1.15}
