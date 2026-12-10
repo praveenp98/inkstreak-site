@@ -7,7 +7,7 @@ The movie page only shows a sample when it is listed in `manifest.json`. Until t
 | File | What it is | Size | Turn on in manifest.json |
 |---|---|---|---|
 | `hero.mp4` + `hero.webp` | 9:16 sample film on the first screen, muted loop | ≤1.5 MB, poster ≤40 KB | `"hero": true` |
-| `{look}-general.mp4` + `.webp` | 5-8 s clip of the look. Only `animated` is offered now | 540x960 H.264, ≤1.2 MB, no audio; poster ≤40 KB | add `"animated-general"` to `"styles"` |
+| `{look}-general.mp4` + `.webp` | 5-8 s clip per look: `realistic`, `animated` | 540x960 H.264, ≤1.2 MB, no audio; poster ≤40 KB | add `"animated-general"` to `"styles"` |
 | `{look}-{tradition}.mp4` + `.webp` | Optional clip for a tradition: `hindu`, `muslim`, `sikh`, `christian`, `jain`, `mixed` | same | add `"animated-sikh"` etc. to `"styles"` |
 | `{look}-in-1.webp`, `{look}-in-2.webp` | The sample couple's 2 input photos for that look | ≤15 KB each | add the look to `"inputs"` |
 | `tier-{sku}.mp4` + `.webp` | 5 s sample per length: `movie_30s`, `movie_1`, `movie_2`, `movie_3` | small, muted | add the sku to `"tiers"` |
