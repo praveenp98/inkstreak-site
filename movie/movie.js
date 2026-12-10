@@ -1,11 +1,11 @@
 /* Shaadi Movie: photos-first onboarding, the free Pehli Jhalak (First Look), the story, and the order.
-   Order of screens: who → photos → tradition → styles → names → number → Pehli Jhalak → story → extras → film.
+   Order of screens: who → photos → tradition → styles → names → email → Pehli Jhalak → story → extras → film.
    Rules this page keeps:
    - Photos stay on this phone (in the draft) until the visitor asks for the free First Look or orders.
-   - Exactly one AI picture before payment, the Pehli Jhalak, made only after the WhatsApp number is saved AND a
+   - Exactly one AI picture before payment, the Pehli Jhalak, made only after the email is saved AND a
      look is picked AND the visitor taps the button. The server enforces the same (movie-poster route).
    - The teaser card is drawn on this phone (canvas), costs nothing, and is the only free picture for anyone who
-     skips the number or has used their First Look.
+     skips the email or has used their First Look.
    - Style and tier samples are premade files listed in /movie/samples/manifest.json. Until a file is listed,
      its card says a sample is coming; nothing is invented.
    Every line comes in English, Hinglish (Hindi in Roman letters) and Hindi. */
@@ -214,7 +214,7 @@
       leave: () => W.track("movie_style_pick", { look: A.look, vibe: A.vibe || "bollywood" }) },
     // The raw-photo card only suits the realistic look; an animated film's card waits for its First Look picture.
     { id: "names", render: renderNames, group: 2, valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.") : "") },
-    { id: "contact", render: renderContact, group: 3, leave: saveLead, valid: () => phoneError() },
+    { id: "contact", render: renderContact, group: 3, leave: saveLead, valid: () => contactError() },
     { id: "jhalak", render: renderJhalak, group: 4, valid: () => "", when: () => Boolean(A.look && state.lead) },
     story({ id: "met", type: "pick", write: true, group: 5,
       title: () => T(`How did ${C()} meet?`, `${Cap(C())} कैसे मिले?`, `${Cap(C())} kaise mile?`),
@@ -852,7 +852,7 @@
       field(gift() ? ["What do they call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate hain? (optional)"] : ["What do you call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate ho? (optional)"], "nicknames", { ph: ["Annu and Juju", "अन्नू और जुजु", "Annu aur Juju"] })];
   }
 
-  // ---------- 7. WhatsApp number (saved as a lead the team can follow up by hand) ----------
+  // ---------- 7. email (required: the film link is sent there) and an optional WhatsApp number ----------
   const digits = () => (state.contact.phone || "").replace(/\D/g, "");
   function fullPhone() {
     let d = digits();
@@ -860,11 +860,16 @@
     if (cc === "+91") { if (d.length === 11 && d.startsWith("0")) d = d.slice(1); if (d.length === 12 && d.startsWith("91")) d = d.slice(2); }
     return { cc, d, full: `${cc}${d}` };
   }
-  function phoneError() {
-    const { cc, d } = fullPhone();
-    const ok = cc === "+91" ? /^[6-9]\d{9}$/.test(d) : d.length >= 6 && d.length <= 14;
-    if (!ok) return T("Add your 10-digit WhatsApp number.", "अपना 10 अंकों का WhatsApp नंबर लिखें।", "Apna 10 digit WhatsApp number likhein.");
-    if (state.contact.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.contact.email)) return T("That email doesn't look right.", "ईमेल सही नहीं लग रहा।", "Email sahi nahi lag raha.");
+  const emailOf = () => (state.contact.email || "").trim();
+  const phoneGiven = () => fullPhone().d.length > 0;
+  const phoneOut = () => (phoneGiven() ? fullPhone().full : ""); // the number to send, or "" when they left it empty
+  function contactError() {
+    if (!emailOf()) return T("Add your email. Your film link is sent there.", "अपना ईमेल लिखें। फ़िल्म का लिंक वहीं आएगा।", "Apna email likhein. Film ka link wahin aayega.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(emailOf())) return T("That email doesn't look right.", "ईमेल सही नहीं लग रहा।", "Email sahi nahi lag raha.");
+    if (phoneGiven()) {
+      const { cc, d } = fullPhone();
+      if (!(cc === "+91" ? /^[6-9]\d{9}$/.test(d) : d.length >= 6 && d.length <= 14)) return T("That WhatsApp number doesn't look right. You can also leave it empty.", "WhatsApp नंबर सही नहीं लग रहा। चाहें तो खाली छोड़ दें।", "WhatsApp number sahi nahi lag raha. Chahein to khaali chhod dein.");
+    }
     return "";
   }
   function phoneRow() {
@@ -882,35 +887,35 @@
     return row;
   }
   function renderContact() {
-    const email = el("input", { type: "email", autocomplete: "email", placeholder: "you@example.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); } });
+    const email = el("input", { type: "email", autocomplete: "email", inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", placeholder: "you@gmail.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); syncFoot(); } });
     if (state.remindAsked !== 2) { state.remind = false; state.remindAsked = 2; } // nobody is signed up for emails unless they tick the box
     return [...H(T("Where should we send your film link?", "फ़िल्म का लिंक कहाँ भेजें?", "Film ka link kahan bhejein?"),
-      ["We save your choices to this number, so you can finish later or let Papa pay.", "आपकी पसंद इस नंबर पर सेव रहेगी, बाद में पूरा करें या पापा से पेमेंट करवाएँ।", "Aapki pasand is number pe save rahegi, baad mein poora karein ya Papa se payment karwayein."]),
-      el("div", { class: "field" }, el("span", {}, T("WhatsApp number", "WhatsApp नंबर", "WhatsApp number")), phoneRow()),
-      el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
+      ["We email your film link here, and save your choices to it so you can finish later or let Papa pay.", "फ़िल्म का लिंक इसी ईमेल पर भेजेंगे, और आपकी पसंद इसी पर सेव रहेगी, बाद में पूरा करें या पापा से पेमेंट करवाएँ।", "Film ka link isi email pe bhejenge, aur aapki pasand isi pe save rahegi, baad mein poora karein ya Papa se payment karwayein."]),
+      el("label", { class: "field" }, el("span", {}, T("Email", "ईमेल", "Email")), email),
+      el("div", { class: "field" }, el("span", {}, T("WhatsApp number (optional)", "WhatsApp नंबर (वैकल्पिक)", "WhatsApp number (optional)")), phoneRow()),
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.remind, onchange: (e) => { state.remind = e.target.checked; save(); } }),
-        el("span", {}, T("Email me about my film: tips, prices and reminders (up to 6 emails over 2 weeks, stops when you order, unsubscribe anytime). We may also send up to 2 WhatsApp reminders.", "मुझे मेरी फ़िल्म के बारे में ईमेल भेजें: टिप्स, कीमतें और रिमाइंडर (2 हफ़्ते में ज़्यादा से ज़्यादा 6 ईमेल, ऑर्डर करते ही बंद, कभी भी बंद कर सकते हैं)। ज़्यादा से ज़्यादा 2 WhatsApp रिमाइंडर भी आ सकते हैं।", "Mujhe meri film ke baare mein email bhejein: tips, prices aur reminders (2 hafte mein zyada se zyada 6 email, order karte hi band, kabhi bhi band kar sakte hain). Zyada se zyada 2 WhatsApp reminder bhi aa sakte hain."))),
+        el("span", {}, T("Email me about my film: tips, prices and reminders (up to 6 emails over 2 weeks, stops when you order, unsubscribe anytime). If you add your number, we may also send up to 2 WhatsApp reminders.", "मुझे मेरी फ़िल्म के बारे में ईमेल भेजें: टिप्स, कीमतें और रिमाइंडर (2 हफ़्ते में ज़्यादा से ज़्यादा 6 ईमेल, ऑर्डर करते ही बंद, कभी भी बंद कर सकते हैं)। नंबर दिया हो तो ज़्यादा से ज़्यादा 2 WhatsApp रिमाइंडर भी आ सकते हैं।", "Mujhe meri film ke baare mein email bhejein: tips, prices aur reminders (2 hafte mein zyada se zyada 6 email, order karte hi band, kabhi bhi band kar sakte hain). Number diya ho to zyada se zyada 2 WhatsApp reminder bhi aa sakte hain."))),
       privacyLine(["No spam, never shared. Used only for your First Look and film.", "कोई स्पैम नहीं, किसी को नहीं दिया जाता। सिर्फ़ आपकी पहली झलक और फ़िल्म के लिए।", "Koi spam nahi, kisi ko share nahi. Sirf aapki Pehli Jhalak aur film ke liye."])];
   }
-  /// Saves the number before the First Look. Never blocks the flow: if it can't be saved, they carry on
-  /// (and the First Look screen is skipped, because the server needs the saved number).
+  /// Saves the email (and number, if given) before the First Look. Never blocks the flow: if it can't be saved,
+  /// they carry on (and the First Look screen is skipped, because the server needs the saved lead).
   async function saveLead() {
-    const phone = fullPhone().full;
-    const key = JSON.stringify([phone, state.contact.email, state.remind]);
+    const phone = phoneOut();
+    const key = JSON.stringify([phone, emailOf(), state.remind]);
     if (state.leadFor === key && state.lead) return;
     try {
-      const r = await W.api("movie-lead", { body: { device: W.device(), phone, email: state.contact.email || "", remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload() } });
+      const r = await W.api("movie-lead", { body: { device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload() } });
       if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie First Look" }, r.id); W.track("movie_lead", { lang: cur, gift: gift() }); }
     } catch {}
   }
 
-  // ---------- 7b. the free Pehli Jhalak (one AI still per number, only on tapping the button) ----------
+  // ---------- 7b. the free Pehli Jhalak (one AI still per email, only on tapping the button) ----------
   let jBusy = false;
   let jStart = 0;
   let barTimer = 0;
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
     failedFinal: () => T("That didn't come out right, sorry. Carry on with your story; your film is made after you order.", "ठीक से नहीं बना, माफ़ी। अपनी कहानी आगे बढ़ाइए, फ़िल्म ऑर्डर के बाद बनेगी।", "Theek se nahi bana, sorry. Apni kahani aage badhao, film order ke baad banegi."),
-    limit: () => T("You've already got your free First Look on this number. The full film is waiting.", "इस नंबर पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is number pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
+    limit: () => T("You've already got your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
     daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
   async function makeJhalak() {
@@ -920,7 +925,7 @@
     jBusy = true; jStart = Date.now(); redrawJhalak();
     W.track("movie_jhalak_request", { look: A.look });
     try {
-      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, phone: fullPhone().full, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || "bollywood", look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
+      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || "bollywood", look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom } });
       state.jhalak = { status: "ok", image: r.image };
       W.track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000) });
     } catch (e) {
@@ -1002,7 +1007,7 @@
   function renderJhalak() {
     const j = state.jhalak || {};
     const out = [...H(T("Your free First Look", "आपकी मुफ़्त पहली झलक", "Aapki free Pehli Jhalak"),
-      ["One still of the two of you, in the style you picked. Free, once per number.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर नंबर पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har number pe ek baar."])];
+      ["One still of the two of you, in the style you picked. Free, once per email.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर ईमेल पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har email pe ek baar."])];
     const slot = el("div", { class: "jhalak" });
     const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue with my story", "कहानी आगे बढ़ाएँ", "Kahani aage badhao"));
     // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
@@ -1108,7 +1113,7 @@
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
         if (!order) {
           const answers = { ...A, vibe: A.vibe || "bollywood" };
-          order = await W.api("movie", { body: { device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: fullPhone().full, email: state.contact.email || "" }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
+          order = await W.api("movie", { body: { device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           // optional extra photos go one at a time (each request stays small); a failed one is simply skipped
           for (let i = 0; i < extra.length; i++) {
@@ -1137,11 +1142,10 @@
     };
     const look = LOOKS.find((o) => o[0] === A.look);
     const sum = [A.bride && A.groom ? `${A.bride} & ${A.groom}` : "", look ? T(look[2], look[3], look[4]) : "", A.weddingCity, A.weddingDate ? W.formatDate(A.weddingDate, cur === "hi" ? "hi" : "en") : ""].filter(Boolean).join(" · ");
-    const { cc, d } = fullPhone();
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sum ? el("div", { class: "summary" }, sum) : null,
       list, storyHint,
-      d ? el("p", { class: "hint small" }, T(`The film link goes to WhatsApp ${cc} ${d}.`, `फ़िल्म का लिंक WhatsApp ${cc} ${d} पर आएगा।`, `Film ka link WhatsApp ${cc} ${d} pe aayega.`), " ",
+      emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
       payBtn,
       el("p", { class: "payline" }, T("One payment. UPI or card. Full refund if we can't make your film.", "एक बार पेमेंट। UPI या कार्ड। फ़िल्म न बने तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. Film na bane to poora paisa wapas.")),
@@ -1155,7 +1159,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Number", "नंबर", "Number"], ["First Look", "झलक", "Jhalak"], ["Story", "कहानी", "Kahani"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Email", "ईमेल", "Email"], ["First Look", "झलक", "Jhalak"], ["Story", "कहानी", "Kahani"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;

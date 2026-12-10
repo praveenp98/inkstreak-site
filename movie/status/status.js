@@ -61,7 +61,7 @@
       el("span", {}, tr(en, hi), s === "filming" && m.progress.shots ? ` · ${m.progress.clips}/${m.progress.shots}` : "")))));
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
-    parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also send the film to your WhatsApp. Most films are ready within 48 hours.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म आपके WhatsApp पर भी भेजेंगे। ज़्यादातर फ़िल्में 48 घंटे में तैयार।")),
+    parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within 48 hours.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में 48 घंटे में तैयार।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
     if (m.paid && m.status !== "failed") parts.push(adsBox(m));
     root.replaceChildren(...parts);

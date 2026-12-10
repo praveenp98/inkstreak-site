@@ -42,10 +42,10 @@
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
-      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
+      orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null),
-          el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.phone), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
+          el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -56,7 +56,7 @@
     app.replaceChildren(el("p", {}, "Loading…"));
     const { leads } = await call("movie-admin?leads=1");
     const wa = (l) => {
-      const d = l.phone.replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
+      const d = (l.phone || "").replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
       const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म शुरू की थी। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : l.lang === "hg" ? `Namaste! Aapne Shaadi Movie pe ${l.names} ki film shuru ki thi. Film poori karni ho to yahan se: https://shaadimovie.com/` : `Hi! You started ${l.names}'s film on Shaadi Movie. If you'd like to finish it, it's here: https://shaadimovie.com/`;
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     };
@@ -64,9 +64,9 @@
       el("h1", { style: "font-size:2rem" }, "First Look leads"),
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
-        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
+        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
-          el("td", {}, l.remind && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
+          el("td", {}, l.remind && l.phone && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
         : el("p", {}, "No leads yet."));
   }
 
@@ -174,6 +174,9 @@
     const statusLink = `${W.MOVIE_SITE}/status/#id=${o.id}&key=${o.key || ""}`;
     const phone = (o.contact?.phone || "").replace(/\D/g, "");
     const waPhone = phone.length === 10 ? `91${phone}` : phone;
+    const email = (o.contact?.email || "").trim();
+    // Opens the team's own mail app with the link filled in (used until automatic emails are set up).
+    const mailto = email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Your Shaadi film, ${a.bride || ""} & ${a.groom || ""}`)}&body=${encodeURIComponent(`Hi ${a.bride || ""}!\n\nHere's the private page for your Shaadi film. It shows how it's going, and you'll watch, download and share the film there once it's ready:\n\n${statusLink}\n\nKeep this link to yourselves, it's only for you.\n\nShaadi Movie team`)}` : "";
 
     const head = el("div", {},
       el("button", { class: "btn small ghost", type: "button", onclick: list }, "← All orders"),
@@ -193,6 +196,7 @@
         el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "advance" }, "Checked for progress") }, "Nudge production"),
         o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
         el("a", { class: "btn small ghost", href: statusLink, target: "_blank", rel: "noopener" }, "Couple's page"),
+        mailto ? el("a", { class: "btn small", href: mailto }, `Email the link to ${email}`) : null,
         waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
 
     const story = el("details", {}, el("summary", {}, "Their answers"), el("dl", { class: "kv" }, ...Object.entries(a).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
@@ -284,7 +288,7 @@
       if (o.status === "ready" || o.status === "delivered" || (o.status === "changes" && o.final)) {
         parts.push(el("h2", { class: "sec" }, o.status === "ready" ? "Watch it all the way through, then deliver" : o.status === "changes" ? "The version they have now" : "Delivered"),
           el("video", { src: o.final, controls: true, playsinline: true, style: `width:100%;max-width:${o.format === "wide" ? 900 : 420}px;border-radius:12px;background:#000` }));
-        if (o.status === "ready") parts.push(el("div", { style: "margin-top:10px" }, el("button", { class: "btn gold", type: "button", onclick: (e) => act(e.currentTarget, { action: "deliver" }, "Delivered. Now send the couple their link on WhatsApp.") }, "Approve and deliver")));
+        if (o.status === "ready") parts.push(el("div", { style: "margin-top:10px" }, el("button", { class: "btn gold", type: "button", onclick: (e) => act(e.currentTarget, { action: "deliver" }, "Delivered. If no automatic email went out, send them the link with the Email button at the top.") }, "Approve and deliver")));
       }
     } else if (busyStates.includes(o.status)) parts.push(el("p", { class: "muted" }, "Writing the script…"));
 
