@@ -84,13 +84,10 @@
     drawTiers();
     if (!document.getElementById("wizard").hidden) show(at);
   }
+  // Support is by email only: "Email us" in the header and footer.
   function helpLinks() {
-    const n = cfg.movieWhatsApp;
-    document.querySelectorAll("[data-wa-help]").forEach((a) => {
-      if (!n) { a.hidden = true; return; }
-      a.href = `https://wa.me/${n}?text=${encodeURIComponent(T("Hi, I have a question about Shaadi Movie.", "नमस्ते, Shaadi Movie के बारे में एक सवाल है।", "Hi, Shaadi Movie ke baare mein ek sawaal hai."))}`;
-      a.setAttribute("aria-label", T("Help on WhatsApp", "WhatsApp पर मदद", "WhatsApp pe help"));
-      a.hidden = false;
+    document.querySelectorAll("[data-mail-help]").forEach((a) => {
+      a.setAttribute("aria-label", T("Email us", "ईमेल करें", "Email karein"));
     });
   }
 
@@ -641,15 +638,18 @@
       : T("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।", "Hum dono in photos se apni film banane ke liye agree karte hain.");
     return [...H(T("Start with your photos", "अपनी फ़ोटो से शुरू कीजिए", "Apni photo se shuru karein"),
       ["At least one of the bride and one of the groom. Front-facing, good light.", "कम से कम एक दुल्हन की, एक दूल्हे की। सामने से, अच्छी रोशनी में।", "Kam se kam ek dulhan ki, ek dulhe ki. Saamne se, achhi roshni mein."]),
-      guidedCard(() => { show(at); }),
-      el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
+      // Guided photos (front, both sides, a laugh) matter for the realistic look; while the animated look is the
+      // only one offered, two good photos are enough, so the step stays simple.
+      ONE_LOOK ? null : guidedCard(() => { show(at); }),
+      ONE_LOOK ? null : el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
       el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", ["Groom", "दूल्हा", "Dulha"], "🤵")),
+      // Text-only tips for now: the example photos were of the owner's own couple, and other people's photos
+      // need their permission (or clearly labelled AI-made examples) before they go here.
       el("div", { class: "tips" },
-        el("figure", { class: "good" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-good.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
-          el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("One face, close, front, daylight", "एक चेहरा, पास से, सामने से, रोशनी में", "Ek chehra, paas se, saamne se, roshni mein"))),
-        el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-dark.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
-          el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Too far, too dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
-      el("p", { class: "tip-note" }, T("Examples: photos of Swee and Veen.", "उदाहरण: Swee और Veen की फ़ोटो।", "Examples: Swee aur Veen ki photos.")),
+        el("figure", { class: "good" },
+          el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("Face close up, looking at the camera, daylight", "चेहरा पास से, कैमरे की ओर, दिन की रोशनी में", "Chehra paas se, camera ki taraf, din ki roshni mein"))),
+        el("figure", { class: "bad" },
+          el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -1014,6 +1014,8 @@
     } else box.classList.add("none");
     return box;
   }
+  /// Enough of their story to write lines from: how they met, plus how it started or how it became official.
+  const storyEnough = () => Boolean(A.met || A.metStory) && Boolean(A.spark || A.proposal);
   function renderOrder() {
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
@@ -1027,15 +1029,30 @@
       W.ads.event("AddToCart", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(price(sku)) || undefined });
     };
     addToCart();
-    const drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); } },
+    let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); } },
       tierThumb(t),
       el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, rupees(price(t.sku))))));
+    // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
+    const storyHint = el("div");
+    const drawStoryHint = () => storyHint.replaceChildren(...(state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
+      el("p", {}, T("Your film's dialogues are written from your story. Tell us how you met and how it started (about a minute).",
+        "आपकी फ़िल्म के डायलॉग आपकी कहानी से लिखे जाते हैं। बताइए आप कैसे मिले और बात कैसे शुरू हुई (लगभग एक मिनट)।",
+        "Aapki film ke dialogues aapki kahani se likhe jaate hain. Bataiye aap kaise mile aur baat kaise shuru hui (lagbhag ek minute).")),
+      el("button", { type: "button", class: "btn ghost small", onclick: () => { W.track("movie_story_needed", { minutes: state.minutes, from: "hint" }); show(STEPS.findIndex((x) => x.id === "met")); } },
+        T("Add our story", "हमारी कहानी जोड़ें", "Hamari kahani add karein")))] : []));
+    const drawTiersAll = drawTiersHere;
+    drawTiersHere = () => { drawTiersAll(); drawStoryHint(); };
     drawTiersHere();
     async function pay() {
       status.replaceChildren();
       STEPS.forEach(compile); FUN.forEach(compile);
       const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
       if (bad) { toast(bad.valid()); return show(STEPS.indexOf(bad)); }
+      if (state.minutes >= 1 && !storyEnough()) {
+        W.track("movie_story_needed", { minutes: state.minutes, from: "pay" });
+        toast(T("Tell us a little of your story first: your film's dialogues are written from it.", "पहले अपनी कहानी थोड़ी बताइए: आपकी फ़िल्म के डायलॉग उसी से लिखे जाते हैं।", "Pehle apni kahani thodi bataiye: aapki film ke dialogues usi se likhe jaate hain."));
+        return show(STEPS.findIndex((x) => x.id === "met"));
+      }
       if (!hasPhotos() || !state.consent) { toast(T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")); state.photosLater = false; return show(STEPS.findIndex((s) => s.id === "photos")); }
       if (!cfg.features.movie || !cfg.features.payments) {
         status.replaceChildren(el("div", { class: "notice" }, T("Orders open very soon. Your answers are saved on this phone, so you won't need to fill them again.", "ऑर्डर बहुत जल्द शुरू होंगे। आपके जवाब इसी फ़ोन पर सेव हैं, दोबारा भरने की ज़रूरत नहीं।", "Orders bahut jald shuru honge. Aapke jawab isi phone pe save hain, dobara bharne ki zaroorat nahi.")));
@@ -1079,7 +1096,7 @@
     const { cc, d } = fullPhone();
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sum ? el("div", { class: "summary" }, sum) : null,
-      list,
+      list, storyHint,
       d ? el("p", { class: "hint small" }, T(`The film link goes to WhatsApp ${cc} ${d}.`, `फ़िल्म का लिंक WhatsApp ${cc} ${d} पर आएगा।`, `Film ka link WhatsApp ${cc} ${d} pe aayega.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
       payBtn,

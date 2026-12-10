@@ -28,10 +28,8 @@
     p.textContent = hi ? "आपको Shaadi Movie से आगे कोई रिमाइंडर ईमेल नहीं मिलेगा।" : "You won't get any more reminder emails from Shaadi Movie.";
   } catch {
     h.textContent = hi ? "यह लिंक सही नहीं लगता" : "This link doesn't look right";
-    const n = (await Wedding.config()).movieWhatsApp;
-    p.textContent = hi ? "हमें बताइए, हम आपको हटा देंगे: " : "Tell us and we'll remove you: ";
-    p.append(n ? Object.assign(document.createElement("a"), { href: `https://wa.me/${n}`, textContent: hi ? "WhatsApp पर लिखें" : "message us on WhatsApp" })
-      : Object.assign(document.createElement("a"), { href: "mailto:shaadimovieai@gmail.com", textContent: "shaadimovieai@gmail.com" }));
+    p.textContent = hi ? "हमें ईमेल कीजिए, हम आपको हटा देंगे: " : "Email us and we'll remove you: ";
+    p.append(Object.assign(document.createElement("a"), { href: "mailto:shaadimovieai@gmail.com", textContent: "shaadimovieai@gmail.com" }));
   }
 })();
 </script>

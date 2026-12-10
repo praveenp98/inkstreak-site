@@ -243,8 +243,3 @@
   W.finishPurchase(); // back from paying for more changes: confirm it, then the page reloads
   load();
 })();
-// "Help on WhatsApp" in the header and footer, once the number is set (MOVIE_WHATSAPP on the server).
-Wedding.config().then((c) => {
-  const n = c.movieWhatsApp;
-  if (n) document.querySelectorAll("[data-wa-help]").forEach((a) => { a.href = `https://wa.me/${n}`; a.hidden = false; });
-});
