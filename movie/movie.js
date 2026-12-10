@@ -643,13 +643,13 @@
       ONE_LOOK ? null : guidedCard(() => { show(at); }),
       ONE_LOOK ? null : el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
       el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", ["Groom", "दूल्हा", "Dulha"], "🤵")),
-      // Text-only tips for now: the example photos were of the owner's own couple, and other people's photos
-      // need their permission (or clearly labelled AI-made examples) before they go here.
+      // Example photos are AI-made people (not real customers), and the note below says so.
       el("div", { class: "tips" },
-        el("figure", { class: "good" },
+        el("figure", { class: "good" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-good.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-good2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("Face close up, looking at the camera, daylight", "चेहरा पास से, कैमरे की ओर, दिन की रोशनी में", "Chehra paas se, camera ki taraf, din ki roshni mein"))),
-        el("figure", { class: "bad" },
+        el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
+      el("p", { class: "tip-note" }, T("Example photos are AI-made, not real people.", "उदाहरण की फ़ोटो AI से बनी हैं, असली लोग नहीं।", "Example photos AI se bani hain, asli log nahi.")),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
