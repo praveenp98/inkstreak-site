@@ -498,12 +498,10 @@
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
         if (!order) {
-          order = await W.api("movie", { body: { device: W.device(), answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, adsOk: Boolean(state.adsOk), gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
+          order = await W.api("movie", { body: { device: W.device(), answers: A, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: state.contact, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "" } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
-        } else {
-          await W.api("movie", { body: { action: "ads", id: order.id, key: order.key, ok: Boolean(state.adsOk), gift: gift() } }).catch(() => {});
         }
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         W.track("movie_checkout", { minutes: state.minutes, lang: lang(), gift: gift() });
@@ -522,10 +520,6 @@
       el("label", { class: "field" }, el("span", {}, T("Your WhatsApp number (we send the film link here)", "आपका WhatsApp नंबर (फ़िल्म का लिंक यहीं आएगा)", "Aapka WhatsApp number (film ka link yahin aayega)")), phone),
       el("label", { class: "field" }, el("span", {}, T("Email (optional)", "ईमेल (वैकल्पिक)", "Email (optional)")), email),
       el("p", { class: "hint small" }, T("Ready in about 48 hours. A person on our team checks every film before you get it.", "लगभग 48 घंटे में तैयार। भेजने से पहले हमारी टीम हर फ़िल्म देखती है।", "Lagbhag 48 ghante mein ready. Bhejne se pehle hamari team har film dekhti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: Boolean(state.adsOk), onchange: (e) => { state.adsOk = e.target.checked; save(); } }),
-        el("span", {}, gift()
-          ? T("Optional: the couple is happy for Shaadi Movie to share the finished film, or parts of it, in our ads and social media posts. You can change this later on the film's page.", "वैकल्पिक: दूल्हा-दुल्हन सहमत हैं कि Shaadi Movie तैयार फ़िल्म या उसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। बाद में फ़िल्म के पेज पर बदल सकते हैं।", "Optional: dulha-dulhan agree karte hain ki Shaadi Movie poori film ya uske hisse apne ads aur social media posts mein dikha sakta hai. Baad mein film ke page pe badal sakte hain.")
-          : T("Optional: you can share our finished film, or parts of it, in Shaadi Movie ads and social media posts. You can change this later on the film's page.", "वैकल्पिक: Shaadi Movie हमारी तैयार फ़िल्म या उसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। बाद में फ़िल्म के पेज पर बदल सकते हैं।", "Optional: Shaadi Movie hamari poori film ya uske hisse apne ads aur social media posts mein dikha sakta hai. Baad mein film ke page pe badal sakte hain."))),
       payBtn, status];
   }
 

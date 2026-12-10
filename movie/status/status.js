@@ -65,6 +65,7 @@
     if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also send the film to your WhatsApp. Most films are ready within 48 hours.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म आपके WhatsApp पर भी भेजेंगे। ज़्यादातर फ़िल्में 48 घंटे में तैयार।")),
       el("button", { class: "btn ghost dark block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
+    if (m.paid && m.status !== "failed") parts.push(adsBox(m));
     root.replaceChildren(...parts);
 
     async function share() {
@@ -85,8 +86,10 @@
       catch (err) { e.target.checked = !e.target.checked; W.toast(err.message); }
       finally { box.disabled = false; }
     } });
-    return el("label", { class: "check", style: "margin-top:18px" }, box,
-      el("span", {}, tr("Shaadi Movie may share this film, or parts of it, in its ads and social media posts. Untick any time and we'll stop using it in anything new.", "Shaadi Movie यह फ़िल्म या इसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। कभी भी हटा सकते हैं, फिर हम इसे किसी नई चीज़ में नहीं लगाएँगे।")));
+    return el("div", { class: "ads-ask" },
+      el("b", {}, tr("One small request (optional)", "एक छोटी सी गुज़ारिश (वैकल्पिक)")),
+      el("label", { class: "check" }, box,
+        el("span", {}, tr("Shaadi Movie may share our film, or parts of it, in its ads and social media posts. If it's a gift, tick only if the couple agrees. Untick any time and we'll stop using it in anything new.", "Shaadi Movie हमारी फ़िल्म या इसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। तोहफ़ा है तो तभी टिक करें जब दूल्हा-दुल्हन सहमत हों। कभी भी हटा सकते हैं, फिर हम इसे किसी नई चीज़ में नहीं लगाएँगे।"))));
   }
 
   /// Asking for a round of changes after delivery: pick scenes, music or titles, and say what to change.
