@@ -241,14 +241,15 @@
     story({ id: "proposal", type: "pick", field: "proposal", write: true, group: 5,
       title: () => T("How did it become official?", "बात पक्की कैसे हुई?", "Baat pakki kaise hui?"),
       ph: ["The ring was hidden in a gulab jamun…", "अंगूठी गुलाब जामुन में छुपी थी…", "Ring gulab jamun mein chhupi thi…"],
-      opts: [
+      opts: () => [
         ["The groom proposed", "💍", "He proposed", "लड़के ने प्रपोज़ किया", "Ladke ne propose kiya"],
         ["The bride proposed", "💐", "She proposed", "लड़की ने प्रपोज़ किया", "Ladki ne propose kiya"],
         ["The families fixed the rishta", "🤝", "The families fixed the rishta", "घरवालों ने रिश्ता पक्का किया", "Gharwalon ne rishta pakka kiya"],
         forTrad(ANY_TEMPLE, ["At the roka or sagai", "🪔", "Roka or sagai", "रोका या सगाई", "Roka ya sagai"]),
         forTrad(["muslim"], ["At the nikah talks or mangni", "📜", "At the nikah talks / mangni", "निकाह की बात / मंगनी", "Nikah ki baat / mangni"]),
         forTrad(["christian"], ["Engagement in church", "⛪", "Engagement in church", "चर्च में सगाई", "Church mein engagement"]),
-        ["They told their families together", "🏡", "They told their families together", "दोनों ने साथ में घर पर बताया", "Dono ne saath mein ghar pe bataya"]] }),
+        gift() ? ["They told their families together", "🏡", "They told their families together", "दोनों ने साथ में घर पर बताया", "Dono ne saath mein ghar pe bataya"]
+          : ["They told their families together", "🏡", "Told our families together", "हमने साथ में घरवालों को बताया", "Humne saath mein gharwalon ko bataya"]] }),
     story({ id: "families", type: "multi", field: "families", write: true, group: 5,
       title: () => T("And the families?", "और घरवाले?", "Aur gharwale?"),
       opts: [
