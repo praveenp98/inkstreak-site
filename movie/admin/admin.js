@@ -201,6 +201,12 @@
     if (o.script) {
       const s = o.script;
       parts.push(el("h2", { class: "sec" }, `“${s.title}” · ${s.tagline}`));
+      const faceJobs = ["bride", "groom"].map((w) => [w, job(`face:${w}`)]).filter(([, f]) => f.status);
+      if (faceJobs.length) parts.push(el("div", { class: "small", style: "display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 12px" },
+        el("span", { style: "width:100%" }, "Face lock portraits (the video AI keeps faces like these). Check they look like the couple:"),
+        ...faceJobs.map(([w, f]) => el("div", {}, f.url ? el("img", { src: f.url, alt: w, style: "width:110px;border-radius:8px;display:block" }) : null, `${w} `, badge(f), " ",
+          el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: `face:${w}` }, "Making a new portrait") }, `Redo (~₹${pr.still ?? "?"})`)))));
+      if (s.lyrics?.length) parts.push(el("details", {}, el("summary", {}, "Song lyrics (used when the film gets a sung song)"), el("p", { class: "small", style: "white-space:pre-line" }, s.lyrics.join("\n"))));
       const music = job("music");
       parts.push(el("p", {}, "Music: ", badge(music), music.fromLibrary ? ` · from the music library (${music.mood})` : music.lib ? ` · new, kept in the library (${music.lib.mood})` : "", " ", music.url ? el("audio", { src: music.url, controls: true, style: "vertical-align:middle" }) : null, " ",
         el("button", { class: "btn small ghost", type: "button", onclick: (e) => act(e.currentTarget, { action: "redo", field: "music" }, "Making new music") }, `Redo music (~₹${pr.music ?? "?"})`)));
