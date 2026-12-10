@@ -1192,12 +1192,21 @@
   }
 
   // ---------- landing ----------
+  // What the server says goes into a film right now (config.movieFilm), so the price list only promises what is on.
+  function filmExtras(sku) {
+    const f = cfg.movieFilm || {}, n = Number(f.lines?.[sku]) || 0, out = [];
+    if (n) out.push(f.lipsync
+      ? [`${n} dialogues from your story, lip-synced (English, Hindi or Hinglish)`, `आपकी कहानी से ${n} डायलॉग, होंठ हिलते हुए (हिंदी, अंग्रेज़ी या हिंग्लिश)`, `Aapki kahani se ${n} dialogues, lip-sync ke saath (Hindi, English ya Hinglish)`]
+      : [`${n} dialogues from your story (English, Hindi or Hinglish)`, `आपकी कहानी से ${n} डायलॉग (हिंदी, अंग्रेज़ी या हिंग्लिश)`, `Aapki kahani se ${n} dialogues (Hindi, English ya Hinglish)`]);
+    if (f.score) out.push(["Music that changes with every scene", "हर सीन के साथ बदलता संगीत", "Har scene ke saath badalta music"]);
+    return out;
+  }
   function drawTiers() {
     const box = document.getElementById("tiers");
     if (!box) return;
     box.replaceChildren(...TIERS.map((t) => el("div", { class: "m-tier" },
       el("h3", {}, L(t.name)), el("div", { class: "price" }, rupees(price(t.sku))),
-      el("ul", {}, [t.line, ...t.list].map((x) => el("li", {}, L(x)))),
+      el("ul", {}, [t.line, ...t.list, ...filmExtras(t.sku)].map((x) => el("li", {}, L(x)))),
       el("button", { class: "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
   }
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
