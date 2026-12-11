@@ -1299,7 +1299,7 @@
       payBtn,
       el("p", { class: "payline" }, T("One payment. UPI or card. Full refund if we can't make your film.", "एक बार पेमेंट। UPI या कार्ड। फ़िल्म न बने तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. Film na bane to poora paisa wapas.")),
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
-      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("Ready in a few hours (late-night orders by the next morning). A person on our team checks every film before you get it.", "कुछ ही घंटों में तैयार (रात के ऑर्डर अगली सुबह तक)। भेजने से पहले हमारी टीम हर फ़िल्म देखती है।", "Kuch hi ghanton mein ready (raat ke order agli subah tak). Bhejne se pehle hamari team har film dekhti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
+      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("Ready in a few hours (late-night orders by the next morning). Every film is checked before it's sent.", "कुछ ही घंटों में तैयार (रात के ऑर्डर अगली सुबह तक)। भेजने से पहले हर फ़िल्म जाँची जाती है।", "Kuch hi ghanton mein ready (raat ke order agli subah tak). Bhejne se pehle har film check hoti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
       status];
   }
 

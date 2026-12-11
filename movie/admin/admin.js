@@ -33,7 +33,9 @@
     history.replaceState(null, "", location.pathname);
     app.replaceChildren(el("p", {}, "Loading…"));
     const { orders } = await call("movie-admin?list=1");
-    const waiting = orders.filter((o) => ["review", "changes", "ready", "failed"].includes(o.status)).length;
+    // films the automatic check is still handling don't need anyone
+    const autoBusy = (o) => ["check", "checking", "assembling"].includes(o.auto);
+    const waiting = orders.filter((o) => ["changes", "failed"].includes(o.status) || (["review", "ready"].includes(o.status) && !autoBusy(o))).length;
     const paid = orders.filter((o) => o.paidAt);
     const revenue = paid.reduce((sum, o) => sum + (o.amount || 0), 0) / 100;
     const refs = {};
@@ -44,7 +46,9 @@
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
-          el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status), o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null),
+          el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status),
+            o.auto === "held" ? el("div", { class: "small" }, "⚠ held by the automatic check") : autoBusy(o) && o.status !== "delivered" ? el("div", { class: "small muted" }, "finishing by itself") : o.auto === "delivered" && o.status === "delivered" ? el("div", { class: "small muted" }, "sent automatically") : null,
+            o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null),
           el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);

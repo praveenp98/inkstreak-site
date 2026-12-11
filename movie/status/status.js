@@ -11,7 +11,7 @@
     ["paid", "Payment confirmed", "पेमेंट पक्का"],
     ["writing", "Writing your story", "आपकी कहानी लिखी जा रही है"],
     ["filming", "Filming the scenes", "सीन बन रहे हैं"],
-    ["review", "Final check by our team", "हमारी टीम की आख़िरी जाँच"],
+    ["review", "Final check", "आख़िरी जाँच"],
     ["delivered", "Your film is ready", "आपकी फ़िल्म तैयार है"],
   ];
   const ORDER = { draft: -1, paid: 0, writing: 1, filming: 2, review: 3, assembling: 3, ready: 3, delivered: 4, changes: 4, failed: 1 };
@@ -51,7 +51,7 @@
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         shareRow(m, names), m.silent ? songBox(m) : null,
-        el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked by our team. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, हमारी टीम द्वारा जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
+        el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(m));
       W.track("movie_watch");
       return root.replaceChildren(...parts);
