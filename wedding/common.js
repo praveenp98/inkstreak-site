@@ -297,7 +297,7 @@
     return d.toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" });
   }
 
-  // ---------- credits & payments (hosted checkout: Dodo Payments or Creem) ----------
+  // ---------- credits & payments (Razorpay pop-up; Dodo Payments or Creem hosted checkout as fallback) ----------
   const PKEY = "ink-wedding-pass";
   const getPass = () => localStorage.getItem(PKEY) || "";
   const setPass = (p) => p && localStorage.setItem(PKEY, p);
@@ -308,8 +308,9 @@
     try { return await api(`pass?pass=${encodeURIComponent(pass)}`); } catch { return { create: 0, studio: 0, error: true }; }
   }
 
-  /// The line shown under pay buttons. Dodo offers UPI in India; Creem is cards only.
+  /// The line shown under pay buttons. Razorpay and Dodo offer UPI in India; Creem is cards only.
   function payNote(cfg) {
+    if (cfg.paymentProvider === "razorpay") return tr("Secure payment by UPI, card, netbanking or wallet, through Razorpay.", "Razorpay से UPI, कार्ड, नेटबैंकिंग या वॉलेट द्वारा सुरक्षित पेमेंट।");
     return cfg.paymentProvider === "dodo"
       ? tr("Secure payment by UPI or card. You'll come straight back here after paying.", "UPI या कार्ड से सुरक्षित पेमेंट। पेमेंट के बाद आप सीधे यहीं लौट आएँगे।")
       : tr("Secure card payment. You'll come straight back here after paying.", "कार्ड से सुरक्षित पेमेंट। पेमेंट के बाद आप सीधे यहीं लौट आएँगे।");
@@ -329,8 +330,68 @@
     ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number((cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
+    if (order.razorpay) return payInPage(order, back);
     location.assign(order.checkoutUrl);
     return new Promise(() => {}); // the page is leaving for the payment page
+  }
+
+  let rzpScript = null;
+  function loadRazorpay() {
+    if (window.Razorpay) return Promise.resolve();
+    rzpScript ||= new Promise((resolve, reject) => {
+      const t = document.createElement("script");
+      t.src = "https://checkout.razorpay.com/v1/checkout.js";
+      t.async = true;
+      t.onload = () => resolve();
+      t.onerror = () => { rzpScript = null; t.remove(); reject(new Error(tr("The payment window couldn't load. Check your internet and try again. Nothing was charged.", "पेमेंट विंडो नहीं खुल पाई। इंटरनेट देखकर फिर कोशिश करें। कोई पैसा नहीं कटा।"))); };
+      document.head.append(t);
+    });
+    return rzpScript;
+  }
+
+  /// Razorpay opens as a pop-up on this page. After paying, our server checks Razorpay's signature and asks
+  /// Razorpay's API before anything unlocks; then the page goes to `back` with ?ink_order=..., and
+  /// finishPurchase() shows the result exactly as it does for the hosted checkout.
+  async function payInPage(order, back) {
+    await loadRazorpay();
+    const rz = order.razorpay;
+    const target = new URL(back, location.href);
+    target.searchParams.set("ink_order", order.orderId);
+    return new Promise((resolve, reject) => {
+      let failed = "";
+      const checkout = new window.Razorpay({
+        key: rz.key, // public key id; the secret never reaches the browser
+        order_id: rz.order_id,
+        amount: rz.amount,
+        currency: rz.currency,
+        name: rz.name,
+        description: rz.description,
+        prefill: rz.prefill || {},
+        theme: { color: "#86202F" },
+        handler: async (r) => {
+          const box = el("div", { role: "status", style: "position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(255,255,255,.94);padding:24px;text-align:center;font-size:1.1rem;color:#222" },
+            el("div", {}, el("div", { style: "font-size:2.4rem;margin-bottom:10px" }, "⏳"), tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…")));
+          document.body.append(box);
+          try {
+            await api("verify", { body: { orderId: order.orderId, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature } });
+          } catch (e) {
+            if (e.status === 400) { box.remove(); reject(new Error(tr("This payment couldn't be verified, so nothing was unlocked. If money was taken, write to us and we'll sort it out.", "यह पेमेंट पक्का नहीं हो पाया, इसलिए कुछ नहीं खुला। अगर पैसा कटा है तो हमें लिखें, हम ठीक कर देंगे।"))); return; }
+            // Anything else (still confirming, network): the next page keeps checking with the server.
+          }
+          location.assign(target.pathname + target.search + target.hash); // finishPurchase() there shows the result
+        },
+        modal: {
+          ondismiss: () => reject(Object.assign(new Error(failed || tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।")), { cancelled: !failed })),
+        },
+      });
+      // A failed attempt keeps the pop-up open so the buyer can try another way; we show why if they close it.
+      checkout.on("payment.failed", (r) => {
+        const why = String(r?.error?.description || "").replace(/[.\s]+$/, "");
+        failed = tr(`The payment didn't go through${why ? `: ${why}` : ""}. Nothing was charged. Please try again.`, `पेमेंट नहीं हुआ${why ? `: ${why}` : ""}। कोई पैसा नहीं कटा। कृपया फिर से कोशिश करें।`);
+        track("wedding_payment_failed", { reason: r?.error?.reason || "" });
+      });
+      checkout.open();
+    });
   }
 
   const RKEY = "ink-wedding-checkout";
