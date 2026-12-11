@@ -1297,14 +1297,17 @@
   }
 
   // ---------- 10. order ----------
-  // A sample picture on each length (the 30-second card plays its own sample clip). All made with AI.
-  const TIER_POSTER = ANNIV ? { movie_1: "anniv-hero", movie_2: "kavya", movie_3: "style-royal" } : { movie_1: "kavya", movie_2: "style-royal", movie_3: "anniv-hero" };
+  // A short silent sample clip on each length (tclip-*.mp4: 5 s cut from the sample films). All made with AI.
+  const TIER_POSTER = ANNIV ? { movie_1: "anniv", movie_2: "kavya", movie_3: "royal" } : { movie_1: "kavya", movie_2: "royal", movie_3: "anniv" };
   function tierThumb(t) {
     const box = el("span", { class: "thumb", "aria-hidden": "true" });
     if (samples.tiers.includes(t.sku)) {
       const v = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "none", poster: `/movie/samples/tier-${t.sku}.webp`, src: `/movie/samples/tier-${t.sku}.mp4` });
       v.muted = true; box.append(v);
-    } else if (TIER_POSTER[t.sku]) box.append(el("img", { class: "s", src: `/movie/samples/${TIER_POSTER[t.sku]}.webp`, alt: "", loading: "lazy", decoding: "async" }));
+    } else if (TIER_POSTER[t.sku]) {
+      const v = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "none", poster: `/movie/samples/tclip-${TIER_POSTER[t.sku]}.webp`, src: `/movie/samples/tclip-${TIER_POSTER[t.sku]}.mp4` });
+      v.muted = true; box.append(v);
+    }
     else box.classList.add("none");
     return box;
   }
@@ -1335,7 +1338,7 @@
       };
       go.onclick = apply;
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
-      codeBox.replaceChildren(el("div", { class: "code-row" }, input, go), msg ? el("p", { class: "hint small bad-text", role: "alert" }, msg) : null);
+      codeBox.replaceChildren(...[el("div", { class: "code-row" }, input, go), msg ? el("p", { class: "hint small bad-text", role: "alert" }, msg) : null].filter(Boolean));
       if (!msg) input.focus();
     };
     drawCode();
@@ -1349,6 +1352,8 @@
     };
     addToCart();
     let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); drawCode(); } },
+      t.m === 2 ? el("span", { class: "tier-tag" }, T("Recommended", "सबसे अच्छा विकल्प", "Recommended")) : null,
+      el("span", { class: "tick", "aria-hidden": "true" }, "✓"),
       tierThumb(t),
       el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, ...priceTag(t.sku)))));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.

@@ -476,3 +476,10 @@ html{-webkit-tap-highlight-color:transparent}
 .exit-sheet s{color:var(--c-muted)}
 .cine .exit-sheet .linkbtn{margin:0 auto}
 @media (min-width:600px){.exit-sheet{align-items:center}.exit-sheet .es-inner{border-radius:var(--r-lg,20px)}}
+/* Film length cards: the picked one gets a filled tick and a stronger border, like an app's selected plan */
+.tier .tier-tag{position:absolute;top:-11px;left:var(--sp-4);background:var(--c-accent);color:var(--c-on-accent,#fff);font-size:var(--fs-xs);font-weight:600;line-height:1;padding:5px 10px;border-radius:8px}
+.tier .tick{position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;line-height:1;background:var(--c-gold-deep);color:#fff;box-shadow:0 0 0 3px var(--c-bg);opacity:0;transform:scale(.6);transition:opacity .16s ease-out,transform .16s ease-out}
+.tier[aria-pressed=true] .tick{opacity:1;transform:none}
+.cine .tier .tier-tag,.cine .tier .tick{font-size:var(--fs-xs)}
+.tier:not([aria-pressed=true]){opacity:.92}
+@media (prefers-reduced-motion:reduce){.tier .tick{transition:none}}
