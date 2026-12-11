@@ -18,6 +18,7 @@
     { "src": "/(.*)", "headers": { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(self), microphone=(), geolocation=()", "x-frame-options": "SAMEORIGIN" }, "continue": true },
     { "src": "/admin/?(.*)", "headers": { "x-robots-tag": "noindex", "cache-control": "no-store" }, "continue": true },
 
+    { "src": "/api/razorpay-webhook/?", "methods": ["POST"], "dest": "https://print.inkstreak.app/api/wedding/webhook" },
     { "src": "/", "dest": "/movie/index.html" },
     { "src": "/anniversary/?", "dest": "/movie/anniversary/index.html" },
     { "src": "/status/?", "dest": "/movie/status/index.html" },
