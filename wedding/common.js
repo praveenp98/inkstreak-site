@@ -54,11 +54,22 @@
     try { window.umami && window.umami.track(event, data); } catch {}
   }
 
-  // ---------- ads measurement (Meta pixel), only after the visitor says yes ----------
+  // ---------- ads measurement (Meta pixel) ----------
+  // Like Shopify's default: visitors in Europe and the UK (where the law asks for consent first) see the cookie
+  // banner and nothing loads until they tap Accept. Everyone else (India and most countries) is measured by
+  // default, with a switch on the privacy page to turn it off. A "no" is always respected, everywhere.
+  // Where someone is: their phone's time zone (no extra request, nothing stored).
   // The pixel id comes from the server config (META_PIXEL_ID); with no id nothing here runs.
   // Guest pages (/w/) never load it: guests aren't customers and didn't come from an ad.
   const AKEY = "ink-ads-consent";
   const adsChoice = () => { try { return localStorage.getItem(AKEY) || ""; } catch { return ""; } };
+  const askFirst = () => {
+    let tz = "";
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+    return !tz || /^Europe\//.test(tz) || /^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(tz) || /^Arctic\//.test(tz);
+  };
+  /// Whether ads measurement is on for this visitor: their own choice, or the default for where they are.
+  const adsOn = () => { const c = adsChoice(); return c === "yes" || (c === "" && !askFirst()); };
   let pixelOn = false;
   const pendingAds = []; // held until the visitor accepts and the pixel loads; dropped if they say no
   function loadPixel(id) {
@@ -85,15 +96,21 @@
       if (!pixelOn || !window.fbq) { if (adsChoice() !== "no" && pendingAds.length < 20) pendingAds.push(args); return; }
       try { window.fbq("track", ...args); } catch {}
     },
-    /// What the server may use for its own copy of the events; nothing unless the visitor accepted.
+    /// What the server may use for its own copy of the events; nothing when measurement is off for this visitor.
     payload() {
-      if (adsChoice() !== "yes") return undefined;
+      if (!adsOn()) return undefined;
       let fbc = cookie("_fbc");
       const click = new URLSearchParams(location.search).get("fbclid");
       if (!fbc && click) fbc = `fb.1.${Date.now()}.${click}`;
       return { consent: true, fbp: cookie("_fbp"), fbc, url: location.origin + location.pathname };
     },
-    reset() { try { localStorage.removeItem(AKEY); } catch {} location.reload(); },
+    /// The privacy page's switch. Where the banner is shown it asks again; elsewhere it turns measurement off or back on.
+    reset() {
+      try { if (askFirst()) localStorage.removeItem(AKEY); else if (adsOn()) localStorage.setItem(AKEY, "no"); else localStorage.removeItem(AKEY); } catch {}
+      location.reload();
+    },
+    on: () => adsOn(),
+    asks: () => askFirst(),
   };
   async function setupAds() {
     if (location.pathname.startsWith("/w/")) return;
@@ -103,8 +120,8 @@
     const id = cfg.metaPixelId;
     if (!id) return;
     const choice = adsChoice();
-    if (choice === "yes") return loadPixel(id);
     if (choice === "no") return;
+    if (adsOn()) return loadPixel(id);
     const decide = (yes) => {
       try { localStorage.setItem(AKEY, yes ? "yes" : "no"); } catch {}
       bar.remove();
@@ -342,7 +359,7 @@
           track("wedding_purchase", { product: r.product });
           ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku, content_ids: [r.sku], content_type: "product", num_items: 1 }, orderId);
           sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
-          setTimeout(() => location.reload(), pixelOn || adsChoice() === "yes" ? 1500 : 0); // give the ads event a moment to leave
+          setTimeout(() => location.reload(), pixelOn || adsOn() ? 1500 : 0); // give the ads event a moment to leave
           return r;
         }
       } catch (e) {
@@ -449,6 +466,9 @@
   }
 
   window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
-  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); document.querySelectorAll("[data-cookie-settings]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); })); };
+  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
+    if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
+    b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
+  }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

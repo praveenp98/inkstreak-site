@@ -494,7 +494,7 @@
   // made with AI, and the caption says so.
   const HERO = ANNIV
     ? { on: () => samples.anniv, loop: "anniv-hero", full: () => samples.annivFull, fullFile: "anniv-full",
-      cap: () => T("Sample made with AI: a made-up couple, not real people", "AI से बना सैंपल: काल्पनिक जोड़ा, असली लोग नहीं", "AI se bana sample: kaalpanik jodi, asli log nahi") }
+      cap: () => T("Sample made with AI", "AI से बना सैंपल", "AI se bana sample") }
     : { on: () => samples.hero, loop: "hero", full: () => samples.full, fullFile: "full",
       cap: () => T("Sample film. Photos of Swee and Veen.", "सैंपल फ़िल्म। Swee और Veen की फ़ोटो।", "Sample film. Swee aur Veen ki photos.") };
   /// A whole sample film with its music, in a full-screen player. Nothing is downloaded until this opens.
@@ -511,8 +511,8 @@
     document.body.append(box); fv.play?.().catch(() => {});
   }
   // More sample films under the first question, one card each (listed in manifest "more"). Only a small poster loads
-  // with the page; the film itself loads when someone taps it. The made-up couples are labelled as such.
-  const MADE_UP = () => T("Made with AI: a made-up couple, not real people", "AI से बना: काल्पनिक जोड़ा, असली लोग नहीं", "AI se bana: kaalpanik jodi, asli log nahi");
+  // with the page; the film itself loads when someone taps it. Each says it was made with AI.
+  const MADE_UP = () => T("Sample made with AI", "AI से बना सैंपल", "AI se bana sample");
   const MORE = {
     kavya: { file: "kavya-full", poster: "kavya", title: "Kavya & Nikhil",
       line: () => T("1-minute film · Rom-com · Tamil wedding", "1 मिनट की फ़िल्म · रोम-कॉम · तमिल शादी", "1 minute ki film · Rom-com · Tamil shaadi"), cap: MADE_UP },
@@ -782,7 +782,7 @@
           el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("Face close up, looking at the camera, daylight", "चेहरा पास से, कैमरे की ओर, दिन की रोशनी में", "Chehra paas se, camera ki taraf, din ki roshni mein"))),
         el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
-      el("p", { class: "tip-note" }, T("Example photos are AI-made, not real people.", "उदाहरण की फ़ोटो AI से बनी हैं, असली लोग नहीं।", "Example photos AI se bani hain, asli log nahi.")),
+      el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
