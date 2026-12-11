@@ -1045,7 +1045,9 @@
   }
   function renderContact() {
     const email = el("input", { type: "email", autocomplete: "email", inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", placeholder: "you@gmail.com", value: state.contact.email || "", oninput: (e) => { state.contact.email = e.target.value; save(); syncFoot(); } });
-    if (state.remindAsked !== 2) { state.remind = false; state.remindAsked = 2; } // nobody is signed up for emails unless they tick the box
+    // Ticked for them by default (they can untick it; every email has a one-click unsubscribe). In Europe and the UK,
+    // where a pre-ticked box doesn't count as consent, it starts unticked. Set once; their own tap is kept after that.
+    if (state.remindAsked !== 3) { state.remind = !W.ads.asks(); state.remindAsked = 3; }
     return [...H(T("Where should we send your film link?", "फ़िल्म का लिंक कहाँ भेजें?", "Film ka link kahan bhejein?"),
       ANNIV ? ["We email the film link here, and save your choices to it so you can finish later or let a sibling pay.", "फ़िल्म का लिंक इसी ईमेल पर भेजेंगे, और आपकी पसंद इसी पर सेव रहेगी, बाद में पूरा करें या भाई-बहन से पेमेंट करवाएँ।", "Film ka link isi email pe bhejenge, aur aapki pasand isi pe save rahegi, baad mein poora karein ya bhai-behen se payment karwayein."] :
       ["We email your film link here, and save your choices to it so you can finish later or let Papa pay.", "फ़िल्म का लिंक इसी ईमेल पर भेजेंगे, और आपकी पसंद इसी पर सेव रहेगी, बाद में पूरा करें या पापा से पेमेंट करवाएँ।", "Film ka link isi email pe bhejenge, aur aapki pasand isi pe save rahegi, baad mein poora karein ya Papa se payment karwayein."]),
