@@ -61,7 +61,7 @@
       el("span", {}, tr(en, hi), s === "filming" && m.progress.shots ? ` · ${m.progress.clips}/${m.progress.shots}` : "")))));
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
-    parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within 48 hours.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में 48 घंटे में तैयार।")),
+    parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
     if (m.paid && m.status !== "failed") parts.push(adsBox(m));
     root.replaceChildren(...parts);
@@ -233,7 +233,7 @@
         tick(tr("New music", "नया संगीत"), (v) => { music = v; }),
         tick(tr("Names or title text", "नाम या टाइटल का लिखा"), (v) => { titles = v; }),
         el("label", { class: "field" }, el("span", {}, tr("Tell us what to change", "बताइए क्या बदलना है")), note),
-        el("p", { class: "hint small" }, tr("A person on our team makes your changes and checks them. Usually within 48 hours.", "हमारी टीम का एक व्यक्ति बदलाव करके जाँचता है। आमतौर पर 48 घंटे में।")),
+        el("p", { class: "hint small" }, tr("A person on our team makes your changes and checks them. Usually within a few hours.", "हमारी टीम का एक व्यक्ति बदलाव करके जाँचता है। आमतौर पर कुछ ही घंटों में।")),
         send, status];
     }
   }
