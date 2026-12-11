@@ -468,3 +468,11 @@ html{-webkit-tap-highlight-color:transparent}
 .code-row input{flex:1;min-width:0;font-size:16px;text-transform:uppercase;letter-spacing:.06em}
 .code-row .btn{flex:none}
 .cine .bad-text{color:#b42318}
+/* Exit offer: a bottom sheet on phones, a centred card on computers */
+.exit-sheet{position:fixed;inset:0;z-index:70;background:rgba(10,4,8,.55);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
+.exit-sheet .es-inner{width:min(460px,100%);background:var(--c-bg);color:var(--c-text);border-radius:var(--r-lg,20px) var(--r-lg,20px) 0 0;padding:var(--sp-4) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));text-align:center;display:grid;gap:var(--sp-2)}
+.exit-sheet h2{margin:0;font-family:var(--font-display,inherit);font-size:var(--fs-xl)}
+.exit-sheet p{margin:0 0 var(--sp-2)}
+.exit-sheet s{color:var(--c-muted)}
+.cine .exit-sheet .linkbtn{margin:0 auto}
+@media (min-width:600px){.exit-sheet{align-items:center}.exit-sheet .es-inner{border-radius:var(--r-lg,20px)}}

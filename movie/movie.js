@@ -125,6 +125,38 @@
   const wasPrice = (sku) => (codePrices?.[sku] ? codePrices[sku].was : 0);
   /// The price as shown: the normal price struck through next to the code price, only while a code is on.
   const priceTag = (sku) => (wasPrice(sku) ? [el("s", { class: "was" }, rupees(wasPrice(sku))), " ", rupees(price(sku))] : [rupees(price(sku))]);
+  // Exit offer: the discount in config.exitCode, offered once per phone when someone is about to leave the
+  // order screen (closes the payment pop-up, taps Back, or on a computer moves to close the tab). No timer, no fake deadline.
+  const EXIT_KEY = "sm-exit-offer";
+  async function exitOffer(after) {
+    const code = cfg.exitCode;
+    if (!code || state.code || STEPS[at]?.id !== "order" || document.querySelector(".exit-sheet")) return false;
+    try { if (localStorage.getItem(EXIT_KEY)) return false; } catch { return false; }
+    let r;
+    try { r = await W.api(`code?code=${encodeURIComponent(code)}`); } catch { return false; }
+    const sku = tierOf(state.minutes).sku, p = r.ok && r.prices[sku];
+    if (!p) return false;
+    localStorage.setItem(EXIT_KEY, String(Date.now()));
+    W.track("movie_exit_offer", { code, minutes: state.minutes });
+    const done = (go) => { box.remove(); document.removeEventListener("keydown", esc); if (go) after?.(); };
+    const esc = (e) => { if (e.key === "Escape") done(true); };
+    const off = Math.round((1 - p.rupees / p.was) * 100);
+    const use = el("button", { type: "button", class: "btn block", onclick: () => {
+      codePrices = r.prices; state.code = r.code; save(); W.track("movie_exit_offer_used", { code, minutes: state.minutes });
+      done(false); show(at);
+    } }, T(`Use ${off}% off · pay ${rupees(p.rupees)}`, `${off}% छूट लें · ${rupees(p.rupees)} दें`, `${off}% off lein · ${rupees(p.rupees)} pay karein`));
+    const box = el("div", { class: "exit-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": "exit-h", onclick: (e) => { if (e.target === box) done(true); } },
+      el("div", { class: "es-inner" },
+        el("h2", { id: "exit-h" }, T(`${off}% off your film`, `आपकी फ़िल्म पर ${off}% छूट`, `Aapki film pe ${off}% off`)),
+        el("p", {}, T(`Your film (${L(tierOf(state.minutes).name)}): `, `आपकी फ़िल्म (${L(tierOf(state.minutes).name)}): `, `Aapki film (${L(tierOf(state.minutes).name)}): `),
+          el("s", {}, rupees(p.was)), " ", el("b", {}, rupees(p.rupees)), T(` with code ${r.code}.`, `, कोड ${r.code} के साथ।`, `, code ${r.code} ke saath.`)),
+        use,
+        el("button", { type: "button", class: "linkbtn", onclick: () => done(true) }, T("No thanks", "नहीं, धन्यवाद", "Nahi, thanks"))));
+    document.body.append(box);
+    document.addEventListener("keydown", esc);
+    use.focus();
+    return true;
+  }
   async function applyCode(code, quiet) {
     code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
     if (!code) return T("Type a code first.", "पहले कोड लिखें।", "Pehle code likhein.");
@@ -1374,6 +1406,7 @@
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
         await W.buy(tierOf(state.minutes).sku, { movie: order.id, key: order.key, ...(state.code && codePrices?.[tierOf(state.minutes).sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
+        if (e.cancelled && !forFamily) exitOffer();
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
@@ -1473,7 +1506,14 @@
     show(i);
   }
   next.addEventListener("click", () => go(1));
-  document.querySelector(".wz-back").addEventListener("click", () => go(-1));
+  document.querySelector(".wz-back").addEventListener("click", async () => {
+    if (STEPS[at]?.id === "order" && (await exitOffer(() => go(-1)))) return; // offered once; "No thanks" goes back
+    go(-1);
+  });
+  // On a computer: the pointer leaving through the top of the window, toward the tab's close button.
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) document.addEventListener("mouseout", (e) => {
+    if (!e.relatedTarget && e.clientY <= 0 && !document.getElementById("wizard").hidden) exitOffer();
+  });
   let opened = false;
   function open(stepId) {
     document.getElementById("landing").hidden = true;
@@ -1520,7 +1560,7 @@
   const linkCode = new URLSearchParams(location.search).get("code");
   if (linkCode || state.code) applyCode(linkCode || state.code, true).then((err) => { if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers(); });
 
-  cfg.prices = { movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
+  cfg.prices = { movie_30s: { rupees: 1599 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -1533,7 +1573,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });
