@@ -119,7 +119,26 @@
     [["For the party screen", "पार्टी की स्क्रीन के लिए", "Party ki screen ke liye"], ["4 chapters, from the wedding day to today", "4 हिस्से, शादी के दिन से आज तक", "4 chapters, shaadi ke din se aaj tak"]],
     [["The full story", "पूरी कहानी", "Poori kahani"], ["5 chapters of their life together", "उनके साथ के 5 हिस्से", "Unke saath ke 5 chapters"]],
   ].forEach(([line, story], k) => { TIERS[k].line = line; TIERS[k].list = [TIERS[k].list[0], story]; });
-  const price = (sku) => cfg?.prices?.[sku]?.rupees;
+  // Discount code (typed on the order screen or from a ?code= link). The server prices it; we only show it.
+  let codePrices = null; // { sku: { rupees, was } } while a code is applied
+  const price = (sku) => codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees;
+  const wasPrice = (sku) => (codePrices?.[sku] ? codePrices[sku].was : 0);
+  /// The price as shown: the normal price struck through next to the code price, only while a code is on.
+  const priceTag = (sku) => (wasPrice(sku) ? [el("s", { class: "was" }, rupees(wasPrice(sku))), " ", rupees(price(sku))] : [rupees(price(sku))]);
+  async function applyCode(code, quiet) {
+    code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+    if (!code) return T("Type a code first.", "पहले कोड लिखें।", "Pehle code likhein.");
+    try {
+      const r = await W.api(`code?code=${encodeURIComponent(code)}`);
+      if (!r.ok) throw new Error(r.error);
+      codePrices = r.prices; state.code = r.code; save();
+      W.track("movie_code_applied", { code: r.code });
+      return "";
+    } catch (e) {
+      codePrices = null; if (!quiet || state.code === code) { state.code = ""; save(); }
+      return e.message || T("That code doesn't work.", "यह कोड काम नहीं कर रहा।", "Yeh code kaam nahi kar raha.");
+    }
+  }
   // When the film lands in their email if they pay now: a few hours by length (how long making one takes),
   // and orders that would finish late at night arrive by 10 am (India time), as the order page has always said.
   const READY_HOURS = { 0.5: 2, 1: 3, 2: 4, 3: 5 };
@@ -1263,6 +1282,31 @@
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
     const payLabel = () => { const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`); };
+    // "Have a code?": a small link that opens a box. While a code is on, it says so and can be removed.
+    const codeBox = el("div", { class: "codebox" });
+    const drawCode = (open, msg, typed = "") => {
+      const fits = codePrices && codePrices[tierOf(state.minutes).sku];
+      const which = codePrices ? TIERS.filter((t) => codePrices[t.sku]).map((t) => L(t.name)).join(", ") : "";
+      if (state.code && codePrices) return codeBox.replaceChildren(el("p", { class: "hint small code-on" },
+        fits ? T(`Code ${state.code} applied.`, `कोड ${state.code} लग गया।`, `Code ${state.code} lag gaya.`)
+          : T(`Code ${state.code} works on: ${which}.`, `कोड ${state.code} इन पर चलता है: ${which}।`, `Code ${state.code} in par chalta hai: ${which}.`), " ",
+        el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
+      if (!open) return codeBox.replaceChildren(el("button", { type: "button", class: "linkbtn inline", onclick: () => drawCode(true) }, T("Have a discount code?", "डिस्काउंट कोड है?", "Discount code hai?")));
+      const input = el("input", { type: "text", inputmode: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", maxlength: "24", value: typed, "aria-label": T("Discount code", "डिस्काउंट कोड", "Discount code"), placeholder: T("Code", "कोड", "Code") });
+      const go = el("button", { type: "button", class: "btn ghost small" }, T("Apply", "लगाएँ", "Lagayein"));
+      const apply = async () => {
+        W.busy(go, true, T("Checking…", "जाँच रहे हैं…", "Check kar rahe hain…"));
+        const err = await applyCode(input.value);
+        W.busy(go, false);
+        if (err) return drawCode(true, err, input.value);
+        drawTiersHere(); payBtn.textContent = payLabel(); drawCode();
+      };
+      go.onclick = apply;
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+      codeBox.replaceChildren(el("div", { class: "code-row" }, input, go), msg ? el("p", { class: "hint small bad-text", role: "alert" }, msg) : null);
+      if (!msg) input.focus();
+    };
+    drawCode();
     const payBtn = el("button", { class: "btn block", type: "button", onclick: pay }, payLabel());
     // Meta "AddToCart": the buyer has a film length in hand on the order screen. Once per length per visit.
     const addToCart = () => {
@@ -1272,9 +1316,9 @@
       W.ads.event("AddToCart", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(price(sku)) || undefined });
     };
     addToCart();
-    let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); } },
+    let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); drawCode(); } },
       tierThumb(t),
-      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, rupees(price(t.sku))))));
+      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, ...priceTag(t.sku)))));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
@@ -1328,8 +1372,9 @@
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         W.track("movie_checkout", { minutes: state.minutes, lang: cur, gift: gift() });
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
-        await W.buy(tierOf(state.minutes).sku, { movie: order.id, key: order.key, back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
+        await W.buy(tierOf(state.minutes).sku, { movie: order.id, key: order.key, ...(state.code && codePrices?.[tierOf(state.minutes).sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
+        if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
@@ -1339,7 +1384,7 @@
     async function sendFamilyLink(order) {
       const t = tierOf(state.minutes);
       const r = await W.api("movie", { body: { action: "paylink", id: order.id, key: order.key } });
-      const link = `https://${SITE_LINK}/status/#id=${r.id}&pay=${r.pay}`;
+      const link = `https://${SITE_LINK}/status/#id=${r.id}&pay=${r.pay}${state.code && codePrices?.[t.sku] ? `&code=${state.code}` : ""}`;
       W.track("movie_pay_link_share", { minutes: state.minutes });
       const text = ANNIV ? T(`We're making an anniversary film 🎬 The ${L(t.name)} film is ${rupees(price(t.sku))}. You can pay for it here: ${link}`,
         `हम सालगिरह की फ़िल्म बनवा रहे हैं 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। यहाँ पेमेंट कर सकते हैं: ${link}`,
@@ -1365,7 +1410,7 @@
     drawTiersHere = () => { drawTiersSum(); drawSum(); };
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sumBox,
-      list, storyHint,
+      list, codeBox, storyHint,
       emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
       payBtn,
@@ -1461,7 +1506,7 @@
     const box = document.getElementById("tiers");
     if (!box) return;
     box.replaceChildren(...TIERS.map((t) => el("div", { class: "m-tier" },
-      el("h3", {}, L(t.name)), el("div", { class: "price" }, rupees(price(t.sku))),
+      el("h3", {}, L(t.name)), el("div", { class: "price" }, ...priceTag(t.sku)),
       el("ul", {}, [t.line, ...t.list, ...filmExtras(t.sku)].map((x) => el("li", {}, L(x)))),
       el("button", { class: "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
   }
@@ -1471,6 +1516,9 @@
   // Partner links: shaadimovie.com/?ref=partnername. Kept with the draft and recorded on the order.
   const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   if (ref) { state.ref = ref; save(); }
+  // Discount links: shaadimovie.com/?code=SHAADI10. Checked with the server; a code that doesn't work is dropped quietly.
+  const linkCode = new URLSearchParams(location.search).get("code");
+  if (linkCode || state.code) applyCode(linkCode || state.code, true).then((err) => { if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers(); });
 
   cfg.prices = { movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.

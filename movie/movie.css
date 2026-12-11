@@ -459,3 +459,12 @@ html{-webkit-tap-highlight-color:transparent}
 .mf-card b{margin-top:var(--sp-1)}
 .mf-card small{color:var(--c-muted);font-size:var(--fs-xs);line-height:1.35}
 .mf-card .mf-note{font-style:italic}
+/* Discount codes: the normal price struck through beside the code price, only while a code is applied */
+.price .was{font-weight:400;color:var(--c-muted);text-decoration:line-through;font-size:.85em}
+.codebox{margin:var(--sp-2) 0 0;text-align:center}
+.cine .codebox .linkbtn.inline{display:inline-block;margin:0;min-height:var(--tap)}
+.cine .code-on .linkbtn.inline{min-height:0;padding:0 var(--sp-1)}
+.code-row{display:flex;gap:var(--sp-2);align-items:stretch;max-width:22rem;margin:0 auto}
+.code-row input{flex:1;min-width:0;font-size:16px;text-transform:uppercase;letter-spacing:.06em}
+.code-row .btn{flex:none}
+.cine .bad-text{color:#b42318}

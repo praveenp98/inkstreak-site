@@ -4,7 +4,7 @@
   const { el, tr } = W;
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
-  const id = h.get("id"), key = h.get("key"), payKey = h.get("pay");
+  const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
   let timer;
 
   const STAGES = [
@@ -31,16 +31,19 @@
       return root.replaceChildren(...parts);
     }
     const cfg = await W.config().catch(() => ({}));
-    const rupees = cfg?.prices?.[sku]?.rupees;
+    let rupees = cfg?.prices?.[sku]?.rupees, was = 0, code = "";
+    // The couple's discount code rides along in the link; the server prices it again when the order is made.
+    if (linkCode) try { const r = await W.api(`code?code=${encodeURIComponent(linkCode)}`); if (r.ok && r.prices[sku]) { rupees = r.prices[sku].rupees; was = r.prices[sku].was; code = r.code; } } catch {}
     const status = el("div");
     const btn = el("button", { class: "btn block", type: "button", onclick: async () => {
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
-      try { await W.buy(sku, { movie: id, pay: payKey, back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}` }); }
+      try { await W.buy(sku, { movie: id, pay: payKey, ...(code ? { code } : {}), back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}${code ? `&code=${code}` : ""}` }); }
       catch (e) { if (/already paid/.test(e.data?.error || "")) return loadPay(); status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
       finally { W.busy(btn, false); }
     } }, rupees ? tr(`Pay ₹${Number(rupees).toLocaleString("en-IN")} for their film`, `उनकी फ़िल्म के लिए ₹${Number(rupees).toLocaleString("en-IN")} दें`) : tr("Pay for their film", "उनकी फ़िल्म के लिए पेमेंट करें"));
     parts.push(el("p", { class: "hint" }, tr(`${names || "The couple"} sent you this link to pay for their ${en} Shaadi film, made with AI from their photos and story. They get the film by email; this page only takes the payment.`,
       `${names || "जोड़े"} ने यह लिंक अपनी ${hi} शादी फ़िल्म के पेमेंट के लिए भेजा है, जो उनकी फ़ोटो और कहानी से AI द्वारा बनेगी। फ़िल्म उन्हें ईमेल पर मिलेगी; यह पेज सिर्फ़ पेमेंट के लिए है।`)),
+      was ? el("p", { class: "hint" }, tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, `₹${Number(was).toLocaleString("en-IN")}`), ` ₹${Number(rupees).toLocaleString("en-IN")}`) : null,
       btn, status, el("p", { class: "hint small", style: "margin-top:12px" }, tr("One payment by UPI or card. Full refund if the film can't be made.", "UPI या कार्ड से एक बार पेमेंट। फ़िल्म न बन पाए तो पूरा पैसा वापस।"), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""));
     root.replaceChildren(...parts);
   }

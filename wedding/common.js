@@ -327,7 +327,7 @@
     q.delete("ink_order"); q.delete("ink_cancel");
     const back = extra.back || location.pathname + (q.toString() ? `?${q}` : "") + location.hash;
     const order = await api("order", { body: { sku, pass: getPass(), ...extra, back, ads: ads.payload() } });
-    ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number((cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
+    ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(order.amount || (cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
     if (order.razorpay) return payInPage(order, back);
