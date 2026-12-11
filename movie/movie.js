@@ -1400,7 +1400,7 @@
   const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   if (ref) { state.ref = ref; save(); }
 
-  cfg.prices = { movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } };
+  cfg.prices = { movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -1413,7 +1413,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5000 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1499 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });
