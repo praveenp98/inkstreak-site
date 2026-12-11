@@ -42,7 +42,8 @@
     paid.forEach((o) => { if (o.ref) refs[o.ref] = (refs[o.ref] || 0) + 1; });
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
-        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads")),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
@@ -52,6 +53,32 @@
           el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
+  }
+
+  // Which keys are set (names only), whether films are on fal or the backup (Replicate), and a one-tap test of the backup.
+  async function health() {
+    clearTimeout(timer);
+    app.replaceChildren(el("p", {}, "Loading…"));
+    const h = await call("movie-admin?health=1");
+    const out = el("div", {});
+    const row = (name, ok, extra = "") => el("tr", {}, el("td", {}, name), el("td", {}, ok ? "✓" : "✗ missing"), el("td", { class: "small muted" }, extra));
+    const test = el("button", { class: "btn", type: "button", onclick: async () => {
+      test.disabled = true; test.textContent = "Testing… (up to a minute)";
+      try {
+        const r = await call("movie-admin", { action: "backuptest" });
+        const line = (label, x) => el("li", {}, `${x?.ok ? "✓" : "✗"} ${label}`, x && !x.ok ? el("div", { class: "small" }, x.error || "") : null,
+          x?.url ? el("div", { class: "small" }, el("a", { href: x.url, target: "_blank", rel: "noopener" }, "open file")) : null);
+        out.replaceChildren(el("div", { class: `notice ${r.ok ? "" : "bad"}` }, r.ok ? "The backup works: if fal fails, films carry on by themselves." : (r.note || "The backup isn't ready yet: see below.")),
+          el("ul", {}, line(`fal.ai: ${r.fal?.ok ? "working" : "not working"}`, r.fal), line("File storage (Vercel Blob)", r.storage), line("Video tools on our own server", r.ownServerVideo), line("Replicate (made one short voice line, about ₹0.1)", r.replicate)));
+      } catch (e) { out.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+      test.disabled = false; test.textContent = "Test the backup again";
+    } }, "Test the backup");
+    app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "System check"),
+      el("div", { class: `notice ${h.usingBackup ? "bad" : ""}` }, h.usingBackup ? `Films are being made on the backup (Replicate) because fal failed: ${h.falDownBecause || "switched on by hand"}` : "Films are made on fal.ai. If fal fails, they move to the backup by themselves."),
+      el("table", { class: "a-list" }, el("tr", {}, ...["Key", "", ""].map((t) => el("th", {}, t))),
+        ...Object.entries(h.set).map(([k, ok]) => row(k, ok, k === "REPLICATE_API_TOKEN" ? "the backup for fal (replicate.com)" : k === "BLOB_READ_WRITE_TOKEN" ? "file storage for the backup" : ""))),
+      el("p", { style: "margin-top:16px" }, test), out);
   }
 
   // People who gave their number before their free First Look. Follow up by hand, and only with "remind me" ticked.
