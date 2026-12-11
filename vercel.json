@@ -30,6 +30,7 @@
     { "src": "/shipping/?", "dest": "/movie/legal/shipping.html" },
     { "src": "/unsubscribe/?", "dest": "/movie/unsubscribe/index.html" },
     { "src": "/robots\\.txt", "dest": "/movie/robots.txt" },
-    { "src": "/sitemap\\.xml", "dest": "/movie/sitemap.xml" }
+    { "src": "/sitemap\\.xml", "dest": "/movie/sitemap.xml" },
+    { "src": "/hackathon-frame/?", "dest": "/movie/hackathon-frame.html" }
   ]
 }
