@@ -368,6 +368,8 @@
         description: rz.description,
         prefill: rz.prefill || {},
         theme: { color: "#86202F" },
+        // UPI first (most of our buyers pay by UPI); the other ways stay below it.
+        config: { display: { blocks: { upi: { name: tr("Pay by UPI", "UPI से पेमेंट"), instruments: [{ method: "upi" }] } }, sequence: ["block.upi"], preferences: { show_default_blocks: true } } },
         handler: async (r) => {
           const box = el("div", { role: "status", style: "position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(255,255,255,.94);padding:24px;text-align:center;font-size:1.1rem;color:#222" },
             el("div", {}, el("div", { style: "font-size:2.4rem;margin-bottom:10px" }, "⏳"), tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…")));

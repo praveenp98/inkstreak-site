@@ -120,6 +120,21 @@
     [["The full story", "पूरी कहानी", "Poori kahani"], ["5 chapters of their life together", "उनके साथ के 5 हिस्से", "Unke saath ke 5 chapters"]],
   ].forEach(([line, story], k) => { TIERS[k].line = line; TIERS[k].list = [TIERS[k].list[0], story]; });
   const price = (sku) => cfg?.prices?.[sku]?.rupees;
+  // When the film lands in their email if they pay now: a few hours by length (how long making one takes),
+  // and orders that would finish late at night arrive by 10 am (India time), as the order page has always said.
+  const READY_HOURS = { 0.5: 2, 1: 3, 2: 4, 3: 5 };
+  function etaText() {
+    const hrs = READY_HOURS[state.minutes] || 4;
+    const istHour = (d) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(d));
+    const now = new Date(), ready = new Date(Math.ceil((now.getTime() + hrs * 3600e3) / 900e3) * 900e3); // next quarter hour
+    const h = istHour(ready);
+    if (h >= 23 || h < 8) {
+      const today = istHour(now) < 8;
+      return T(`in your email by 10 am ${today ? "today" : "tomorrow"}`, `${today ? "आज" : "कल"} सुबह 10 बजे तक आपके ईमेल पर`, `${today ? "aaj" : "kal"} subah 10 baje tak aapke email pe`);
+    }
+    const at = ready.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])m/i, (_, x) => ` ${x.toLowerCase()}m`);
+    return T(`in your email within ${hrs} hours (by ${at})`, `${hrs} घंटे में आपके ईमेल पर (${at} तक)`, `${hrs} ghante mein aapke email pe (${at} tak)`);
+  }
   const carted = new Set(); // film lengths already reported to Meta as AddToCart this visit
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
   const tierOf = (m) => TIERS.find((t) => t.m === m) || TIERS[2];
@@ -1271,7 +1286,8 @@
     const drawTiersAll = drawTiersHere;
     drawTiersHere = () => { drawTiersAll(); drawStoryHint(); };
     drawTiersHere();
-    async function pay() {
+    async function pay(forFamily) {
+      forFamily = forFamily === true;
       status.replaceChildren();
       STEPS.forEach(compile); FUN.forEach(compile);
       const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
@@ -1290,6 +1306,10 @@
       try {
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
+        if (!order && state.order) { // another length picked after the order was saved: change it, don't upload everything again
+          try { await W.api("movie", { body: { action: "length", id: state.order.id, key: state.order.key, minutes: state.minutes } }); order = state.order; state.orderFor = JSON.stringify([state.minutes]); save(); }
+          catch (e) { if (/already paid/.test(e.data?.error || "")) throw e; }
+        }
         if (!order) {
           const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE };
           order = await W.api("movie", { body: { device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(ANNIV ? { kind: "anniversary" } : {}) } });
@@ -1304,6 +1324,7 @@
           mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
           localStorage.setItem(MINE, JSON.stringify(mine));
         }
+        if (forFamily) return await sendFamilyLink(order);
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
         W.track("movie_checkout", { minutes: state.minutes, lang: cur, gift: gift() });
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
@@ -1313,18 +1334,37 @@
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
     }
-    const shareLink = () => {
+    // Family pays: the film's order is saved first (same as paying), then a payment-only link goes on WhatsApp.
+    // That link opens a page with the names, length and a pay button: never the photos, story or film.
+    async function sendFamilyLink(order) {
       const t = tierOf(state.minutes);
-      const link = `https://${SITE_LINK}/${K("", "anniversary/")}?ref=family#order`;
+      const r = await W.api("movie", { body: { action: "paylink", id: order.id, key: order.key } });
+      const link = `https://${SITE_LINK}/status/#id=${r.id}&pay=${r.pay}`;
       W.track("movie_pay_link_share", { minutes: state.minutes });
-      if (ANNIV) return W.openWhatsApp(T(`We're making an anniversary film 🎬 The ${L(t.name)} film is ${rupees(price(t.sku))}. Have a look: ${link}`,
-        `हम सालगिरह की फ़िल्म बनवा रहे हैं 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। देखिए: ${link}`,
-        `Hum saalgirah ki film banwa rahe hain 🎬 ${L(t.name)} ki film ${rupees(price(t.sku))} ki hai. Dekhiye: ${link}`));
-      W.openWhatsApp(T(`Our love story is becoming a film 🎬 The ${L(t.name)} film is ${rupees(price(t.sku))}. Have a look: ${link}`,
-        `हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। देखिए: ${link}`,
-        `Hamari love story film ban rahi hai 🎬 ${L(t.name)} ki film ${rupees(price(t.sku))} ki hai. Dekhiye: ${link}`));
+      const text = ANNIV ? T(`We're making an anniversary film 🎬 The ${L(t.name)} film is ${rupees(price(t.sku))}. You can pay for it here: ${link}`,
+        `हम सालगिरह की फ़िल्म बनवा रहे हैं 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। यहाँ पेमेंट कर सकते हैं: ${link}`,
+        `Hum saalgirah ki film banwa rahe hain 🎬 ${L(t.name)} ki film ${rupees(price(t.sku))} ki hai. Yahan payment kar sakte hain: ${link}`)
+        : T(`Our love story is becoming a film 🎬 The ${L(t.name)} film is ${rupees(price(t.sku))}. You can pay for it here: ${link}`,
+        `हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। यहाँ पेमेंट कर सकते हैं: ${link}`,
+        `Hamari love story film ban rahi hai 🎬 ${L(t.name)} ki film ${rupees(price(t.sku))} ki hai. Yahan payment kar sakte hain: ${link}`);
+      location.href = W.waLink(text); // a new tab would be blocked here: this runs after the order is saved, not right on the tap
+    }
+    const shareLink = () => pay(true);
+    // Names · look · when the film arrives if they pay now (ticks every minute, follows the length they pick).
+    const look = LOOKS.find((o) => o[0] === A.look);
+    const sumBox = el("div", { class: "summary" });
+    const drawSum = () => {
+      if (sumBox.dataset.drawn && !sumBox.isConnected) return clearInterval(sumTimer); // left the order screen
+      sumBox.dataset.drawn = "1";
+      const who = A.bride && A.groom ? `${A.bride} & ${A.groom}` : ANNIV ? coupleNames() : "";
+      sumBox.replaceChildren(...[who, look ? T(look[2], look[3], look[4]) : ""].filter(Boolean).flatMap((x) => [x, " · "]), el("b", {}, etaText()));
     };
+    const sumTimer = setInterval(drawSum, 30000);
+    drawSum();
+    const drawTiersSum = drawTiersHere;
+    drawTiersHere = () => { drawTiersSum(); drawSum(); };
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
+      sumBox,
       list, storyHint,
       emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,

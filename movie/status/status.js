@@ -4,7 +4,7 @@
   const { el, tr } = W;
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
-  const id = h.get("id"), key = h.get("key");
+  const id = h.get("id"), key = h.get("key"), payKey = h.get("pay");
   let timer;
 
   const STAGES = [
@@ -16,8 +16,38 @@
   ];
   const ORDER = { draft: -1, paid: 0, writing: 1, filming: 2, review: 3, assembling: 3, ready: 3, delivered: 4, changes: 4, failed: 1 };
 
+  // ---------- family payment link (#id=...&pay=...): pay for the couple's film; nothing else of theirs is shown ----------
+  const PRICE = { 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
+  async function loadPay() {
+    let p;
+    try { p = (await W.api(`movie?id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}`)).pay; }
+    catch (e) { return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")), el("p", { class: "hint" }, tr("Ask the couple to send the payment link again.", "जोड़े से पेमेंट लिंक फिर से भेजने को कहें।"))); }
+    if (!p) return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")));
+    const names = p.kind === "anniversary" && !(p.names.bride || p.names.groom) ? p.names.nicknames : [p.names.bride, p.names.groom].filter(Boolean).join(" & ");
+    const [sku, en, hi] = PRICE[p.minutes] || PRICE[2];
+    const parts = [el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")), el("h1", {}, names || tr("A Shaadi film", "एक शादी फ़िल्म"))];
+    if (p.paid) {
+      parts.push(el("div", { class: "notice" }, tr("This film is paid for. Thank you! The couple gets the film by email as soon as it's ready.", "इस फ़िल्म का पेमेंट हो चुका है। धन्यवाद! फ़िल्म तैयार होते ही जोड़े को ईमेल पर मिल जाएगी।")));
+      return root.replaceChildren(...parts);
+    }
+    const cfg = await W.config().catch(() => ({}));
+    const rupees = cfg?.prices?.[sku]?.rupees;
+    const status = el("div");
+    const btn = el("button", { class: "btn block", type: "button", onclick: async () => {
+      status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
+      try { await W.buy(sku, { movie: id, pay: payKey, back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}` }); }
+      catch (e) { if (/already paid/.test(e.data?.error || "")) return loadPay(); status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
+      finally { W.busy(btn, false); }
+    } }, rupees ? tr(`Pay ₹${Number(rupees).toLocaleString("en-IN")} for their film`, `उनकी फ़िल्म के लिए ₹${Number(rupees).toLocaleString("en-IN")} दें`) : tr("Pay for their film", "उनकी फ़िल्म के लिए पेमेंट करें"));
+    parts.push(el("p", { class: "hint" }, tr(`${names || "The couple"} sent you this link to pay for their ${en} Shaadi film, made with AI from their photos and story. They get the film by email; this page only takes the payment.`,
+      `${names || "जोड़े"} ने यह लिंक अपनी ${hi} शादी फ़िल्म के पेमेंट के लिए भेजा है, जो उनकी फ़ोटो और कहानी से AI द्वारा बनेगी। फ़िल्म उन्हें ईमेल पर मिलेगी; यह पेज सिर्फ़ पेमेंट के लिए है।`)),
+      btn, status, el("p", { class: "hint small", style: "margin-top:12px" }, tr("One payment by UPI or card. Full refund if the film can't be made.", "UPI या कार्ड से एक बार पेमेंट। फ़िल्म न बन पाए तो पूरा पैसा वापस।"), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""));
+    root.replaceChildren(...parts);
+  }
+
   async function load() {
     clearTimeout(timer);
+    if (id && payKey && !key) return loadPay();
     if (!id || !key) return root.replaceChildren(el("h2", {}, tr("This link is incomplete", "यह लिंक अधूरा है")), el("p", { class: "hint" }, tr("Open the private link from your order or WhatsApp.", "ऑर्डर या WhatsApp वाला प्राइवेट लिंक खोलें।")));
     let m;
     try { m = (await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`)).movie; }
