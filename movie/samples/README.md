@@ -11,6 +11,7 @@ The movie page only shows a sample when it is listed in `manifest.json`. Until t
 | `{look}-{tradition}.mp4` + `.webp` | Optional clip for a tradition: `hindu`, `muslim`, `sikh`, `christian`, `jain`, `mixed` | same | add `"animated-sikh"` etc. to `"styles"` |
 | `{look}-in-1.webp`, `{look}-in-2.webp` | The sample couple's 2 input photos for that look | ≤15 KB each | add the look to `"inputs"` |
 | `full.mp4` | The whole sample film with sound, opened from "Sound on" on the first screen | 720x1280, ≤3.5 MB | `"full": true` |
+| `anniv-hero.mp4` + `.webp`, `anniv-full.mp4`, `anniv-in-1/2.webp` | Anniversary page sample. A made-up couple (AI-generated people, not real), labelled so on the page | as hero / full | `"anniv": true`, `"annivFull": true` |
 | `style-{vibe}.mp4` + `.webp` | 15 s sample per feel on the style step: `bollywood`, `royal`, `fairytale`, `comedy`, `travel`; ends on "Create yours" | 540x960, music kept (plays muted, tap for sound), ≤2.2 MB | add the vibe to `"vibes"` |
 | `tier-{sku}.mp4` + `.webp` | 5 s sample per length: `movie_30s`, `movie_1`, `movie_2`, `movie_3` | small, muted | add the sku to `"tiers"` |
 
