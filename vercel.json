@@ -6,6 +6,7 @@
     { "src": "/movie/?", "status": 308, "headers": { "Location": "/" } },
     { "src": "/movie/status/?", "status": 308, "headers": { "Location": "/status/" } },
     { "src": "/movie/admin/?", "status": 308, "headers": { "Location": "/admin/" } },
+    { "src": "/movie/anniversary/?", "status": 308, "headers": { "Location": "/anniversary/" } },
     { "src": "/index\\.html", "status": 308, "headers": { "Location": "/" } },
     { "src": "/wedding/?", "status": 308, "headers": { "Location": "https://inkstreak.app/wedding/" } },
     { "src": "/(write|wrapped|create|studio|shaadi|w|go|guide|img)(/.*)?", "status": 308, "headers": { "Location": "https://inkstreak.app/$1$2" } },
@@ -18,6 +19,7 @@
     { "src": "/admin/?(.*)", "headers": { "x-robots-tag": "noindex", "cache-control": "no-store" }, "continue": true },
 
     { "src": "/", "dest": "/movie/index.html" },
+    { "src": "/anniversary/?", "dest": "/movie/anniversary/index.html" },
     { "src": "/status/?", "dest": "/movie/status/index.html" },
     { "src": "/admin/?", "dest": "/movie/admin/index.html" },
     { "src": "/terms/?", "dest": "/movie/legal/terms.html" },
