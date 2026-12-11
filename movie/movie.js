@@ -100,12 +100,15 @@
   const C = () => (gift() ? K(T("the couple", "दूल्हा-दुल्हन", "dulha-dulhan"), T("the two of them", "वे दोनों", "woh dono")) : T("you two", "आप दोनों", "aap dono"));
   const Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+  // "For the sangeet screen" runs through this wedding season's last sangeet (12 Dec); after that the line
+  // speaks to any function, so it switches by itself.
+  const SANGEET_OVER = Date.now() >= Date.parse("2026-12-13T00:00:00+05:30");
   const TIERS = [
     { m: 0.5, sku: "movie_30s", name: ["30 seconds", "30 सेकंड", "30 second"], line: ["For WhatsApp status", "WhatsApp स्टेटस के लिए", "WhatsApp status ke liye"], icon: "📱",
       list: [["4 film scenes", "4 फ़िल्मी सीन", "4 filmi scenes"], ["A short teaser of your story", "आपकी कहानी का छोटा टीज़र", "Aapki kahani ka chhota teaser"]] },
     { m: 1, sku: "movie_1", name: ["1 minute", "1 मिनट", "1 minute"], line: ["For the family group", "फ़ैमिली ग्रुप के लिए", "Family group ke liye"], icon: "👨‍👩‍👧",
       list: [["9 film scenes", "9 फ़िल्मी सीन", "9 filmi scenes"], ["2 chapters of the story", "कहानी के 2 हिस्से", "Kahani ke 2 chapters"]] },
-    { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], line: ["For the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"], icon: "📺", best: true,
+    { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], line: SANGEET_OVER ? ["For the big screen at any function", "किसी भी फ़ंक्शन की बड़ी स्क्रीन के लिए", "Kisi bhi function ki badi screen ke liye"] : ["For the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"], icon: "📺", best: true,
       list: [["20 film scenes", "20 फ़िल्मी सीन", "20 filmi scenes"], ["4 chapters, from first hello to the wedding", "4 हिस्से, पहली मुलाक़ात से शादी तक", "4 chapters, pehli mulaqat se shaadi tak"]] },
     { m: 3, sku: "movie_3", name: ["3 minutes", "3 मिनट", "3 minute"], line: ["The full story", "पूरी कहानी", "Poori kahani"], icon: "🎬",
       list: [["31 film scenes", "31 फ़िल्मी सीन", "31 filmi scenes"], ["5 chapters, the complete love story", "5 हिस्से, पूरी प्रेम कहानी", "5 chapters, poori love story"]] },
@@ -1075,7 +1078,8 @@
   let barTimer = 0;
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
     failedFinal: () => T("That didn't come out right, sorry. Carry on with your story; your film is made after you order.", "ठीक से नहीं बना, माफ़ी। अपनी कहानी आगे बढ़ाइए, फ़िल्म ऑर्डर के बाद बनेगी।", "Theek se nahi bana, sorry. Apni kahani aage badhao, film order ke baad banegi."),
-    limit: () => T("You've already got your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
+    limitGone: () => T("You've already had your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
+    limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
     daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
   async function makeJhalak() {
@@ -1091,6 +1095,7 @@
     } catch (e) {
       const c = e.data?.code;
       if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "" }; W.track("movie_jhalak_limited", {}); }
+      else if (c === "tries") { state.jhalak = { status: "failed", retry: false }; W.track("movie_jhalak_failed", { final: true }); }
       else if (c === "daily") { state.jhalak = { status: "daily" }; W.track("movie_jhalak_limited", { daily: true }); }
       else if (c === "closed") state.jhalak = { status: "soon" };
       else if (c === "missing_prereqs") { state.lead = ""; state.leadFor = ""; await saveLead(); state.jhalak = { status: "failed", retry: Boolean(state.lead) }; }
@@ -1194,7 +1199,7 @@
     });
     if (jBusy) slot.append(progressView());
     else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), cont);
-    else if (j.status === "limit") slot.append(el("div", { class: "notice" }, jMsg.limit()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont);
+    else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont].filter(Boolean));
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
     else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont);
@@ -1219,19 +1224,22 @@
         : [["romantic", "Romantic", "रोमांटिक", "Romantic"], ["royal", "Royal and grand", "शाही", "Shahi"], ["sufi", "Sufi", "सूफ़ी", "Sufi"], ["classical", "Indian classical", "शास्त्रीय", "Classical"], ["upbeat", "Fun and upbeat", "मस्ती भरा", "Masti bhara"]], Object.assign(() => {}, { toggle: false }), T("Music mood", "संगीत का मूड", "Music ka mood")),
       el("label", { class: "field" }, el("span", {}, T("Words on screen", "स्क्रीन पर शब्द", "Screen pe shabd")), sel),
       el("span", { class: "label" }, T("Where will it play?", "कहाँ चलाएँगे?", "Kahan chalayenge?")),
-      options(() => state.format, (v) => { state.format = v; }, [["vertical", "📱", ["Phone", "फ़ोन", "Phone"], ["For WhatsApp and Instagram", "WhatsApp-Instagram के लिए", "WhatsApp aur Instagram ke liye"]], ["wide", "📺", ["Big screen", "बड़ी स्क्रीन", "Badi screen"], ANNIV ? ["For the party or TV", "पार्टी या TV के लिए", "Party ya TV ke liye"] : ["For the sangeet or TV", "संगीत या TV के लिए", "Sangeet ya TV ke liye"]]]),
+      options(() => state.format, (v) => { state.format = v; }, [["vertical", "📱", ["Phone", "फ़ोन", "Phone"], ["For WhatsApp and Instagram", "WhatsApp-Instagram के लिए", "WhatsApp aur Instagram ke liye"]], ["wide", "📺", ["Big screen", "बड़ी स्क्रीन", "Badi screen"], ANNIV ? ["For the party or TV", "पार्टी या TV के लिए", "Party ya TV ke liye"] : SANGEET_OVER ? ["For a function or TV", "फ़ंक्शन या TV के लिए", "Function ya TV ke liye"] : ["For the sangeet or TV", "संगीत या TV के लिए", "Sangeet ya TV ke liye"]]]),
       ANNIV ? el("div", { class: "grid2" }, field(["Anniversary date", "सालगिरह की तारीख़", "Saalgirah ki date"], "anniversaryDate", { type: "date" }), field(["Their city", "उनका शहर", "Unka shehar"], "weddingCity", { ph: ["Jaipur", "जयपुर", "Jaipur"] }))
         : el("div", { class: "grid2" }, field(["Wedding date", "शादी की तारीख़", "Shaadi ki date"], "weddingDate", { type: "date" }), field(["City", "शहर", "Shehar"], "weddingCity", { ph: ["Udaipur", "उदयपुर", "Udaipur"] })),
       FUN.length ? fun : null];
   }
 
   // ---------- 10. order ----------
+  // A sample picture on each length (the 30-second card plays its own sample clip). All made with AI.
+  const TIER_POSTER = ANNIV ? { movie_1: "anniv-hero", movie_2: "kavya", movie_3: "style-royal" } : { movie_1: "kavya", movie_2: "style-royal", movie_3: "anniv-hero" };
   function tierThumb(t) {
     const box = el("span", { class: "thumb", "aria-hidden": "true" });
     if (samples.tiers.includes(t.sku)) {
       const v = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "none", poster: `/movie/samples/tier-${t.sku}.webp`, src: `/movie/samples/tier-${t.sku}.mp4` });
       v.muted = true; box.append(v);
-    } else box.classList.add("none");
+    } else if (TIER_POSTER[t.sku]) box.append(el("img", { class: "s", src: `/movie/samples/${TIER_POSTER[t.sku]}.webp`, alt: "", loading: "lazy", decoding: "async" }));
+    else box.classList.add("none");
     return box;
   }
   /// Enough of their story to write lines from: how they met, plus how it started or how it became official.
@@ -1316,12 +1324,7 @@
         `हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 ${L(t.name)} की फ़िल्म ${rupees(price(t.sku))} की है। देखिए: ${link}`,
         `Hamari love story film ban rahi hai 🎬 ${L(t.name)} ki film ${rupees(price(t.sku))} ki hai. Dekhiye: ${link}`));
     };
-    const look = LOOKS.find((o) => o[0] === A.look);
-    const sum = [A.bride && A.groom ? `${A.bride} & ${A.groom}` : "", look ? T(look[2], look[3], look[4]) : "",
-      ANNIV && yearsTogether() ? T(`${yearsTogether()} years together`, `${yearsTogether()} साल साथ`, `${yearsTogether()} saal saath`) : "",
-      A.weddingCity, !ANNIV && A.weddingDate ? W.formatDate(A.weddingDate, cur === "hi" ? "hi" : "en") : ""].filter(Boolean).join(" · ");
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
-      sum ? el("div", { class: "summary" }, sum) : null,
       list, storyHint,
       emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
