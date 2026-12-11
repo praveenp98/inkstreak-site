@@ -59,6 +59,14 @@
     root.replaceChildren(...parts);
   }
 
+  // Films paid for on this phone: shaadimovie.com shows a "Your film" link back to them (only after payment).
+  function rememberPaid(m) {
+    try {
+      const list = JSON.parse(localStorage.getItem("ink-movie-paid") || "[]").filter((x) => x.id !== id);
+      localStorage.setItem("ink-movie-paid", JSON.stringify([{ id, key, names: `${m.names.bride} & ${m.names.groom}`, at: Date.now() }, ...list].slice(0, 5)));
+    } catch {}
+  }
+
   async function load() {
     clearTimeout(timer);
     if (id && payKey && !key) return loadPay();
@@ -66,6 +74,7 @@
     let m;
     try { m = (await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`)).movie; }
     catch (e) { root.replaceChildren(el("div", { class: "notice bad" }, e.message)); timer = setTimeout(load, 30000); return; }
+    if (m.paid) rememberPaid(m);
     draw(m);
     if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes"].includes(m.status) || m.final ? 60000 : 15000);
   }

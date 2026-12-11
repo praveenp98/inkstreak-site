@@ -18,6 +18,19 @@
   const K = (wedding, anniv) => (ANNIV ? anniv : wedding);
   const DRAFT = K("ink-movie-draft", "ink-anniv-draft");
   const MINE = "ink-movie-mine";
+  // A film paid for on this phone (the status page records it once payment is confirmed): a bar under the
+  // header leads back to its private page. Never shown before a payment.
+  (() => {
+    let paid = [];
+    try { paid = JSON.parse(localStorage.getItem("ink-movie-paid") || "[]").filter((x) => x && x.id && x.key); } catch {}
+    const top = document.querySelector("header.wtop");
+    if (!paid.length || !top) return;
+    const f = paid[0];
+    top.append(el("a", { class: "mine-bar", href: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(f.id)}&key=${encodeURIComponent(f.key)}` },
+      el("span", { "aria-hidden": "true" }, "🎬"),
+      el("span", { class: "mine-t" }, el("span", { "data-hi": "आपकी फ़िल्म", "data-hg": "Aapki film" }, "Your film"), f.names ? `: ${f.names}` : ""),
+      el("span", { class: "mine-go", "aria-hidden": "true" }, "→")));
+  })();
   const LK = "ink-movie-ui";
   // The free AI picture's name, in one place so it can be renamed everywhere.
   const JHALAK_NAME = { en: "First Look", hg: "Pehli Jhalak", hi: "पहली झलक" };
