@@ -186,6 +186,31 @@
     const at = ready.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])m/i, (_, x) => ` ${x.toLowerCase()}m`);
     return T(`in your email within ${hrs} hours (by ${at})`, `${hrs} घंटे में आपके ईमेल पर (${at} तक)`, `${hrs} ghante mein aapke email pe (${at} tak)`);
   }
+  /// "Your wedding is on Sat, 13 Dec. Order now and it's in your email by 8:45 pm." Only when they gave a date
+  /// in the next 30 days (India time); otherwise nothing, and the summary's delivery time is enough.
+  function dateLine() {
+    const raw = ANNIV ? A.anniversaryDate : A.weddingDate;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw || "")) return "";
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()); // YYYY-MM-DD
+    const days = Math.round((Date.parse(raw) - Date.parse(today)) / 864e5);
+    if (days < 0 || days > 30) return "";
+    const d = new Date(`${raw}T12:00:00+05:30`).toLocaleDateString(cur === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
+    const eta = etaText();
+    // The day (India time) the film lands: today, or tomorrow when it lands late at night (by 10 am, as etaText says).
+    const hrs = READY_HOURS[state.minutes] || 4, istDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(t));
+    const at = Math.ceil((Date.now() + hrs * 3600e3) / 900e3) * 900e3; // same rounding as etaText
+    const istHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(new Date(at)));
+    const ready = istHour >= 23 ? istDay(at + 12 * 3600e3) : istDay(at); // late at night: lands the next morning
+    const spare = Math.round((Date.parse(raw) - Date.parse(ready)) / 864e5);
+    if (spare < 0) return "";
+    if (spare >= 1) return ANNIV
+      ? T(`The anniversary is on ${d}. Order now and you'll have the film ${spare === 1 ? "a day" : `${spare} days`} before it.`, `सालगिरह ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Saalgirah ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`)
+      : T(`Your wedding is on ${d}. Order now and you'll have your film ${spare === 1 ? "a day" : `${spare} days`} before it.`, `आपकी शादी ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Aapki shaadi ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`);
+    if (days === 0) return ANNIV ? T(`The anniversary is today. Order now and it's ${eta}.`, `सालगिरह आज है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Saalgirah aaj hai. Abhi order karein, film ${eta}.`)
+      : T(`Your wedding is today. Order now and it's ${eta}.`, `आपकी शादी आज है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Aapki shaadi aaj hai. Abhi order karein, film ${eta}.`);
+    return ANNIV ? T(`The anniversary is on ${d}. Order now and it's ${eta}.`, `सालगिरह ${d} को है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Saalgirah ${d} ko hai. Abhi order karein, film ${eta}.`)
+      : T(`Your wedding is on ${d}. Order now and it's ${eta}.`, `आपकी शादी ${d} को है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Aapki shaadi ${d} ko hai. Abhi order karein, film ${eta}.`);
+  }
   const carted = new Set(); // film lengths already reported to Meta as AddToCart this visit
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
   const tierOf = (m) => TIERS.find((t) => t.m === m) || TIERS[2];
@@ -1440,21 +1465,29 @@
     // Names · look · when the film arrives if they pay now (ticks every minute, follows the length they pick).
     const look = LOOKS.find((o) => o[0] === A.look);
     const sumBox = el("div", { class: "summary" });
+    const dateBox = el("div");
     const drawSum = () => {
       if (sumBox.dataset.drawn && !sumBox.isConnected) return clearInterval(sumTimer); // left the order screen
       sumBox.dataset.drawn = "1";
       const who = A.bride && A.groom ? `${A.bride} & ${A.groom}` : ANNIV ? coupleNames() : "";
-      sumBox.replaceChildren(...[who, look ? T(look[2], look[3], look[4]) : ""].filter(Boolean).flatMap((x) => [x, " · "]), el("b", {}, etaText()));
+      const fl = state.jhalak?.image && ["ok", "limit"].includes(state.jhalak.status) ? el("img", { class: "sum-fl", src: state.jhalak.image, alt: T("Your First Look", "आपकी पहली झलक", "Aapki Pehli Jhalak") }) : null;
+      const line = el("span", {}, ...[who, look ? T(look[2], look[3], look[4]) : ""].filter(Boolean).flatMap((x) => [x, " · "]), el("b", {}, etaText()));
+      sumBox.classList.toggle("has-fl", Boolean(fl));
+      sumBox.replaceChildren(...[fl, line].filter(Boolean));
+      dateBox.replaceChildren(...(dateLine() ? [el("p", { class: "date-line" }, dateLine())] : []));
     };
     const sumTimer = setInterval(drawSum, 30000);
     drawSum();
     const drawTiersSum = drawTiersHere;
     drawTiersHere = () => { drawTiersSum(); drawSum(); };
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
-      sumBox,
+      sumBox, dateBox,
       list, codeBox, storyHint,
       emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
+      el("ul", { class: "trust" },
+        el("li", {}, T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")),
+        el("li", {}, T("1 round of changes included, free.", "1 बार बदलाव मुफ़्त शामिल।", "1 baar changes free mein shamil."))),
       payBtn,
       el("p", { class: "payline" }, T("One payment. UPI or card. Full refund if we can't make your film.", "एक बार पेमेंट। UPI या कार्ड। फ़िल्म न बने तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. Film na bane to poora paisa wapas.")),
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),

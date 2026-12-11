@@ -483,3 +483,10 @@ html{-webkit-tap-highlight-color:transparent}
 .cine .tier .tier-tag,.cine .tier .tick{font-size:var(--fs-xs)}
 .tier:not([aria-pressed=true]){opacity:.92}
 @media (prefers-reduced-motion:reduce){.tier .tick{transition:none}}
+/* Order screen: First Look beside the summary, the wedding-date line, and the two promises above the pay button */
+.summary.has-fl{display:flex;gap:var(--sp-3);align-items:center}
+.summary .sum-fl{width:52px;height:69px;flex:none;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--c-line)}
+.date-line{margin:calc(-1 * var(--sp-1)) 0 var(--sp-3);color:var(--c-accent);font-weight:600;font-size:var(--fs-sm)}
+.trust{list-style:none;margin:var(--sp-3) 0;padding:0;display:grid;gap:var(--sp-1);font-size:var(--fs-sm);color:var(--c-text-2)}
+.trust li{position:relative;padding-left:1.4em}
+.trust li::before{content:"✓";position:absolute;left:0;color:var(--c-gold-deep);font-weight:700}
