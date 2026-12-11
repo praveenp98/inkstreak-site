@@ -5,7 +5,18 @@
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
-  let timer;
+  let timer, hintTimer;
+  // What each step really does, shown one line at a time under the step that's running (no made-up progress).
+  const HINTS = {
+    paid: [["Starting your film", "आपकी फ़िल्म शुरू हो रही है"]],
+    writing: [["Reading your story", "आपकी कहानी पढ़ी जा रही है"], ["Planning the scenes", "सीन तय किए जा रहे हैं"], ["Writing the dialogues", "डायलॉग लिखे जा रहे हैं"]],
+    filming: [["Bringing your photos to life", "आपकी फ़ोटो में जान डाली जा रही है"], ["Filming one scene at a time", "एक-एक सीन बन रहा है"]],
+    review: [["Putting the scenes together", "सीन जोड़े जा रहे हैं"], ["Adding the music", "संगीत जोड़ा जा रहा है"], ["Checking every scene", "हर सीन जाँचा जा रहा है"]],
+  };
+  const payCard = (ok) => el("div", { class: `pay-card${ok ? "" : " wait"}`, role: "status" }, el("span", { class: "ic", "aria-hidden": "true" }, ok ? "✓" : "…"),
+    el("div", {}, el("b", {}, ok ? tr("Payment confirmed", "पेमेंट पक्का हो गया") : tr("We haven't received your payment yet", "आपका पेमेंट अभी नहीं मिला")),
+      el("span", {}, ok ? tr("Thank you! Your film is being made. We'll email you the moment it's ready.", "धन्यवाद! आपकी फ़िल्म बन रही है। तैयार होते ही ईमेल करेंगे।")
+        : tr("If money was taken, it will show up here within a few minutes. Nothing more is charged.", "अगर पैसा कटा है तो कुछ मिनट में यहाँ दिखेगा। दोबारा कुछ नहीं कटेगा।"))));
 
   const STAGES = [
     ["paid", "Payment confirmed", "पेमेंट पक्का"],
@@ -68,8 +79,9 @@
       el("h1", {}, m.title || names),
       m.tagline ? el("p", { class: "hint" }, m.tagline) : null,
     ];
+    clearInterval(hintTimer);
     if (m.status === "draft") {
-      parts.push(el("div", { class: "notice" }, tr("We haven't received payment for this film yet. If money was taken, it will show up here within a few minutes.", "इस फ़िल्म का पेमेंट अभी नहीं मिला। पैसा कटा है तो कुछ मिनट में यहाँ दिखेगा।")),
+      parts.push(payCard(false),
         el("a", { class: "btn block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
       return root.replaceChildren(...parts);
     }
@@ -89,9 +101,26 @@
       W.track("movie_watch");
       return root.replaceChildren(...parts);
     }
-    parts.push(el("ol", { class: "stages" }, STAGES.map(([s, en, hi], i) => el("li", { class: i < n || (i === n && s === "delivered") ? "done" : i === n ? "now" : "" },
-      el("i", {}, i < n ? "✓" : String(i + 1)),
-      el("span", {}, tr(en, hi), s === "filming" && m.progress.shots ? ` · ${m.progress.clips}/${m.progress.shots}` : "")))));
+    if (m.paid && m.status !== "failed") parts.push(payCard(true));
+    // The running step shimmers; under it, one line at a time of what it's doing (filming shows the real count).
+    const key = ["assembling", "ready", "review"].includes(m.status) ? "review" : m.status;
+    let hints = (HINTS[key] || []).map(([en, hi]) => tr(en, hi));
+    if (key === "filming" && m.progress.shots) hints = [tr(`${m.progress.clips} of ${m.progress.shots} scenes filmed`, `${m.progress.shots} में से ${m.progress.clips} सीन बन गए`), ...hints];
+    const sub = hints.length ? el("span", { class: "sub" }, hints[0]) : null;
+    parts.push(el("ol", { class: "stages" }, STAGES.map(([s, en, hi], i) => {
+      const now = i === n && s !== "delivered" && m.status !== "failed";
+      return el("li", { class: i < n || (i === n && s === "delivered") ? "done" : i === n ? "now" : "" },
+        el("i", {}, i < n ? "✓" : String(i + 1)),
+        el("span", {}, el("span", { class: now ? "shimmer" : "" }, tr(en, hi)), now ? sub : null));
+    })));
+    if (sub && hints.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let k = 0;
+      hintTimer = setInterval(() => {
+        if (!sub.isConnected) return clearInterval(hintTimer);
+        sub.classList.add("out");
+        setTimeout(() => { k = (k + 1) % hints.length; sub.textContent = hints[k]; sub.classList.remove("out"); }, 250);
+      }, 3500);
+    }
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
