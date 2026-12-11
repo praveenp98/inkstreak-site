@@ -1144,6 +1144,10 @@
   let barTimer = 0;
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
     failedFinal: () => T("That didn't come out right, sorry. Carry on with your story; your film is made after you order.", "ठीक से नहीं बना, माफ़ी। अपनी कहानी आगे बढ़ाइए, फ़िल्म ऑर्डर के बाद बनेगी।", "Theek se nahi bana, sorry. Apni kahani aage badhao, film order ke baad banegi."),
+    // This email already used its free tries earlier (both didn't come out right): say so, not "it failed just now".
+    usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: every film is checked before it's sent, and you get a full refund if we can't make it.",
+      "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: हर फ़िल्म भेजने से पहले जाँची जाती है, और न बन पाए तो पूरा पैसा वापस।",
+      "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: har film bhejne se pehle check hoti hai, aur na ban paye to poora paisa wapas."),
     limitGone: () => T("You've already had your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
     limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
     daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
@@ -1161,7 +1165,7 @@
     } catch (e) {
       const c = e.data?.code;
       if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "" }; W.track("movie_jhalak_limited", {}); }
-      else if (c === "tries") { state.jhalak = { status: "failed", retry: false }; W.track("movie_jhalak_failed", { final: true }); }
+      else if (c === "tries") { state.jhalak = { status: "failed", retry: false, used: true }; W.track("movie_jhalak_failed", { final: true }); }
       else if (c === "daily") { state.jhalak = { status: "daily" }; W.track("movie_jhalak_limited", { daily: true }); }
       else if (c === "closed") state.jhalak = { status: "soon" };
       else if (c === "missing_prereqs") { state.lead = ""; state.leadFor = ""; await saveLead(); state.jhalak = { status: "failed", retry: Boolean(state.lead) }; }
@@ -1267,8 +1271,8 @@
     else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), cont);
     else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont].filter(Boolean));
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
-    else if (j.status === "failed") slot.append(el("div", { class: "notice bad" }, j.retry ? jMsg.failed() : jMsg.failedFinal()),
-      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont);
+    else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
+      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont].filter(Boolean));
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
     out.push(slot);
     return out;
