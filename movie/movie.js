@@ -464,6 +464,7 @@
     }
     out.push(...H(s.title(), s.hint), list);
     if (s.write) out.push(list._write = writeBox(s, state.picks[s.id] === OTHER));
+    if (s.top && !ANNIV) out.push(moreSamples());
     if (s.top) out.push(el("button", { type: "button", class: "linkish quiet-link", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai")));
     return out;
   }
@@ -496,6 +497,41 @@
       cap: () => T("Sample made with AI: a made-up couple, not real people", "AI से बना सैंपल: काल्पनिक जोड़ा, असली लोग नहीं", "AI se bana sample: kaalpanik jodi, asli log nahi") }
     : { on: () => samples.hero, loop: "hero", full: () => samples.full, fullFile: "full",
       cap: () => T("Sample film. Photos of Swee and Veen.", "सैंपल फ़िल्म। Swee और Veen की फ़ोटो।", "Sample film. Swee aur Veen ki photos.") };
+  /// A whole sample film with its music, in a full-screen player. Nothing is downloaded until this opens.
+  function playSample(file, poster, cap) {
+    const fv = el("video", { src: `/movie/samples/${file}.mp4`, poster: `/movie/samples/${poster}.webp`, controls: true, autoplay: true, playsinline: true, "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
+    const close = () => { fv.pause(); fv.removeAttribute("src"); fv.load(); box.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    const box = el("div", { class: "sample-modal", role: "dialog", "aria-modal": "true", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film"), onclick: (e) => { if (e.target === box) close(); } },
+      el("div", { class: "sm-inner" },
+        el("button", { type: "button", class: "sm-x", "aria-label": T("Close", "बंद करें", "Band karein"), onclick: close }, "✕"), fv,
+        el("p", {}, cap),
+        el("button", { type: "button", class: "btn block", onclick: close }, T("Close", "बंद करें", "Band karein"))));
+    document.addEventListener("keydown", esc);
+    document.body.append(box); fv.play?.().catch(() => {});
+  }
+  // More sample films under the first question, one card each (listed in manifest "more"). Only a small poster loads
+  // with the page; the film itself loads when someone taps it. The made-up couples are labelled as such.
+  const MADE_UP = () => T("Made with AI: a made-up couple, not real people", "AI से बना: काल्पनिक जोड़ा, असली लोग नहीं", "AI se bana: kaalpanik jodi, asli log nahi");
+  const MORE = {
+    kavya: { file: "kavya-full", poster: "kavya", title: "Kavya & Nikhil",
+      line: () => T("1-minute film · Rom-com · Tamil wedding", "1 मिनट की फ़िल्म · रोम-कॉम · तमिल शादी", "1 minute ki film · Rom-com · Tamil shaadi"), cap: MADE_UP },
+    anniv: { file: "anniv-full", poster: "anniv-hero", title: "Sunita & Ramesh",
+      line: () => T("Anniversary film · 40 years together", "सालगिरह की फ़िल्म · 40 साल साथ", "Saalgirah ki film · 40 saal saath"), cap: MADE_UP },
+  };
+  function moreSamples() {
+    const ids = (Array.isArray(samples.more) ? samples.more : []).filter((id) => MORE[id] && (id !== "anniv" || samples.annivFull));
+    if (!ids.length) return null;
+    return el("section", { class: "more-films", "aria-label": T("More sample films", "और सैंपल फ़िल्में", "Aur sample films") },
+      el("h2", {}, T("More sample films", "और सैंपल फ़िल्में", "Aur sample films")),
+      el("div", { class: "mf-row" }, ...ids.map((id) => {
+        const f = MORE[id];
+        return el("button", { type: "button", class: "mf-card", onclick: () => { W.track("movie_sample_play", { sample: id }); playSample(f.file, f.poster, `${f.title}. ${f.cap()}`); } },
+          el("span", { class: "mf-pic" }, el("img", { src: `/movie/samples/${f.poster}.webp`, alt: "", width: "270", height: "480", loading: "lazy", decoding: "async" }),
+            el("span", { class: "mf-play", "aria-hidden": "true" }, svg("play", 18))),
+          el("b", {}, f.title), el("small", {}, f.line()), el("small", { class: "mf-note" }, f.cap()));
+      })));
+  }
   function heroBlock() {
     const film = el("div", { class: "arch-film" });
     if (HERO.on()) {
@@ -505,16 +541,7 @@
         // the whole sample film, with its music, in place of the muted loop
         const full = el("button", { type: "button", class: "hf-full", onclick: () => {
           W.track("movie_sample_play", {});
-          const fv = el("video", { src: `/movie/samples/${HERO.fullFile}.mp4`, poster: `/movie/samples/${HERO.loop}.webp`, controls: true, autoplay: true, playsinline: true, "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film") });
-          const close = () => { fv.pause(); box.remove(); document.removeEventListener("keydown", esc); };
-          const esc = (e) => { if (e.key === "Escape") close(); };
-          const box = el("div", { class: "sample-modal", role: "dialog", "aria-modal": "true", "aria-label": T("Sample film", "सैंपल फ़िल्म", "Sample film"), onclick: (e) => { if (e.target === box) close(); } },
-            el("div", { class: "sm-inner" },
-              el("button", { type: "button", class: "sm-x", "aria-label": T("Close", "बंद करें", "Band karein"), onclick: close }, "✕"), fv,
-              el("p", {}, HERO.cap()),
-              el("button", { type: "button", class: "btn block", onclick: close }, T("Close", "बंद करें", "Band karein"))));
-          document.addEventListener("keydown", esc);
-          document.body.append(box); fv.play?.().catch(() => {});
+          playSample(HERO.fullFile, HERO.loop, HERO.cap());
         } }, svg("play", 14), T("Watch with sound", "आवाज़ के साथ देखें", "Awaaz ke saath dekho"));
         film.append(full);
       }

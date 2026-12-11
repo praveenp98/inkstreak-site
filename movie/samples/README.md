@@ -12,6 +12,7 @@ The movie page only shows a sample when it is listed in `manifest.json`. Until t
 | `{look}-in-1.webp`, `{look}-in-2.webp` | The sample couple's 2 input photos for that look | ≤15 KB each | add the look to `"inputs"` |
 | `full.mp4` | The whole sample film with sound, opened from "Sound on" on the first screen | 720x1280, ≤3.5 MB | `"full": true` |
 | `anniv-hero.mp4` + `.webp`, `anniv-full.mp4`, `anniv-in-1/2.webp` | Anniversary page sample. A made-up couple (AI-generated people, not real), labelled so on the page | as hero / full | `"anniv": true`, `"annivFull": true` |
+| `kavya-full.mp4` + `kavya.webp` | "More sample films" row under the first question: 1-minute film of a made-up couple (AI-generated people, not real), labelled so on the page. Loads only when tapped | 540x960, ≤3.5 MB; poster 360x640 ≤30 KB | add `"kavya"` to `"more"` (`"anniv"` there reuses the anniversary film) |
 | `style-{vibe}.mp4` + `.webp` | 15 s sample per feel on the style step: `bollywood`, `royal`, `fairytale`, `comedy`, `travel`; ends on "Create yours" | 540x960, music kept (plays muted, tap for sound), ≤2.2 MB | add the vibe to `"vibes"` |
 | `tier-{sku}.mp4` + `.webp` | 5 s sample per length: `movie_30s`, `movie_1`, `movie_2`, `movie_3` | small, muted | add the sku to `"tiers"` |
 

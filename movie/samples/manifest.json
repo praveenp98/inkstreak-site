@@ -18,5 +18,9 @@
     "travel"
   ],
   "anniv": true,
-  "annivFull": true
+  "annivFull": true,
+  "more": [
+    "kavya",
+    "anniv"
+  ]
 }
