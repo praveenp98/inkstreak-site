@@ -235,7 +235,13 @@
       o.photos?.extra?.length ? el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px" }, el("small", { style: "width:100%" }, `${o.photos.extra.length} more photos they added:`),
         ...o.photos.extra.map((src) => el("img", { src, alt: "", style: "width:64px;height:64px;object-fit:cover;border-radius:6px" }))) : null);
 
-    const parts = [head, story];
+    // How they look (the couple's own notes, e.g. "no glasses"): every picture made from now on follows these,
+    // and both AI checks judge against them. After saving, press Redo image on the scenes that need it.
+    const lk = ["brideLooks", "groomLooks"].map((k) => el("input", { type: "text", maxlength: 120, value: a[k] || "", placeholder: k === "brideLooks" ? "Bride, e.g. no glasses" : "Groom, e.g. no glasses, beard only on chin + moustache", style: "font-size:16px;width:100%;margin:4px 0" }));
+    const looks = el("details", { open: Boolean(a.brideLooks || a.groomLooks || o.autoState === "held") }, el("summary", {}, "How they look (notes for every picture)"),
+      el("p", { class: "small muted" }, "Used for every new picture and by both AI checks. Save, then press Redo image on the scenes that need it."), ...lk,
+      el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "looks", brideLooks: lk[0].value, groomLooks: lk[1].value }, "Saved. Now redo the scenes that need it.") }, "Save notes"));
+    const parts = [head, looks, story];
     if (o.script) {
       const s = o.script;
       parts.push(el("h2", { class: "sec" }, `“${s.title}” · ${s.tagline}`));

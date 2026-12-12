@@ -684,6 +684,41 @@
     draw();
     return box;
   }
+  // How they look on the day, when their photos differ (glasses, beard): optional. Saved as brideLooks / groomLooks,
+  // sent with the First Look and the order, and followed by every picture and both AI checks.
+  const LOOK_CHIPS = {
+    bride: [["glasses", "No glasses", "चश्मा नहीं", "Chashma nahi"], ["glasses", "Wears glasses", "चश्मा पहनती हैं", "Chashma pehenti hain"]],
+    groom: [["glasses", "No glasses", "चश्मा नहीं", "Chashma nahi"], ["glasses", "Wears glasses", "चश्मा पहनते हैं", "Chashma pehente hain"],
+      ["beard", "Clean-shaven", "दाढ़ी नहीं", "Clean shave"], ["beard", "Full beard", "पूरी दाढ़ी", "Poori daadhi"],
+      ["beard", "Beard only on chin + moustache", "सिर्फ़ ठुड्डी पर दाढ़ी + मूँछ", "Sirf chin pe daadhi + moonchh"], ["beard", "Moustache only", "सिर्फ़ मूँछ", "Sirf moonchh"]],
+  };
+  function looksBox() {
+    const parts = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const person = (role, label) => {
+      const key = `${role}Looks`;
+      const input = el("input", { type: "text", maxlength: 120, value: A[key] || "", autocomplete: "off", "aria-label": L(label),
+        placeholder: role === "groom" ? T("e.g. no glasses, short beard", "जैसे: चश्मा नहीं, छोटी दाढ़ी", "Jaise: chashma nahi, chhoti daadhi") : T("e.g. no glasses", "जैसे: चश्मा नहीं", "Jaise: chashma nahi") });
+      const set = (v) => { const t = v.trim().slice(0, 120); if (t) A[key] = t; else delete A[key]; save(); };
+      const chipRow = el("div", { class: "chips looks-chips", role: "group", "aria-label": L(label) });
+      const draw = () => chipRow.replaceChildren(...LOOK_CHIPS[role].map(([group, en, hi, hg]) => el("button", {
+        type: "button", class: "chip", "aria-pressed": String(parts(A[key]).includes(en)),
+        onclick: () => {
+          const have = parts(A[key]);
+          const same = LOOK_CHIPS[role].filter((c) => c[0] === group).map((c) => c[1]); // one choice per group (glasses, beard)
+          const next = have.includes(en) ? have.filter((x) => x !== en) : [...have.filter((x) => !same.includes(x)), en];
+          set(next.join(", ")); input.value = A[key] || ""; draw();
+        } }, T(en, hi, hg))));
+      input.addEventListener("input", () => { set(input.value); draw(); });
+      draw();
+      return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, input);
+    };
+    const open = Boolean(A.brideLooks || A.groomLooks);
+    return el("details", { class: "extra looks", ...(open ? { open: true } : {}) },
+      el("summary", {}, el("b", {}, ANNIV ? T("Do they look different now? (optional)", "क्या वे अब अलग दिखते हैं? (वैकल्पिक)", "Kya woh ab alag dikhte hain? (optional)") : T("Look different on the wedding day? (optional)", "शादी के दिन अलग दिखेंगे? (वैकल्पिक)", "Shaadi ke din alag dikhenge? (optional)")),
+        el("small", {}, T("Glasses off, a new beard? Tell us and the film follows it, not the photo.", "चश्मा उतारेंगे, नई दाढ़ी? बताइए, फ़िल्म फ़ोटो के बजाय इसे मानेगी।", "Chashma utaarenge, nayi daadhi? Bataiye, film photo ki jagah yeh follow karegi."))),
+      person("bride", ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"]),
+      person("groom", ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"]));
+  }
   function extraBox() {
     const box = el("div", { class: "extra" });
     const draw = () => {
@@ -890,6 +925,7 @@
         el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
       el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
+      looksBox(),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -908,6 +944,7 @@
       el("div", { class: "photos" }, photoBox("bride", ["Wife, today", "पत्नी, आज की", "Patni, aaj ki"], "👵"), photoBox("groom", ["Husband, today", "पति, आज की", "Pati, aaj ki"], "👴")),
       el("div", { class: "photos then" }, photoBox("then", ["Their wedding photo (optional)", "शादी की फ़ोटो (वैकल्पिक)", "Shaadi ki photo (optional)"], "💍"),
         el("p", { class: "small muted" }, T("Old, black-and-white or a phone photo of the print is perfect. It shows us how they looked back then.", "पुरानी, ब्लैक-एंड-व्हाइट या एल्बम की फ़ोटो का फ़ोटो, सब चलेगा। इससे पता चलता है कि तब वो कैसे दिखते थे।", "Purani, black-and-white ya album ki photo ka photo, sab chalega. Isse pata chalta hai ki tab woh kaise dikhte the."))),
+      looksBox(),
       extraBox(),
       privacyLine(["The photos stay on this phone until you ask for the free First Look or order. After that they're used only for this film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ इसी फ़ोन में रहती हैं। उसके बाद सिर्फ़ इस फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -1197,7 +1234,7 @@
     jBusy = true; jStart = Date.now(); redrawJhalak();
     W.track("movie_jhalak_request", { look: A.look });
     try {
-      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, ...(ANNIV ? { occasion: "anniversary" } : {}) } });
+      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}) } });
       state.jhalak = { status: "ok", image: r.image };
       W.track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000) });
     } catch (e) {
