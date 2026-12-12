@@ -85,7 +85,7 @@
   async function leads() {
     clearTimeout(timer);
     app.replaceChildren(el("p", {}, "Loading…"));
-    const { leads } = await call("movie-admin?leads=1");
+    const { leads, firstLooks: fl } = await call("movie-admin?leads=1");
     const wa = (l) => {
       const d = (l.phone || "").replace(/\D/g, ""); const num = d.length === 10 ? `91${d}` : d;
       const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म शुरू की थी। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : l.lang === "hg" ? `Namaste! Aapne Shaadi Movie pe ${l.names} ki film shuru ki thi. Film poori karni ho to yahan se: https://shaadimovie.com/` : `Hi! You started ${l.names}'s film on Shaadi Movie. If you'd like to finish it, it's here: https://shaadimovie.com/`;
@@ -94,8 +94,15 @@
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "First Look leads"),
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
-      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
-        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""), el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
+      fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, about ₹${fl.priceInr}): `),
+        fl.perDay.map(([d, n]) => `${d.slice(5)}: ${n} (₹${n * fl.priceInr})`).join(" · "), el("br"),
+        el("small", {}, `Rules: 1 First Look per email and per phone, at most 2 tries (a retry only if the first failed). Everyone together: at most ${fl.dailyCap} a day.`)) : null,
+      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
+        ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
+          el("td", {}, !l.firstLook ? "—" : l.firstLook.status === "ok"
+            ? el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), l.firstLook.tries > 1 ? " 2 tries" : "")
+            : `failed (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
+          el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
           el("td", {}, l.remind && l.phone && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
         : el("p", {}, "No leads yet."));
