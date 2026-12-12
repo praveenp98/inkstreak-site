@@ -50,8 +50,12 @@
   }
 
   // ---------- analytics (Umami, cookieless; never sends names or photos) ----------
+  // Each event also goes to PostHog on the Shaadi Movie pages (see "product analytics" below). Only the
+  // small labels callers already pass (step names, film length, language), never names, phones, emails,
+  // photos or story text.
   function track(event, data) {
     try { window.umami && window.umami.track(event, data); } catch {}
+    phCapture(event, data);
   }
 
   // ---------- ads measurement (Meta pixel) ----------
@@ -125,15 +129,74 @@
     const decide = (yes) => {
       try { localStorage.setItem(AKEY, yes ? "yes" : "no"); } catch {}
       bar.remove();
-      if (yes) loadPixel(id); else pendingAds.length = 0;
+      if (yes) { loadPixel(id); setupPosthog(); } else { pendingAds.length = 0; pendingPh.length = 0; }
     };
     const bar = el("div", { class: "cookie-bar", role: "dialog", "aria-label": tr("Cookies", "कुकीज़"), style: "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:150;background:#fff;color:#222;border:1px solid #eadada;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:14px 16px;max-width:560px;margin:0 auto;font-size:.92rem;line-height:1.45" },
-      el("div", {}, tr("With your OK, we measure which ads bring people here, using Meta's pixel. Nothing changes in how the site works if you say no.", "आपकी अनुमति से हम Meta पिक्सेल से देखते हैं कि कौन-सा विज्ञापन लोगों को यहाँ लाया। मना करने पर भी साइट वैसे ही चलेगी।"), " ",
+      el("div", {}, tr("With your OK, we measure which ads bring people here (Meta's pixel) and which steps people finish (PostHog). Nothing changes in how the site works if you say no.", "आपकी अनुमति से हम Meta पिक्सेल से देखते हैं कि कौन-सा विज्ञापन लोगों को यहाँ लाया, और PostHog से कि लोग कौन-से कदम पूरे करते हैं। मना करने पर भी साइट वैसे ही चलेगी।"), " ",
         el("a", { href: "/wedding/privacy.html#ads" }, tr("Details", "जानकारी"))),
       el("div", { style: "display:flex;gap:8px;margin-top:10px" },
         el("button", { type: "button", class: "btn small", style: "flex:1", onclick: () => decide(true) }, tr("Accept", "ठीक है")),
         el("button", { type: "button", class: "btn small ghost", style: "flex:1", onclick: () => decide(false) }, tr("No thanks", "नहीं, धन्यवाद"))));
     document.body.append(bar);
+  }
+
+  // ---------- product analytics (PostHog), Shaadi Movie pages only ----------
+  // Shows where couples drop off in the movie questions. Same rules as the pixel: never on guest pages (/w/)
+  // or the other Inkstreak products, only where ads measurement is on for this visitor (Europe/UK: only after
+  // "Accept"; a "no" anywhere is respected), and never on the owner's own phone (localStorage "ink-no-track" = "1",
+  // or ?notrack=1 in the link). The project key comes from the server config (POSTHOG_KEY / POSTHOG_HOST);
+  // with no key nothing here runs. No session recording (it would capture couples' typed stories), no
+  // automatic click capture, profiles only for identified people (we never identify anyone).
+  const noTrack = () => {
+    try { if (new URLSearchParams(location.search).get("notrack") === "1" || localStorage.getItem("ink-no-track") === "1") return true; } catch {}
+    return false;
+  };
+  const moviePage = () => !location.pathname.startsWith("/w/") &&
+    (/(^|\.)shaadimovie\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || location.pathname.startsWith("/movie"));
+  let phOn = false;
+  const pendingPh = []; // events from before PostHog loads; dropped if it never does
+  function phCapture(event, data) {
+    if (phOn) { try { window.posthog.capture(event, data || {}); } catch {} return; }
+    if (pendingPh.length < 30 && moviePage() && !noTrack() && adsChoice() !== "no") pendingPh.push([event, data]);
+  }
+  async function setupPosthog() {
+    if (phOn) return;
+    if (noTrack()) { try { window.posthog && window.posthog.opt_out_capturing && window.posthog.opt_out_capturing(); } catch {} pendingPh.length = 0; return; }
+    if (!moviePage() || !adsOn()) return;
+    const cfg = await config();
+    const key = cfg.posthogKey;
+    if (!key || !/^phc_[A-Za-z0-9]{10,80}$/.test(key)) { pendingPh.length = 0; return; }
+    const host = /^https:\/\/[a-z0-9.-]+$/.test(cfg.posthogHost || "") ? cfg.posthogHost : "https://us.i.posthog.com";
+    if (phOn || noTrack()) return;
+    phOn = true;
+    /* PostHog's standard loader: a stub that queues calls until array.js arrives. */
+    const ph = window.posthog = window.posthog || [];
+    if (!ph.__SV) {
+      ph._i = [];
+      ph.init = function (k, c, n) {
+        const t = n !== undefined ? ph[n] = [] : ph;
+        const stub = (o, m) => { o[m] = function () { o.push([m].concat(Array.prototype.slice.call(arguments, 0))); }; };
+        ["capture", "register", "register_once", "unregister", "opt_out_capturing", "opt_in_capturing", "has_opted_out_capturing", "reset", "set_config"].forEach((m) => stub(t, m));
+        ph._i.push([k, c, n]);
+      };
+      ph.__SV = 1;
+      const s = document.createElement("script"); s.async = true; s.crossOrigin = "anonymous";
+      s.src = host.replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js";
+      document.head.append(s);
+    }
+    ph.init(key, {
+      api_host: host,
+      person_profiles: "identified_only",
+      autocapture: false,              // only our named events, never clicks or typed text
+      capture_pageview: true,
+      capture_pageleave: true,
+      disable_session_recording: true, // keep OFF: it would record couples' typed love stories
+      session_recording: { maskAllInputs: true, maskTextSelector: "*" }, // if ever turned on, hide everything typed or shown
+      disable_surveys: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
+    });
+    for (const [e, d] of pendingPh.splice(0)) { try { ph.capture(e, d || {}); } catch {} }
   }
 
   // ---------- language ----------
@@ -529,7 +592,7 @@
   }
 
   window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
-  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
+  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
   }); };
