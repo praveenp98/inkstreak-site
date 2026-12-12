@@ -1404,7 +1404,7 @@
     const box = el("div", { class: "likeask" });
     const draw = () => {
       if (j.fb === "liked") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Lovely! Your film is made the same way 💛", "बढ़िया! आपकी फ़िल्म भी ऐसे ही बनेगी 💛", "Badhiya! Aapki film bhi aise hi banegi 💛")));
-      if (j.fb === "sent") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Thanks, noted for your film. A person on our team checks every scene before it's sent.", "धन्यवाद, आपकी फ़िल्म के लिए नोट कर लिया। भेजने से पहले हमारी टीम हर सीन देखती है।", "Thanks, aapki film ke liye note kar liya. Bhejne se pehle hamari team har scene dekhti hai.")));
+      if (j.fb === "sent") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Thanks, noted for your film.", "धन्यवाद, आपकी फ़िल्म के लिए नोट कर लिया।", "Thanks, aapki film ke liye note kar liya.")));
       if (j.fb !== "fixing") {
         return box.replaceChildren(el("p", { class: "likeask-q" }, ANNIV ? T("Do they look like the two of them?", "क्या वे दोनों उनके जैसे दिख रहे हैं?", "Kya woh dono unke jaise dikh rahe hain?") : T("Do they look like you two?", "क्या ये आप दोनों जैसे दिख रहे हैं?", "Kya yeh aap dono jaise dikh rahe hain?")),
           el("div", { class: "likeask-row" },
@@ -1444,7 +1444,7 @@
         chipRow(FIX_TAGS, (v) => fb.tags.includes(v), (v) => { fb.tags = fb.tags.includes(v) ? fb.tags.filter((x) => x !== v) : [...fb.tags, v]; }, T("What", "क्या", "Kya")),
         note,
         el("p", { class: "hint" }, freeFix ? T("We'll make it once more with your fix, and your film will follow it too.", "हम आपके बदलाव के साथ इसे एक बार फिर बनाएँगे, और आपकी फ़िल्म भी उसी हिसाब से बनेगी।", "Hum aapke badlav ke saath ise ek baar phir banayenge, aur aapki film bhi usi hisaab se banegi.")
-          : T("Your film will follow this. A person on our team checks every scene.", "आपकी फ़िल्म इसी हिसाब से बनेगी। हमारी टीम हर सीन देखती है।", "Aapki film isi hisaab se banegi. Hamari team har scene dekhti hai.")),
+          : T("Your film will follow this.", "आपकी फ़िल्म इसी हिसाब से बनेगी।", "Aapki film isi hisaab se banegi.")),
         send,
         el("button", { type: "button", class: "btn ghost block", onclick: () => { j.fb = ""; save(); draw(); } }, T("Back", "वापस", "Wapas")));
     };
