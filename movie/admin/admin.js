@@ -99,9 +99,9 @@
         el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (at most ₹${Math.round(fl.tries * fl.priceInr * 10) / 10} per person)` : "no second try, even if it fails"}. Everyone together: at most ${fl.dailyCap} a day.`)) : null,
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
-          el("td", {}, !l.firstLook ? "—" : l.firstLook.status === "ok"
+          el("td", {}, !l.firstLook ? "not tried" : l.firstLook.status === "ok"
             ? el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), l.firstLook.tries > 1 ? " 2 tries" : "")
-            : `failed (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
+            : `${l.firstLook.status === "stopped" ? "didn't finish" : "failed"} (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
           el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
           el("td", {}, l.remind && l.phone && l.order !== "paid" ? el("a", { href: wa(l), target: "_blank", rel: "noopener" }, "Open WhatsApp") : ""))))
