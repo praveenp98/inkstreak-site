@@ -160,10 +160,7 @@
   // or ?notrack=1 in the link). The project key comes from the server config (POSTHOG_KEY / POSTHOG_HOST);
   // with no key nothing here runs. No session recording (it would capture couples' typed stories), no
   // automatic click capture, profiles only for identified people (we never identify anyone).
-  const noTrack = () => {
-    try { if (new URLSearchParams(location.search).get("notrack") === "1" || localStorage.getItem("ink-no-track") === "1") return true; } catch {}
-    return false;
-  };
+  // noTrack() is defined with the owner's switch near the top of this file.
   const moviePage = () => !location.pathname.startsWith("/w/") &&
     (/(^|\.)shaadimovie\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || location.pathname.startsWith("/movie"));
   let phOn = false;
