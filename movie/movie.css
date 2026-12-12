@@ -498,3 +498,8 @@ html{-webkit-tap-highlight-color:transparent}
 .cine a.mine-bar{color:var(--c-on-gold)}
 .mine-bar .mine-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine-bar:active{opacity:.85}
+
+/* the free-change promise on the First Look and order screens */
+.promise{background:var(--c-paper);border:1px solid var(--c-gold-deep);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0;font-size:var(--fs-sm);color:var(--c-text-2)}
+.promise b{display:block;color:var(--c-text);font-size:var(--fs-md, 1rem);margin-bottom:var(--sp-1)}
+.promise p{margin:0}

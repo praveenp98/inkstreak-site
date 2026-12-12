@@ -1352,8 +1352,22 @@
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont].filter(Boolean));
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
-    out.push(slot);
+    out.push(slot, promiseBox(true));
     return out;
+  }
+
+  // One free round of changes after they watch the film (server: MOVIE_FREE_EDITS = 1, up to 3 scenes, music or names).
+  // Said plainly on the First Look and order screens: the film is made with them, not just for them.
+  function promiseBox(fromFirstLook) {
+    return el("div", { class: "promise" },
+      el("b", {}, T("One free change after your film 💛", "फ़िल्म के बाद एक बदलाव मुफ़्त 💛", "Film ke baad ek change free 💛")),
+      el("p", {}, fromFirstLook
+        ? T("This is a quick first look. Your full film is made scene by scene, and after you watch it, tell us what to fix: a face, a moment, the music or the names. A person on our team redoes it, free.",
+          "यह बस एक झलक है। आपकी पूरी फ़िल्म सीन-दर-सीन बनती है, और देखने के बाद बताइए क्या ठीक करना है: कोई चेहरा, कोई पल, संगीत या नाम। हमारी टीम का एक व्यक्ति उसे मुफ़्त में फिर से बनाता है।",
+          "Yeh bas ek jhalak hai. Aapki poori film scene-by-scene banti hai, aur dekhne ke baad batao kya theek karna hai: koi chehra, koi pal, music ya naam. Hamari team ka ek insaan use free mein dobara banata hai.")
+        : T("Watch your film, then tell us what to fix: a face, a moment, the music or the names. One round of changes is free (up to 3 scenes), made by a person on our team.",
+          "फ़िल्म देखिए, फिर बताइए क्या ठीक करना है: कोई चेहरा, कोई पल, संगीत या नाम। एक राउंड बदलाव मुफ़्त है (3 सीन तक), हमारी टीम का एक व्यक्ति करता है।",
+          "Film dekho, phir batao kya theek karna hai: koi chehra, koi pal, music ya naam. Ek round changes free hai (3 scenes tak), hamari team ka ek insaan karta hai.")));
   }
 
   // ---------- 9. extras: one screen, everything has a default ----------
@@ -1540,7 +1554,8 @@
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
       el("ul", { class: "trust" },
         el("li", {}, T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")),
-        el("li", {}, T("1 round of changes included, free.", "1 बार बदलाव मुफ़्त शामिल।", "1 baar changes free mein shamil."))),
+      ),
+      promiseBox(),
       payBtn,
       el("p", { class: "payline" }, T("One payment. UPI or card. Full refund if we can't make your film.", "एक बार पेमेंट। UPI या कार्ड। फ़िल्म न बने तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. Film na bane to poora paisa wapas.")),
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
