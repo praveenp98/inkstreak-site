@@ -91,14 +91,23 @@
       const msg = l.lang === "hi" ? `नमस्ते! आपने Shaadi Movie पर ${l.names} की फ़िल्म शुरू की थी। फ़िल्म पूरी करनी हो तो यहाँ से: https://shaadimovie.com/` : l.lang === "hg" ? `Namaste! Aapne Shaadi Movie pe ${l.names} ki film shuru ki thi. Film poori karni ho to yahan se: https://shaadimovie.com/` : `Hi! You started ${l.names}'s film on Shaadi Movie. If you'd like to finish it, it's here: https://shaadimovie.com/`;
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     };
+    // What they uploaded for the First Look (kept 30 days) and what they picked. Older leads (before Dec 12) have none.
+    const thumb = (src, alt) => el("a", { href: src, target: "_blank", rel: "noopener", style: "display:inline-block" }, el("img", { src, alt, title: alt, style: "display:inline-block;width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:4px", onerror: (e) => { e.target.replaceWith(document.createTextNode("deleted ")); } }));
+    const theirPhotos = (f) => {
+      if (!f || !f.photos) return "";
+      const c = f.choices || {};
+      const notes = [c.look, c.style, c.format === "wide" ? "wide" : "", c.brideLooks ? `bride: ${c.brideLooks}` : "", c.groomLooks ? `groom: ${c.groomLooks}` : ""].filter(Boolean).join(" · ");
+      return el("div", {}, el("div", { style: "display:flex;gap:2px" }, thumb(f.photos.bride, "Bride's photo"), thumb(f.photos.groom, "Groom's photo")), notes ? el("div", { class: "muted", style: "font-size:.8rem;max-width:220px" }, notes) : null);
+    };
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "First Look leads"),
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
       fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, a first try about ₹${fl.priceInr}): `),
         fl.perDay.map(([d, n]) => `${d.slice(5)}: ${n} (₹${Math.round(n * fl.priceInr)})`).join(" · "), el("br"),
         el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (a second try costs about ₹${fl.retryPriceInr ?? fl.priceInr}; at most ₹${Math.round((fl.priceInr + (fl.tries - 1) * (fl.retryPriceInr ?? fl.priceInr)) * 10) / 10} per person)` : "no second try, even if it fails"}. Everyone together: at most ${fl.dailyCap} a day.`)) : null,
-      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
+      leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Their photos", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
+          el("td", {}, theirPhotos(l.firstLook)),
           el("td", {}, !l.firstLook ? "not tried" : l.firstLook.status === "ok"
             ? el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), l.firstLook.tries > 1 ? " 2 tries" : "")
             : `${l.firstLook.status === "stopped" ? "didn't finish" : "failed"} (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
