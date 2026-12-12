@@ -521,7 +521,7 @@ html{-webkit-tap-highlight-color:transparent}
 .chars .chips{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 var(--sp-3)}
 .chars .btn.block+.btn.block{margin-top:var(--sp-2)}
 .fl-near{margin:0 0 var(--sp-3);font-size:var(--fs-sm);font-weight:600;color:var(--c-gold-deep)}
-/* 14-day guarantee: a quiet line at the foot of the film page, opening a short form */
+/* 7-day guarantee: a quiet line at the foot of the film page, opening a short form */
 .refund{margin-top:var(--sp-5);text-align:center}
 .refund .hint .linkish{display:inline-block;margin:0;padding:var(--sp-2) var(--sp-1);min-height:var(--tap)}
 .refund h3,.refund .field,.refund h3 ~ p{text-align:left}

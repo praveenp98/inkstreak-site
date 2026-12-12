@@ -1229,9 +1229,9 @@
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
     failedFinal: () => T("That didn't come out right, sorry. You can still order your film: it's made after you order.", "ठीक से नहीं बना, माफ़ी। आप फिर भी फ़िल्म ऑर्डर कर सकते हैं: वह ऑर्डर के बाद बनती है।", "Theek se nahi bana, sorry. Aap phir bhi film order kar sakte hain: woh order ke baad banti hai."),
     // This email already used its free tries earlier (both didn't come out right): say so, not "it failed just now".
-    usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: you approve how the two of you look before the film is made, and there's a 14-day money-back guarantee.",
-      "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: फ़िल्म बनने से पहले आप ख़ुद मंज़ूर करते हैं कि आप कैसे दिखेंगे, और 14 दिन की पैसे-वापसी गारंटी है।",
-      "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: film banne se pehle aap khud approve karte hain ki aap kaise dikhenge, aur 14 din ki paisa-wapsi guarantee hai."),
+    usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: you approve how the two of you look before the film is made, and there's a 7-day money-back guarantee.",
+      "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: फ़िल्म बनने से पहले आप ख़ुद मंज़ूर करते हैं कि आप कैसे दिखेंगे, और 7 दिन की पैसे-वापसी गारंटी है।",
+      "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: film banne se pehle aap khud approve karte hain ki aap kaise dikhenge, aur 7 din ki paisa-wapsi guarantee hai."),
     limitGone: () => T("You've already had your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
     limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
     daily: () => T("Today's free First Looks are done. You can still order your film: it's made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। आप फिर भी फ़िल्म ऑर्डर कर सकते हैं।", "Aaj ki free Pehli Jhalak khatam ho gayi. Aap phir bhi film order kar sakte hain."),
@@ -1464,12 +1464,12 @@
     return el("div", { class: "promise" },
       el("b", {}, T("You approve the two of you first 💛", "पहले आप दोनों को आप मंज़ूर करते हैं 💛", "Pehle aap dono ko aap approve karte hain 💛")),
       el("p", {}, fromFirstLook
-        ? T("This is a quick first look. After you order, we make the two of you as you'll look in your film, and you approve them, with free changes until it's you. Only then do we make the film. After you watch it, one more round of changes is free, and there's a 14-day money-back guarantee.",
-          "यह बस एक झलक है। ऑर्डर के बाद हम आप दोनों को वैसा बनाते हैं जैसे आप फ़िल्म में दिखेंगे, और आप उन्हें मंज़ूर करते हैं, जब तक आप जैसे न लगें बदलाव मुफ़्त। उसके बाद ही फ़िल्म बनती है। देखने के बाद एक और राउंड बदलाव मुफ़्त, और 14 दिन की पैसे-वापसी गारंटी।",
-          "Yeh bas ek jhalak hai. Order ke baad hum aap dono ko waisa banate hain jaise aap film mein dikhenge, aur aap unhe approve karte hain, jab tak aap jaise na lagein changes free. Uske baad hi film banti hai. Dekhne ke baad ek aur round changes free, aur 14 din ki paisa-wapsi guarantee.")
-        : T("Before we make the film, you approve how the two of you look, with free changes until it's you. After you watch it, one more round of changes is free (up to 3 scenes, the music or the names). Still not happy? Full refund within 14 days.",
-          "फ़िल्म बनने से पहले आप मंज़ूर करते हैं कि आप दोनों कैसे दिखेंगे, जब तक आप जैसे न लगें बदलाव मुफ़्त। फ़िल्म देखने के बाद एक और राउंड बदलाव मुफ़्त (3 सीन तक, संगीत या नाम)। फिर भी पसंद नहीं? 14 दिन में पूरा पैसा वापस।",
-          "Film banne se pehle aap approve karte hain ki aap dono kaise dikhenge, jab tak aap jaise na lagein changes free. Film dekhne ke baad ek aur round changes free (3 scenes tak, music ya naam). Phir bhi pasand nahi? 14 din mein poora paisa wapas.")));
+        ? T("This is a quick first look. After you order, we make the two of you as you'll look in your film, and you approve them, with free changes until it's you. Only then do we make the film. After you watch it, one more round of changes is free, and there's a 7-day money-back guarantee.",
+          "यह बस एक झलक है। ऑर्डर के बाद हम आप दोनों को वैसा बनाते हैं जैसे आप फ़िल्म में दिखेंगे, और आप उन्हें मंज़ूर करते हैं, जब तक आप जैसे न लगें बदलाव मुफ़्त। उसके बाद ही फ़िल्म बनती है। देखने के बाद एक और राउंड बदलाव मुफ़्त, और 7 दिन की पैसे-वापसी गारंटी।",
+          "Yeh bas ek jhalak hai. Order ke baad hum aap dono ko waisa banate hain jaise aap film mein dikhenge, aur aap unhe approve karte hain, jab tak aap jaise na lagein changes free. Uske baad hi film banti hai. Dekhne ke baad ek aur round changes free, aur 7 din ki paisa-wapsi guarantee.")
+        : T("Before we make the film, you approve how the two of you look, with free changes until it's you. After you watch it, one more round of changes is free (up to 3 scenes, the music or the names). Still not happy? Full refund within 7 days (conditions apply).",
+          "फ़िल्म बनने से पहले आप मंज़ूर करते हैं कि आप दोनों कैसे दिखेंगे, जब तक आप जैसे न लगें बदलाव मुफ़्त। फ़िल्म देखने के बाद एक और राउंड बदलाव मुफ़्त (3 सीन तक, संगीत या नाम)। फिर भी पसंद नहीं? 7 दिन में पूरा पैसा वापस (शर्तें लागू)।",
+          "Film banne se pehle aap approve karte hain ki aap dono kaise dikhenge, jab tak aap jaise na lagein changes free. Film dekhne ke baad ek aur round changes free (3 scenes tak, music ya naam). Phir bhi pasand nahi? 7 din mein poora paisa wapas (shartein laagu).")));
   }
 
   // ---------- 9. extras: one screen, everything has a default ----------
@@ -1659,7 +1659,7 @@
       ),
       promiseBox(),
       payBtn,
-      el("p", { class: "payline" }, T("One payment. UPI or card. 14-day money-back guarantee: not happy, full refund.", "एक बार पेमेंट। UPI या कार्ड। 14 दिन की पैसे-वापसी गारंटी: पसंद न आए तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. 14 din ki paisa-wapsi guarantee: pasand na aaye to poora paisa wapas.")),
+      el("p", { class: "payline" }, T("One payment. UPI or card. 7-day money-back guarantee: see the refund policy for conditions.", "एक बार पेमेंट। UPI या कार्ड। 7 दिन की पैसे-वापसी गारंटी: पसंद न आए तो पूरा पैसा वापस (शर्तें लागू)।", "Ek baar payment. UPI ya card. 7 din ki paisa-wapsi guarantee: pasand na aaye to poora paisa wapas (shartein laagu).")),
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
       el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
       status];

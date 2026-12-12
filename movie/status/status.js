@@ -93,6 +93,10 @@
       m.tagline ? el("p", { class: "hint" }, m.tagline) : null,
     ];
     clearInterval(hintTimer);
+    if (m.refunded) {
+      parts.push(el("div", { class: "notice" }, tr("This film was refunded, so its link has been switched off. Questions? Write to shaadimovieai@gmail.com.", "इस फ़िल्म का पैसा लौटा दिया गया है, इसलिए इसका लिंक बंद कर दिया गया है। कोई सवाल? shaadimovieai@gmail.com पर लिखें।")));
+      return root.replaceChildren(...parts.filter(Boolean));
+    }
     if (m.status === "draft") {
       parts.push(payCard(false),
         el("a", { class: "btn block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
@@ -174,15 +178,16 @@
     return box;
   }
 
-  // ---------- 14-day money-back guarantee: asking only records it; a person makes the refund by hand ----------
+  // ---------- 7-day money-back guarantee: asking only records it; a person makes the refund by hand ----------
   const REASONS = [["faces", "The faces don't look like us", "चेहरे हम जैसे नहीं लगते"], ["story", "The story isn't right", "कहानी ठीक नहीं है"], ["quality", "Picture or sound quality", "तस्वीर या आवाज़ की क्वालिटी"], ["late", "It's taking too long", "बहुत समय लग रहा है"], ["changed_mind", "I changed my mind", "मेरा मन बदल गया"], ["other", "Something else", "कुछ और"]];
   function refundBox(m) {
     const r = m.refund || {};
-    if (r.asked) return el("div", { class: "notice" }, tr("We've got your refund request. We'll email you within 2 working days, and the money goes back the way you paid (banks take 5–7 days).", "आपकी रिफ़ंड रिक्वेस्ट मिल गई। हम 2 कामकाजी दिनों में ईमेल करेंगे, और पैसा उसी तरीक़े से वापस जाएगा जिससे आपने दिया (बैंक 5–7 दिन लेते हैं)।"));
+    if (r.done) return null;
+    if (r.asked) return el("div", { class: "notice" }, tr("We've got your request. We'll email you within 2 working days, first to see if we can fix it. If we refund you, the money goes back the way you paid (banks take 5–7 days).", "आपकी रिक्वेस्ट मिल गई। हम 2 कामकाजी दिनों में ईमेल करेंगे, पहले यह देखने के लिए कि क्या हम ठीक कर सकते हैं। रिफ़ंड होने पर पैसा उसी तरीक़े से वापस जाएगा जिससे आपने दिया (बैंक 5–7 दिन लेते हैं)।"));
     if (!r.open) return null;
     const wrap = el("div", { class: "refund" });
     const opener = el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें"));
-    wrap.append(el("p", { class: "hint small" }, tr("Every film has a 14-day money-back guarantee.", "हर फ़िल्म पर 14 दिन की पैसे-वापसी गारंटी है।"), " ", opener));
+    wrap.append(el("p", { class: "hint small" }, tr("Every film has a 7-day money-back guarantee.", "हर फ़िल्म पर 7 दिन की पैसे-वापसी गारंटी है।"), " ", opener));
     return wrap;
     function form() {
       const sel = el("select", {}, el("option", { value: "" }, tr("Choose a reason", "कारण चुनें")), ...REASONS.map(([v, en, hi]) => el("option", { value: v }, tr(en, hi))));
@@ -196,10 +201,11 @@
         finally { W.busy(send, false); }
       } }, tr("Send my refund request", "रिफ़ंड रिक्वेस्ट भेजें"));
       return [el("h3", {}, tr("Ask for a refund", "रिफ़ंड माँगें")),
-        el("p", { class: "hint small" }, tr("Within 14 days of delivery you get your money back in full, for any reason. A person on our team will email you to confirm.", "डिलीवरी के 14 दिन के अंदर, किसी भी कारण से, पूरा पैसा वापस। हमारी टीम का एक व्यक्ति ईमेल करके पक्का करेगा।")),
+        el("p", { class: "hint small" }, tr("Within 7 days of delivery. Tell us what's wrong: if we can fix it, we fix it free first (within 2 working days). If you're still not happy, you get a full refund. Once refunded, your film's link is switched off and you agree to delete your copies and not post or share it. Once per couple.", "डिलीवरी के 7 दिन के अंदर। बताइए क्या ग़लत है: अगर हम ठीक कर सकें तो पहले मुफ़्त में ठीक करेंगे (2 कामकाजी दिनों में)। फिर भी पसंद न आए तो पूरा पैसा वापस। रिफ़ंड के बाद फ़िल्म का लिंक बंद हो जाता है, और आप अपनी कॉपी मिटाने और फ़िल्म पोस्ट या शेयर न करने के लिए सहमत होते हैं। हर जोड़े के लिए एक बार।")),
+        el("p", { class: "hint small" }, el("a", { href: "/refunds/", target: "_blank", rel: "noopener" }, tr("Full refund policy", "पूरी रिफ़ंड पॉलिसी"))),
         el("label", { class: "field" }, el("span", {}, tr("Why?", "क्यों?")), sel),
         el("label", { class: "field" }, el("span", {}, tr("Anything else? (optional)", "और कुछ? (वैकल्पिक)")), note),
-        send, el("button", { class: "btn ghost block", type: "button", onclick: () => wrap.replaceChildren(el("p", { class: "hint small" }, tr("Every film has a 14-day money-back guarantee.", "हर फ़िल्म पर 14 दिन की पैसे-वापसी गारंटी है।"), " ", el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें")))) }, tr("Back", "वापस")), status];
+        send, el("button", { class: "btn ghost block", type: "button", onclick: () => wrap.replaceChildren(el("p", { class: "hint small" }, tr("Every film has a 7-day money-back guarantee.", "हर फ़िल्म पर 7 दिन की पैसे-वापसी गारंटी है।"), " ", el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें")))) }, tr("Back", "वापस")), status];
     }
   }
 
