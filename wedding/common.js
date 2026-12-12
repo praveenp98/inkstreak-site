@@ -49,8 +49,21 @@
     return data;
   }
 
+  // ---------- the owner's own devices: never counted ----------
+  // Visiting any page with ?notrack=1 (or opening the admin page) marks this phone or computer as the owner's:
+  // from then on nothing here is counted: no analytics, no Meta pixel, no server copy of ads events.
+  // ?notrack=0 undoes it. Umami reads its own "umami.disabled" key, so that is set too.
+  const NOTRACK = "ink-no-track";
+  try {
+    const q = new URLSearchParams(location.search).get("notrack");
+    if (q === "1" || /^\/movie\/admin/.test(location.pathname)) { localStorage.setItem(NOTRACK, "1"); localStorage.setItem("umami.disabled", "1"); }
+    else if (q === "0") { localStorage.removeItem(NOTRACK); localStorage.removeItem("umami.disabled"); }
+  } catch {}
+  const noTrack = () => { try { return localStorage.getItem(NOTRACK) === "1"; } catch { return false; } };
+
   // ---------- analytics (Umami, cookieless; never sends names or photos) ----------
   function track(event, data) {
+    if (noTrack()) return;
     try { window.umami && window.umami.track(event, data); } catch {}
   }
 
@@ -69,7 +82,7 @@
     return !tz || /^Europe\//.test(tz) || /^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(tz) || /^Arctic\//.test(tz);
   };
   /// Whether ads measurement is on for this visitor: their own choice, or the default for where they are.
-  const adsOn = () => { const c = adsChoice(); return c === "yes" || (c === "" && !askFirst()); };
+  const adsOn = () => { if (noTrack()) return false; const c = adsChoice(); return c === "yes" || (c === "" && !askFirst()); };
   let pixelOn = false;
   const pendingAds = []; // held until the visitor accepts and the pixel loads; dropped if they say no
   function loadPixel(id) {
@@ -120,7 +133,7 @@
     const id = cfg.metaPixelId;
     if (!id) return;
     const choice = adsChoice();
-    if (choice === "no") return;
+    if (choice === "no" || noTrack()) return;
     if (adsOn()) return loadPixel(id);
     const decide = (yes) => {
       try { localStorage.setItem(AKEY, yes ? "yes" : "no"); } catch {}

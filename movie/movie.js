@@ -329,6 +329,9 @@
     { id: "photos", render: renderPhotos, group: 0, leave: () => { if (hasPhotos()) W.track("movie_photos_done", { lang: cur }); },
       valid: () => (state.photosLater ? "" : !hasPhotos() ? T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")
         : !state.consent ? T("Please tick the agreement box.", "कृपया सहमति वाला बॉक्स चुनें।", "Please agreement wala box tick karein.") : "") },
+    // How they'll look on the day (glasses, beard), asked up front so the First Look and every scene get it right.
+    { id: "looks", render: renderLooks, group: 0, valid: () => "",
+      leave: () => { if (A.brideLooks || A.groomLooks) W.track("movie_looks", { bride: Boolean(A.brideLooks), groom: Boolean(A.groomLooks) }); } },
     { id: "tradition", render: renderTradition, group: 0, valid: () => "",
       leave: () => { if (A.tradition || A.region) W.track("movie_tradition", { tradition: A.tradition || "", region: A.region || "" }); } },
     { id: "styles", render: renderStyles, group: 1,
@@ -692,7 +695,7 @@
       ["beard", "Clean-shaven", "दाढ़ी नहीं", "Clean shave"], ["beard", "Full beard", "पूरी दाढ़ी", "Poori daadhi"],
       ["beard", "Beard only on chin + moustache", "सिर्फ़ ठुड्डी पर दाढ़ी + मूँछ", "Sirf chin pe daadhi + moonchh"], ["beard", "Moustache only", "सिर्फ़ मूँछ", "Sirf moonchh"]],
   };
-  function looksBox() {
+  function looksPeople() {
     const parts = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
     const person = (role, label) => {
       const key = `${role}Looks`;
@@ -712,12 +715,14 @@
       draw();
       return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, input);
     };
-    const open = Boolean(A.brideLooks || A.groomLooks);
-    return el("details", { class: "extra looks", ...(open ? { open: true } : {}) },
-      el("summary", {}, el("b", {}, ANNIV ? T("Do they look different now? (optional)", "क्या वे अब अलग दिखते हैं? (वैकल्पिक)", "Kya woh ab alag dikhte hain? (optional)") : T("Look different on the wedding day? (optional)", "शादी के दिन अलग दिखेंगे? (वैकल्पिक)", "Shaadi ke din alag dikhenge? (optional)")),
-        el("small", {}, T("Glasses off, a new beard? Tell us and the film follows it, not the photo.", "चश्मा उतारेंगे, नई दाढ़ी? बताइए, फ़िल्म फ़ोटो के बजाय इसे मानेगी।", "Chashma utaarenge, nayi daadhi? Bataiye, film photo ki jagah yeh follow karegi."))),
-      person("bride", ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"]),
-      person("groom", ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"]));
+    return [person("bride", ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"]),
+      person("groom", ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"])];
+  }
+  function renderLooks() {
+    return [...H(ANNIV ? T("How do they look today?", "वे आज कैसे दिखते हैं?", "Woh aaj kaise dikhte hain?") : T("How will you look on the wedding day?", "शादी के दिन आप कैसे दिखेंगे?", "Shaadi ke din aap kaise dikhenge?"),
+      ANNIV ? ["Optional. Glasses, beard or moustache? Tap what's true, so every scene shows them as they are.", "वैकल्पिक। चश्मा, दाढ़ी या मूँछ? जो सही है वो चुनें, ताकि हर सीन में वे जैसे हैं वैसे दिखें।", "Optional. Chashma, daadhi ya moonchh? Jo sahi hai woh chunein, taaki har scene mein woh jaise hain waise dikhein."]
+        : ["Optional. Glasses off, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos.", "वैकल्पिक। चश्मा उतारेंगे, नई दाढ़ी? शादी के दिन के हिसाब से चुनें, पहली झलक और फ़िल्म इसे मानेंगी, सिर्फ़ फ़ोटो नहीं।", "Optional. Chashma utaarenge, nayi daadhi? Shaadi ke din ke hisaab se chunein, Pehli Jhalak aur film yeh follow karegi, sirf photo nahi."]),
+      el("div", { class: "looks" }, ...looksPeople())];
   }
   function extraBox() {
     const box = el("div", { class: "extra" });
@@ -925,7 +930,6 @@
         el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
       el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
-      looksBox(),
       extraBox(),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -944,7 +948,6 @@
       el("div", { class: "photos" }, photoBox("bride", ["Wife, today", "पत्नी, आज की", "Patni, aaj ki"], "👵"), photoBox("groom", ["Husband, today", "पति, आज की", "Pati, aaj ki"], "👴")),
       el("div", { class: "photos then" }, photoBox("then", ["Their wedding photo (optional)", "शादी की फ़ोटो (वैकल्पिक)", "Shaadi ki photo (optional)"], "💍"),
         el("p", { class: "small muted" }, T("Old, black-and-white or a phone photo of the print is perfect. It shows us how they looked back then.", "पुरानी, ब्लैक-एंड-व्हाइट या एल्बम की फ़ोटो का फ़ोटो, सब चलेगा। इससे पता चलता है कि तब वो कैसे दिखते थे।", "Purani, black-and-white ya album ki photo ka photo, sab chalega. Isse pata chalta hai ki tab woh kaise dikhte the."))),
-      looksBox(),
       extraBox(),
       privacyLine(["The photos stay on this phone until you ask for the free First Look or order. After that they're used only for this film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ इसी फ़ोन में रहती हैं। उसके बाद सिर्फ़ इस फ़िल्म के लिए, 30 दिन में डिलीट।",
@@ -1587,7 +1590,26 @@
     document.querySelector(".wz-top").hidden = Boolean(s.top); // no progress bar before anything is asked
     drawDots(s);
     syncFoot();
+    if (s.story && !state.storyTip) storyTip();
     if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `${location.search}#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: cur }); }
+  }
+  // Once, when the story questions start: their own words make the film. Every question has a "write your own" box.
+  function storyTip() {
+    if (document.querySelector(".exit-sheet")) return;
+    state.storyTip = true; save();
+    W.track("movie_story_tip", {});
+    const done = () => { box.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") done(); };
+    const ok = el("button", { type: "button", class: "btn block", onclick: done }, T("Got it", "समझ गए", "Samajh gaye"));
+    const box = el("div", { class: "exit-sheet story-tip", role: "dialog", "aria-modal": "true", "aria-labelledby": "tip-h", onclick: (e) => { if (e.target === box) done(); } },
+      el("div", { class: "es-inner" },
+        el("h2", { id: "tip-h" }, ANNIV ? T("Tell it in your own words ✍️", "अपने शब्दों में बताइए ✍️", "Apne shabdon mein bataiye ✍️") : T("Tell your story in your own words ✍️", "अपनी कहानी अपने शब्दों में बताइए ✍️", "Apni kahani apne shabdon mein bataiye ✍️")),
+        el("p", {}, ANNIV ? T("Tap an answer, or write your own under each question. Real details, a nickname, a place, a family joke, become the scenes and words of the film.", "जवाब चुनें, या हर सवाल के नीचे अपने शब्दों में लिखें। असली बातें, कोई प्यार का नाम, कोई जगह, घर का कोई मज़ाक, फ़िल्म के सीन और शब्द बनते हैं।", "Jawab chunein, ya har sawaal ke neeche apne shabdon mein likhein. Asli baatein, koi pyaar ka naam, koi jagah, ghar ka koi mazaak, film ke scenes aur shabd bante hain.")
+          : T("Tap an answer, or write your own under each question. Real details, the chai, the nickname, the city, the first fight, become the scenes and dialogues of your film.", "जवाब चुनें, या हर सवाल के नीचे अपने शब्दों में लिखें। असली बातें, वो चाय, प्यार का नाम, वो शहर, पहली लड़ाई, आपकी फ़िल्म के सीन और डायलॉग बनते हैं।", "Jawab chunein, ya har sawaal ke neeche apne shabdon mein likhein. Asli baatein, woh chai, pyaar ka naam, woh sheher, pehli ladaai, aapki film ke scenes aur dialogues bante hain.")),
+        ok));
+    document.body.append(box);
+    document.addEventListener("keydown", esc);
+    ok.focus();
   }
   async function go(dir, skip) {
     if (dir > 0 && !skip) { const err = STEPS[at].valid(); if (err) return toast(err); }
