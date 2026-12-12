@@ -49,7 +49,7 @@
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status),
             o.auto === "held" ? el("div", { class: "small" }, "⚠ held by the automatic check") : autoBusy(o) && o.status !== "delivered" ? el("div", { class: "small muted" }, "finishing by itself") : o.auto === "delivered" && o.status === "delivered" ? el("div", { class: "small muted" }, "sent automatically") : null,
-            o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null),
+            o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null, o.refundReq ? el("div", { class: "small over" }, `💸 refund asked: ${o.refundReq.reason}`) : null, o.approval && !o.approval.approvedAt && o.status === "approval" ? el("div", { class: "small muted" }, "waiting for them to approve the characters") : null),
           el("td", {}, (o.minutes === 0.5 ? "30 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
@@ -272,6 +272,8 @@
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
       el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.5 ? "30 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
+      o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Refund it by hand in Razorpay (14-day guarantee), then email them.`) : null,
+      o.gate ? el("p", { class: "small muted" }, o.approvedAt ? `Characters approved ${when(o.approvedAt)}${(o.charChanges || []).length ? ` after ${o.charChanges.length} change(s)` : ""}.` : `Characters not approved yet${(o.charChanges || []).length ? ` (${o.charChanges.length} change(s) asked: ${o.charChanges.map((c) => [c.whose, ...(c.tags || []), c.note].filter(Boolean).join(" ")).join(" / ")})` : ""}.`) : null,
       el("p", { class: "small" }, o.adsOk?.ok ? `✓ OK to use in our ads and posts (said yes ${when(o.adsOk.at)}${o.adsOk.gift ? ", gift buyer confirmed the couple agrees" : ""})` : `✗ Not OK to use in ads or posts${o.adsOk?.changed ? ` (changed ${when(o.adsOk.at)})` : ""}`),
       ...(o.edits || []).map((e, n) => el("div", { class: `notice${e.doneAt ? "" : " bad"}` },
         el("b", {}, `Changes round ${n + 1} · asked ${when(e.at)}${e.doneAt ? ` · done ${when(e.doneAt)}` : " · TO DO"}`), el("br"),

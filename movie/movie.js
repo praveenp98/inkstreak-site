@@ -186,7 +186,7 @@
   }
   // When the film lands in their email if they pay now: a few hours by length (how long making one takes),
   // and orders that would finish late at night arrive by 10 am (India time), as the order page has always said.
-  const READY_HOURS = { 0.5: 2, 1: 3, 2: 4, 3: 5 };
+  const READY_HOURS = { 0.5: 3, 1: 4, 2: 5, 3: 6 }; // includes about an hour to make their characters, if they approve them right away
   function etaText() {
     const hrs = READY_HOURS[state.minutes] || 4;
     const istHour = (d) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(d));
@@ -480,6 +480,12 @@
     const a = STEPS.findIndex((x) => x.id === "met"), b = STEPS.findIndex((x) => x.id === "families");
     STEPS.splice(a, b - a + 1, ...ANNIV_STORY);
     FUN.length = 0; // their fun details are already in the story questions
+  }
+  // The free First Look comes after their story, as the reward for telling it (and just before the order).
+  {
+    const [fl] = STEPS.splice(STEPS.findIndex((x) => x.id === "jhalak"), 1);
+    STEPS.splice(STEPS.findIndex((x) => x.id === "extras"), 0, fl);
+    STEPS.forEach((x) => { if (x.story) x.group = 4; if (x.id === "jhalak") x.group = 5; });
   }
   const byId = (id) => STEPS.find((s) => s.id === id) || FUN.find((s) => s.id === id);
   STEPS.forEach((s) => {
@@ -1221,14 +1227,14 @@
   let jStart = 0;
   let barTimer = 0;
   const jMsg = { failed: () => T("That didn't come out right, sorry. Try once more, it's free.", "ठीक से नहीं बना, माफ़ी। एक बार और, मुफ़्त है।", "Theek se nahi bana, sorry. Ek baar aur, free hai."),
-    failedFinal: () => T("That didn't come out right, sorry. Carry on with your story; your film is made after you order.", "ठीक से नहीं बना, माफ़ी। अपनी कहानी आगे बढ़ाइए, फ़िल्म ऑर्डर के बाद बनेगी।", "Theek se nahi bana, sorry. Apni kahani aage badhao, film order ke baad banegi."),
+    failedFinal: () => T("That didn't come out right, sorry. You can still order your film: it's made after you order.", "ठीक से नहीं बना, माफ़ी। आप फिर भी फ़िल्म ऑर्डर कर सकते हैं: वह ऑर्डर के बाद बनती है।", "Theek se nahi bana, sorry. Aap phir bhi film order kar sakte hain: woh order ke baad banti hai."),
     // This email already used its free tries earlier (both didn't come out right): say so, not "it failed just now".
-    usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: every film is checked before it's sent, and you get a full refund if we can't make it.",
-      "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: हर फ़िल्म भेजने से पहले जाँची जाती है, और न बन पाए तो पूरा पैसा वापस।",
-      "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: har film bhejne se pehle check hoti hai, aur na ban paye to poora paisa wapas."),
+    usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: you approve how the two of you look before the film is made, and there's a 14-day money-back guarantee.",
+      "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: फ़िल्म बनने से पहले आप ख़ुद मंज़ूर करते हैं कि आप कैसे दिखेंगे, और 14 दिन की पैसे-वापसी गारंटी है।",
+      "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: film banne se pehle aap khud approve karte hain ki aap kaise dikhenge, aur 14 din ki paisa-wapsi guarantee hai."),
     limitGone: () => T("You've already had your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
     limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
-    daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
+    daily: () => T("Today's free First Looks are done. You can still order your film: it's made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। आप फिर भी फ़िल्म ऑर्डर कर सकते हैं।", "Aaj ki free Pehli Jhalak khatam ho gayi. Aap phir bhi film order kar sakte hain."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
   async function makeJhalak(opts = {}) {
     if (opts instanceof Event) opts = {};
@@ -1333,7 +1339,7 @@
       ANNIV ? ["One still of the two of them, in the feel you picked. Free, once per email.", "उन दोनों की एक झलक, आपके चुने अंदाज़ में। मुफ़्त, हर ईमेल पर एक बार।", "Un dono ki ek jhalak, aapke chune andaaz mein. Free, har email pe ek baar."] :
       ["One still of the two of you, in the style you picked. Free, once per email.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर ईमेल पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har email pe ek baar."])];
     const slot = el("div", { class: "jhalak" });
-    const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue with my story", "कहानी आगे बढ़ाएँ", "Kahani aage badhao"));
+    const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue to my film", "मेरी फ़िल्म की ओर", "Meri film ki taraf"));
     // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
     const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), async (ev) => {
       const btn = ev.currentTarget;
@@ -1456,14 +1462,14 @@
   // Said plainly on the First Look and order screens: the film is made with them, not just for them.
   function promiseBox(fromFirstLook) {
     return el("div", { class: "promise" },
-      el("b", {}, T("One free change after your film 💛", "फ़िल्म के बाद एक बदलाव मुफ़्त 💛", "Film ke baad ek change free 💛")),
+      el("b", {}, T("You approve the two of you first 💛", "पहले आप दोनों को आप मंज़ूर करते हैं 💛", "Pehle aap dono ko aap approve karte hain 💛")),
       el("p", {}, fromFirstLook
-        ? T("This is a quick first look. Your full film is made scene by scene, and after you watch it, tell us what to fix: a face, a moment, the music or the names. A person on our team redoes it, free.",
-          "यह बस एक झलक है। आपकी पूरी फ़िल्म सीन-दर-सीन बनती है, और देखने के बाद बताइए क्या ठीक करना है: कोई चेहरा, कोई पल, संगीत या नाम। हमारी टीम का एक व्यक्ति उसे मुफ़्त में फिर से बनाता है।",
-          "Yeh bas ek jhalak hai. Aapki poori film scene-by-scene banti hai, aur dekhne ke baad batao kya theek karna hai: koi chehra, koi pal, music ya naam. Hamari team ka ek insaan use free mein dobara banata hai.")
-        : T("Watch your film, then tell us what to fix: a face, a moment, the music or the names. One round of changes is free (up to 3 scenes), made by a person on our team.",
-          "फ़िल्म देखिए, फिर बताइए क्या ठीक करना है: कोई चेहरा, कोई पल, संगीत या नाम। एक राउंड बदलाव मुफ़्त है (3 सीन तक), हमारी टीम का एक व्यक्ति करता है।",
-          "Film dekho, phir batao kya theek karna hai: koi chehra, koi pal, music ya naam. Ek round changes free hai (3 scenes tak), hamari team ka ek insaan karta hai.")));
+        ? T("This is a quick first look. After you order, we make the two of you as you'll look in your film, and you approve them, with free changes until it's you. Only then do we make the film. After you watch it, one more round of changes is free, and there's a 14-day money-back guarantee.",
+          "यह बस एक झलक है। ऑर्डर के बाद हम आप दोनों को वैसा बनाते हैं जैसे आप फ़िल्म में दिखेंगे, और आप उन्हें मंज़ूर करते हैं, जब तक आप जैसे न लगें बदलाव मुफ़्त। उसके बाद ही फ़िल्म बनती है। देखने के बाद एक और राउंड बदलाव मुफ़्त, और 14 दिन की पैसे-वापसी गारंटी।",
+          "Yeh bas ek jhalak hai. Order ke baad hum aap dono ko waisa banate hain jaise aap film mein dikhenge, aur aap unhe approve karte hain, jab tak aap jaise na lagein changes free. Uske baad hi film banti hai. Dekhne ke baad ek aur round changes free, aur 14 din ki paisa-wapsi guarantee.")
+        : T("Before we make the film, you approve how the two of you look, with free changes until it's you. After you watch it, one more round of changes is free (up to 3 scenes, the music or the names). Still not happy? Full refund within 14 days.",
+          "फ़िल्म बनने से पहले आप मंज़ूर करते हैं कि आप दोनों कैसे दिखेंगे, जब तक आप जैसे न लगें बदलाव मुफ़्त। फ़िल्म देखने के बाद एक और राउंड बदलाव मुफ़्त (3 सीन तक, संगीत या नाम)। फिर भी पसंद नहीं? 14 दिन में पूरा पैसा वापस।",
+          "Film banne se pehle aap approve karte hain ki aap dono kaise dikhenge, jab tak aap jaise na lagein changes free. Film dekhne ke baad ek aur round changes free (3 scenes tak, music ya naam). Phir bhi pasand nahi? 14 din mein poora paisa wapas.")));
   }
 
   // ---------- 9. extras: one screen, everything has a default ----------
@@ -1653,9 +1659,9 @@
       ),
       promiseBox(),
       payBtn,
-      el("p", { class: "payline" }, T("One payment. UPI or card. Full refund if we can't make your film.", "एक बार पेमेंट। UPI या कार्ड। फ़िल्म न बने तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. Film na bane to poora paisa wapas.")),
+      el("p", { class: "payline" }, T("One payment. UPI or card. 14-day money-back guarantee: not happy, full refund.", "एक बार पेमेंट। UPI या कार्ड। 14 दिन की पैसे-वापसी गारंटी: पसंद न आए तो पूरा पैसा वापस।", "Ek baar payment. UPI ya card. 14 din ki paisa-wapsi guarantee: pasand na aaye to poora paisa wapas.")),
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
-      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("Ready in a few hours (late-night orders by the next morning). Every film is checked before it's sent.", "कुछ ही घंटों में तैयार (रात के ऑर्डर अगली सुबह तक)। भेजने से पहले हर फ़िल्म जाँची जाती है।", "Kuch hi ghanton mein ready (raat ke order agli subah tak). Bhejne se pehle har film check hoti hai."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
+      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
       status];
   }
 
@@ -1664,7 +1670,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Email", "ईमेल", "Email"], ["First Look", "झलक", "Jhalak"], ["Story", "कहानी", "Kahani"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Email", "ईमेल", "Email"], ["Story", "कहानी", "Kahani"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;
@@ -1697,6 +1703,12 @@
     if (STEPS[at].when && !STEPS[at].when()) return show(at + 1);
     const s = STEPS[at];
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
+    if (s.story) { // how far the free First Look is: it comes right after the story
+      const fl = STEPS.findIndex((x) => x.id === "jhalak");
+      const left = STEPS.slice(at, fl).filter((x) => x.story && (!x.when || x.when())).length;
+      if (fl > at && left > 0 && !state.jhalak?.image) body.prepend(el("p", { class: "fl-near" }, left === 1 ? T("🎁 Last question, then your free First Look", "🎁 आख़िरी सवाल, फिर आपकी मुफ़्त पहली झलक", "🎁 Aakhri sawaal, phir aapki free Pehli Jhalak")
+        : T(`🎁 ${left} questions to your free First Look`, `🎁 आपकी मुफ़्त पहली झलक तक ${left} सवाल`, `🎁 Aapki free Pehli Jhalak tak ${left} sawaal`)));
+    }
     document.querySelector(".wz-back").style.visibility = at === 0 ? "hidden" : "visible";
     document.querySelector(".wz-top").hidden = Boolean(s.top); // no progress bar before anything is asked
     drawDots(s);

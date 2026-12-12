@@ -513,3 +513,17 @@ html{-webkit-tap-highlight-color:transparent}
 .likeask .btn.block+.btn.block{margin-top:var(--sp-2)}
 .check-why{margin:var(--sp-2) 0 0;padding-left:1.2em}
 .likeask-row .btn{margin:0}
+/* the couple's film page: approve the two of them before the video is made */
+.chars-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:var(--sp-4) 0}
+.chars-two figure{margin:0;text-align:center}
+.chars-two img,.chars-two .arch-ph{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:var(--c-paper)}
+.chars-two figcaption{margin-top:var(--sp-2);font-weight:600}
+.chars .chips{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 var(--sp-3)}
+.chars .btn.block+.btn.block{margin-top:var(--sp-2)}
+.fl-near{margin:0 0 var(--sp-3);font-size:var(--fs-sm);font-weight:600;color:var(--c-gold-deep)}
+/* 14-day guarantee: a quiet line at the foot of the film page, opening a short form */
+.refund{margin-top:var(--sp-5);text-align:center}
+.refund .hint .linkish{display:inline-block;margin:0;padding:var(--sp-2) var(--sp-1);min-height:var(--tap)}
+.refund h3,.refund .field,.refund h3 ~ p{text-align:left}
+.extra{margin-top:var(--sp-5)}
+.chars .notice{margin-top:var(--sp-4)}

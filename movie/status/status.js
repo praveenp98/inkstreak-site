@@ -26,6 +26,10 @@
     ["delivered", "Your film is ready", "आपकी फ़िल्म तैयार है"],
   ];
   const ORDER = { draft: -1, paid: 0, writing: 1, filming: 2, review: 3, assembling: 3, ready: 3, delivered: 4, changes: 4, failed: 1 };
+  // Characters first: after payment we make the two of them and two sample scenes; they approve before the video is made.
+  const GATE_STAGES = [STAGES[0], STAGES[1], ["approval", "Approve the two of you", "आप दोनों को मंज़ूर करें"], STAGES[2], STAGES[3], STAGES[4]];
+  const gateOrder = (m) => ({ draft: -1, paid: 0, writing: 1, approval: 2, filming: m.characters?.approved ? 3 : 2, review: 4, assembling: 4, ready: 4, delivered: 5, changes: 5, failed: 1 })[m.status];
+  const GATE_HINTS = [["Making the two of you as you'll look in your film", "आप दोनों को वैसा बनाया जा रहा है जैसे आप फ़िल्म में दिखेंगे"], ["Making two sample scenes", "दो नमूना सीन बन रहे हैं"]];
 
   // ---------- family payment link (#id=...&pay=...): pay for the couple's film; nothing else of theirs is shown ----------
   const PRICE = { 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
@@ -39,7 +43,7 @@
     const parts = [el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")), el("h1", {}, names || tr("A Shaadi film", "एक शादी फ़िल्म"))];
     if (p.paid) {
       parts.push(el("div", { class: "notice" }, tr("This film is paid for. Thank you! The couple gets the film by email as soon as it's ready.", "इस फ़िल्म का पेमेंट हो चुका है। धन्यवाद! फ़िल्म तैयार होते ही जोड़े को ईमेल पर मिल जाएगी।")));
-      return root.replaceChildren(...parts);
+      return root.replaceChildren(...parts.filter(Boolean));
     }
     const cfg = await W.config().catch(() => ({}));
     let rupees = cfg?.prices?.[sku]?.rupees, was = 0, code = "";
@@ -56,7 +60,7 @@
       `${names || "जोड़े"} ने यह लिंक अपनी ${hi} शादी फ़िल्म के पेमेंट के लिए भेजा है, जो उनकी फ़ोटो और कहानी से AI द्वारा बनेगी। फ़िल्म उन्हें ईमेल पर मिलेगी; यह पेज सिर्फ़ पेमेंट के लिए है।`)),
       was ? el("p", { class: "hint" }, tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, `₹${Number(was).toLocaleString("en-IN")}`), ` ₹${Number(rupees).toLocaleString("en-IN")}`) : null,
       btn, status, el("p", { class: "hint small", style: "margin-top:12px" }, tr("One payment by UPI or card. Full refund if the film can't be made.", "UPI या कार्ड से एक बार पेमेंट। फ़िल्म न बन पाए तो पूरा पैसा वापस।"), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""));
-    root.replaceChildren(...parts);
+    root.replaceChildren(...parts.filter(Boolean));
   }
 
   // Films paid for on this phone: shaadimovie.com shows a "Your film" link back to them (only after payment).
@@ -76,7 +80,7 @@
     catch (e) { root.replaceChildren(el("div", { class: "notice bad" }, e.message)); timer = setTimeout(load, 30000); return; }
     if (m.paid) rememberPaid(m);
     draw(m);
-    if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes"].includes(m.status) || m.final ? 60000 : 15000);
+    if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes", "approval"].includes(m.status) || m.final ? 60000 : 15000);
   }
 
   function draw(m) {
@@ -92,7 +96,7 @@
     if (m.status === "draft") {
       parts.push(payCard(false),
         el("a", { class: "btn block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
-      return root.replaceChildren(...parts);
+      return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
@@ -100,23 +104,27 @@
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox(m));
-      return root.replaceChildren(...parts);
+      return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         shareRow(m, names), m.silent ? songBox(m) : null,
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
-      parts.push(changesBox(m), adsBox(m));
+      parts.push(changesBox(m), adsBox(m), refundBox(m));
       W.track("movie_watch");
-      return root.replaceChildren(...parts);
+      return root.replaceChildren(...parts.filter(Boolean));
     }
+    const gate = Boolean(m.characters), making = gate && !m.characters.approved;
+    if (m.status === "approval" && gate) { parts.push(charactersBox(m), refundBox(m)); return root.replaceChildren(...parts.filter(Boolean)); }
     if (m.paid && m.status !== "failed") parts.push(payCard(true));
     // The running step shimmers; under it, one line at a time of what it's doing (filming shows the real count).
     const key = ["assembling", "ready", "review"].includes(m.status) ? "review" : m.status;
-    let hints = (HINTS[key] || []).map(([en, hi]) => tr(en, hi));
-    if (key === "filming" && m.progress.shots) hints = [tr(`${m.progress.clips} of ${m.progress.shots} scenes filmed`, `${m.progress.shots} में से ${m.progress.clips} सीन बन गए`), ...hints];
+    let hints = (making && ["paid", "writing", "filming"].includes(m.status) && key === "filming" ? GATE_HINTS : HINTS[key] || []).map(([en, hi]) => tr(en, hi));
+    if (key === "filming" && !making && m.progress.shots) hints = [tr(`${m.progress.clips} of ${m.progress.shots} scenes filmed`, `${m.progress.shots} में से ${m.progress.clips} सीन बन गए`), ...hints];
     const sub = hints.length ? el("span", { class: "sub" }, hints[0]) : null;
-    parts.push(el("ol", { class: "stages" }, STAGES.map(([s, en, hi], i) => {
+    const n2 = gate ? gateOrder(m) : n;
+    parts.push(el("ol", { class: "stages" }, (gate ? GATE_STAGES : STAGES).map(([s, en, hi], i) => {
+      const n = n2;
       const now = i === n && s !== "delivered" && m.status !== "failed";
       return el("li", { class: i < n || (i === n && s === "delivered") ? "done" : i === n ? "now" : "" },
         el("i", {}, i < n ? "✓" : String(i + 1)),
@@ -131,12 +139,111 @@
       }, 3500);
     }
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
-    if (m.peek.length) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
-    parts.push(el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
+    if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
+    parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
-    if (m.paid && m.status !== "failed") parts.push(adsBox(m));
-    root.replaceChildren(...parts);
+    if (m.paid && m.status !== "failed") parts.push(extrasBox(m), adsBox(m));
+    if (m.paid) parts.push(refundBox(m));
+    root.replaceChildren(...parts.filter(Boolean));
 
+  }
+
+
+
+  // ---------- an extra they can add before the film is made: an original song sung about them ----------
+  function extrasBox(m) {
+    const x = m.extras || {};
+    if (x.song) return el("div", { class: "notice" }, tr("🎵 Your film will have its own song, sung from lyrics written about you two.", "🎵 आपकी फ़िल्म में आपका अपना गाना होगा, आप दोनों के बारे में लिखे बोलों पर।"));
+    if (!x.open) return null;
+    const box = el("div", { class: "extra", hidden: true });
+    const buy = el("button", { class: "btn ghost block", type: "button", onclick: async () => {
+      W.busy(buy, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
+      try { W.track("movie_song_click"); await W.buy("movie_song", { movie: id, key, back: location.pathname + location.hash }); }
+      catch (e) { W.toast(e.message); } finally { W.busy(buy, false); }
+    } });
+    W.config().then((cfg) => {
+      const r = cfg.prices?.movie_song?.rupees;
+      if (!r || (cfg.sellable && !cfg.sellable.includes("movie_song"))) return;
+      buy.textContent = tr(`Add our song · ₹${r.toLocaleString("en-IN")}`, `हमारा गाना जोड़ें · ₹${r.toLocaleString("en-IN")}`);
+      box.hidden = false;
+    }).catch(() => {});
+    box.append(el("h3", {}, tr("Add a song about the two of you", "आप दोनों के बारे में एक गाना जोड़ें")),
+      el("p", { class: "hint small" }, tr("Instead of background music, your film gets an original song with singing. We write the lyrics from your story, and the song is made with AI to build with your film and peak at the end. It isn't a famous song or a real singer, and it's made only for you.",
+        "बैकग्राउंड म्यूज़िक की जगह, आपकी फ़िल्म में गायन वाला एक नया गाना होगा। बोल हम आपकी कहानी से लिखते हैं, और गाना AI से बनता है, फ़िल्म के साथ बढ़ता हुआ और अंत में सबसे ऊँचा। यह कोई मशहूर गाना या असली गायक नहीं है, और सिर्फ़ आपके लिए बनता है।")),
+      buy);
+    return box;
+  }
+
+  // ---------- 14-day money-back guarantee: asking only records it; a person makes the refund by hand ----------
+  const REASONS = [["faces", "The faces don't look like us", "चेहरे हम जैसे नहीं लगते"], ["story", "The story isn't right", "कहानी ठीक नहीं है"], ["quality", "Picture or sound quality", "तस्वीर या आवाज़ की क्वालिटी"], ["late", "It's taking too long", "बहुत समय लग रहा है"], ["changed_mind", "I changed my mind", "मेरा मन बदल गया"], ["other", "Something else", "कुछ और"]];
+  function refundBox(m) {
+    const r = m.refund || {};
+    if (r.asked) return el("div", { class: "notice" }, tr("We've got your refund request. We'll email you within 2 working days, and the money goes back the way you paid (banks take 5–7 days).", "आपकी रिफ़ंड रिक्वेस्ट मिल गई। हम 2 कामकाजी दिनों में ईमेल करेंगे, और पैसा उसी तरीक़े से वापस जाएगा जिससे आपने दिया (बैंक 5–7 दिन लेते हैं)।"));
+    if (!r.open) return null;
+    const wrap = el("div", { class: "refund" });
+    const opener = el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें"));
+    wrap.append(el("p", { class: "hint small" }, tr("Every film has a 14-day money-back guarantee.", "हर फ़िल्म पर 14 दिन की पैसे-वापसी गारंटी है।"), " ", opener));
+    return wrap;
+    function form() {
+      const sel = el("select", {}, el("option", { value: "" }, tr("Choose a reason", "कारण चुनें")), ...REASONS.map(([v, en, hi]) => el("option", { value: v }, tr(en, hi))));
+      const note = el("textarea", { rows: 3, maxlength: 800, placeholder: tr("Tell us more (optional). If it's something we can fix, we'll offer that first, but it's your choice.", "और बताइए (वैकल्पिक)। अगर हम ठीक कर सकें तो पहले वो पूछेंगे, पर फ़ैसला आपका है।") });
+      const status = el("div");
+      const send = el("button", { class: "btn block", type: "button", onclick: async () => {
+        if (!sel.value) return W.toast(tr("Choose a reason first.", "पहले कारण चुनें।"));
+        status.replaceChildren(); W.busy(send, true, tr("Sending…", "भेजा जा रहा है…"));
+        try { const res = await W.api("movie", { body: { action: "refund", id, key, reason: sel.value, note: note.value.trim() } }); W.track("movie_refund_ask", { reason: sel.value }); draw(res.movie); }
+        catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+        finally { W.busy(send, false); }
+      } }, tr("Send my refund request", "रिफ़ंड रिक्वेस्ट भेजें"));
+      return [el("h3", {}, tr("Ask for a refund", "रिफ़ंड माँगें")),
+        el("p", { class: "hint small" }, tr("Within 14 days of delivery you get your money back in full, for any reason. A person on our team will email you to confirm.", "डिलीवरी के 14 दिन के अंदर, किसी भी कारण से, पूरा पैसा वापस। हमारी टीम का एक व्यक्ति ईमेल करके पक्का करेगा।")),
+        el("label", { class: "field" }, el("span", {}, tr("Why?", "क्यों?")), sel),
+        el("label", { class: "field" }, el("span", {}, tr("Anything else? (optional)", "और कुछ? (वैकल्पिक)")), note),
+        send, el("button", { class: "btn ghost block", type: "button", onclick: () => wrap.replaceChildren(el("p", { class: "hint small" }, tr("Every film has a 14-day money-back guarantee.", "हर फ़िल्म पर 14 दिन की पैसे-वापसी गारंटी है।"), " ", el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें")))) }, tr("Back", "वापस")), status];
+    }
+  }
+
+  // ---------- characters first: "is this the two of you?" ----------
+  const TAGS = [["skin", "Skin colour", "त्वचा का रंग"], ["face", "Face", "चेहरा"], ["hair_face", "Glasses / beard", "चश्मा / दाढ़ी"], ["hair", "Hair", "बाल"], ["age", "Age", "उम्र"], ["body", "Body", "शरीर"]];
+  function charactersBox(m) {
+    const c = m.characters, anniv = /anniversary/.test(location.pathname) || m.kind === "anniversary";
+    const who = { bride: anniv ? tr("Wife", "पत्नी") : tr("Bride", "दुल्हन"), groom: anniv ? tr("Husband", "पति") : tr("Groom", "दूल्हा"), both: tr("Both", "दोनों") };
+    const wrap = el("div", { class: "chars" });
+    const pics = el("div", { class: "chars-two" }, ...["bride", "groom"].map((w) => el("figure", {}, c[w] ? el("img", { src: c[w], alt: who[w] }) : el("span", { class: "arch-ph", "aria-hidden": "true" }), el("figcaption", {}, who[w]))));
+    const scenes = c.scenes.length ? [el("p", { class: "label" }, tr("Two sample scenes", "दो नमूना सीन")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, c.scenes.map((u) => el("img", { src: u, alt: "", loading: "lazy" })))] : [];
+    const status = el("div");
+    const post = async (body, btn) => {
+      status.replaceChildren(); W.busy(btn, true, tr("Sending…", "भेजा जा रहा है…"));
+      try { const r = await W.api("movie", { body: { id, key, ...body } }); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+      finally { W.busy(btn, false); }
+    };
+    const yes = el("button", { class: "btn block", type: "button", onclick: () => { W.track("movie_characters_ok", { changes: c.changes }); post({ action: "approve" }, yes); } },
+      tr("Yes, that's us: make my film", "हाँ, ये हम हैं: मेरी फ़िल्म बनाइए"));
+    const ask = el("button", { class: "btn ghost block", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Request a change", "बदलाव माँगें"));
+    wrap.append(el("h2", {}, tr("Is this the two of you?", "क्या ये आप दोनों हैं?")),
+      el("p", { class: "hint" }, tr("This is how you'll look in your film. If they look like you, approve them and we make your film: it's ready a few hours later. If something's off, ask for a change, free. We make the video only once you're happy.",
+        "आप फ़िल्म में ऐसे दिखेंगे। अगर ये आप जैसे दिखें तो मंज़ूर करें, फिर हम आपकी फ़िल्म बनाते हैं: कुछ घंटों में तैयार। कुछ अलग लगे तो मुफ़्त बदलाव माँगें। वीडियो तभी बनता है जब आप ख़ुश हों।")),
+      pics, ...scenes, yes, c.changesLeft > 0 ? ask : el("p", { class: "hint small" }, tr("You've used the free changes. Still not right? Write to shaadimovieai@gmail.com and we'll help.", "मुफ़्त बदलाव इस्तेमाल हो चुके। फिर भी ठीक नहीं? shaadimovieai@gmail.com पर लिखिए, हम मदद करेंगे।")), status,
+      el("p", { class: "hint small" }, tr("Made with AI from your photos: like a film version of you, not a photograph.", "आपकी फ़ोटो से AI द्वारा बने: आपका फ़िल्मी रूप, फ़ोटो नहीं।")), extrasBox(m) || "");
+    return wrap;
+
+    function form() {
+      const fb = { whose: "both", tags: [] };
+      const chips = (items, on, pick) => { const row = el("div", { class: "chips" }); const draw2 = () => row.replaceChildren(...items.map(([v, label]) => el("button", { type: "button", class: "chip", "aria-pressed": String(on(v)), onclick: () => { pick(v); draw2(); } }, label))); draw2(); return row; };
+      const note = el("textarea", { rows: 3, maxlength: 200, placeholder: tr("For example: he has a fuller beard; her skin is a little darker", "जैसे: उनकी दाढ़ी घनी है; उनका रंग थोड़ा गहरा है") });
+      const send = el("button", { class: "btn block", type: "button", onclick: () => {
+        if (!fb.tags.length && !note.value.trim()) return W.toast(tr("Tap what looks off, or write a line.", "क्या अलग लग रहा है, चुनें या लिखें।"));
+        W.track("movie_characters_change", { whose: fb.whose, tags: fb.tags.join(",") });
+        post({ action: "characters", whose: fb.whose, tags: fb.tags, note: note.value.trim() }, send);
+      } }, tr("Send my change (free)", "मेरा बदलाव भेजें (मुफ़्त)"));
+      return [el("h2", {}, tr("What looks off?", "क्या अलग लग रहा है?")),
+        el("p", { class: "label" }, tr("Whose", "किसका")), chips([["bride", who.bride], ["groom", who.groom], ["both", who.both]], (v) => fb.whose === v, (v) => { fb.whose = v; }),
+        el("p", { class: "label" }, tr("What", "क्या")), chips(TAGS.map(([v, en, hi]) => [v, tr(en, hi)]), (v) => fb.tags.includes(v), (v) => { fb.tags = fb.tags.includes(v) ? fb.tags.filter((x) => x !== v) : [...fb.tags, v]; }),
+        el("label", { class: "field" }, el("span", {}, tr("Anything else? (optional)", "और कुछ? (वैकल्पिक)")), note),
+        el("p", { class: "hint small" }, tr(`We'll make them again with your change, usually within an hour. ${c.changesLeft} free change${c.changesLeft > 1 ? "s" : ""} left. A better photo helps most: email it to shaadimovieai@gmail.com.`, `हम आपके बदलाव के साथ इन्हें फिर बनाएँगे, आमतौर पर एक घंटे में। ${c.changesLeft} मुफ़्त बदलाव बाक़ी। बेहतर फ़ोटो सबसे ज़्यादा मदद करती है: shaadimovieai@gmail.com पर भेजें।`)),
+        send, el("button", { class: "btn ghost block", type: "button", onclick: () => draw(m) }, tr("Back", "वापस")), status];
+    }
   }
 
   // ---------- share, like a video app: WhatsApp, Instagram, more, save ----------
