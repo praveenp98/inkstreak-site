@@ -117,11 +117,35 @@
       `${asked.length} answered: ${pct(asked.filter((f) => f.like).length, asked.length)}% said yes first time`,
       `, ${pct(finals.filter((f) => f.like).length, finals.length)}% in their last answer (after a fix-up)`,
       top ? `. Most said off: ${top}.` : ".") : null;
+    // Day by day (India time): what the free First Looks cost, and how far those people got.
+    // Spend is at list price, counted from Dec 12, 2026; earlier days show pictures × the first-try price.
+    const istDay = (t) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const dayTable = (f) => {
+      const rows = f.perDay.map(([d, pics], i) => {
+        const sp = (f.spend || [])[i] || {};
+        const est = !sp.inr && pics > 0;
+        const inr = sp.inr || pics * f.priceInr;
+        const ls = leads.filter((l) => istDay(l.at) === d);
+        const made = ls.filter((l) => l.firstLook?.status === "ok");
+        return { d, label: i === 0 ? "Today" : i === 1 ? "Yesterday" : d.slice(5), pics, inr, est, sp, leads: ls.length, made: made.length,
+          liked: made.filter((l) => l.firstLook?.feedback?.like).length, started: ls.filter((l) => l.order).length, paid: ls.filter((l) => l.order === "paid").length };
+      });
+      const tot = rows.reduce((t, r) => ({ inr: t.inr + r.inr, made: t.made + r.made, paid: t.paid + r.paid }), { inr: 0, made: 0, paid: 0 });
+      const rs = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+      const cell = (v, b) => el("td", { style: `padding:2px 10px 2px 0;${b ? "font-weight:600" : ""}` }, v);
+      return el("div", {},
+        el("b", {}, "Free First Looks: spend and what happened next"),
+        el("table", { style: "margin:6px 0;border-collapse:collapse;font-size:.9rem" },
+          el("tr", {}, ...["Day", "Spent", "Pictures", "Leads", "Got a First Look", "Said 👍", "Started order", "Paid"].map((t) => el("th", { style: "text-align:left;padding:2px 10px 2px 0" }, t))),
+          ...rows.map((r) => el("tr", {}, cell(r.label, r.label === "Today"), cell(`${rs(r.inr)}${r.est ? " (est.)" : ""}`, true),
+            cell(r.sp.first || r.sp.retry || r.sp.redo ? `${r.pics} (${[r.sp.retry ? `${r.sp.retry} 2nd try` : "", r.sp.redo ? `${r.sp.redo} fix-up` : "", r.sp.check ? `${r.sp.check} photo checks` : ""].filter(Boolean).join(", ") || "first tries"})` : String(r.pics)),
+            cell(String(r.leads)), cell(String(r.made)), cell(String(r.liked)), cell(String(r.started)), cell(String(r.paid), r.paid > 0)))),
+        el("div", {}, `Last 7 days: ${rs(tot.inr)} on ${tot.made} First Looks, ${tot.paid} paid${tot.paid ? ` (${rs(tot.inr / tot.paid)} of First Looks per paying couple)` : ""}. Leads are counted on the day they gave their email.`));
+    };
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "First Look leads"), likeLine,
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
-      fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, a first try about ₹${fl.priceInr}): `),
-        fl.perDay.map(([d, n]) => `${d.slice(5)}: ${n} (₹${Math.round(n * fl.priceInr)})`).join(" · "), el("br"),
+      fl ? el("div", { class: "notice" }, dayTable(fl),
         el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (a second try costs about ₹${fl.retryPriceInr ?? fl.priceInr}; at most ₹${Math.round((fl.priceInr + (fl.tries - 1) * (fl.retryPriceInr ?? fl.priceInr)) * 10) / 10} per person)` : "no second try, even if it fails"}; plus one free fix-up when they say it doesn't look like them (about ₹${fl.priceInr}). Everyone together: at most ${fl.dailyCap} a day.`)) : null,
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Their photos", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
