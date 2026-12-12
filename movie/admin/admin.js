@@ -226,6 +226,9 @@
       el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0" },
         el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "advance" }, "Checked for progress") }, "Nudge production"),
         o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
+        // refunded, or sorted out with the couple another way: no "extra care" email to them, no late reminders to you
+        o.paidAt && !o.deliveredAt && !o.lateOff ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Stop the late-film emails for this order (the couple's 'extra care' email and your reminders)? Use this if you refunded them or sorted it out another way.") && act(e.currentTarget, { action: "lateoff" }, "Late-film emails stopped") }, "Stop late-film emails") : null,
+        o.lateOff ? el("span", { class: "small muted" }, "Late-film emails stopped") : null,
         el("a", { class: "btn small ghost", href: statusLink, target: "_blank", rel: "noopener" }, "Couple's page"),
         mailto ? el("a", { class: "btn small", href: mailto }, `Email the link to ${email}`) : null,
         waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
