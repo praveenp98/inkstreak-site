@@ -19,6 +19,8 @@
     { "src": "/admin/?(.*)", "headers": { "x-robots-tag": "noindex", "cache-control": "no-store" }, "continue": true },
 
     { "src": "/api/razorpay-webhook/?", "methods": ["POST"], "dest": "https://print.inkstreak.app/api/wedding/webhook" },
+    { "src": "/look/([A-Za-z0-9]{8,20})/img\\.jpg", "dest": "https://print.inkstreak.app/api/wedding/movie-look?id=$1&img=1" },
+    { "src": "/look/([A-Za-z0-9]{8,20})/?", "dest": "https://print.inkstreak.app/api/wedding/movie-look?id=$1" },
     { "src": "/", "dest": "/movie/index.html" },
     { "src": "/anniversary/?", "dest": "/movie/anniversary/index.html" },
     { "src": "/status/?", "dest": "/movie/status/index.html" },
