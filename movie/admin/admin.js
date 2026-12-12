@@ -99,17 +99,35 @@
       const notes = [c.look, c.style, c.format === "wide" ? "wide" : "", c.brideLooks ? `bride: ${c.brideLooks}` : "", c.groomLooks ? `groom: ${c.groomLooks}` : ""].filter(Boolean).join(" · ");
       return el("div", {}, el("div", { style: "display:flex;gap:2px" }, thumb(f.photos.bride, "Bride's photo"), thumb(f.photos.groom, "Groom's photo")), notes ? el("div", { class: "muted", style: "font-size:.8rem;max-width:220px" }, notes) : null);
     };
+    // "Do they look like you?" answers: 👍 / 👎 with what was off, and whether the free fix-up was used
+    const TAG = { skin: "skin colour", face: "face", hair_face: "glasses/beard", hair: "hair", age: "age", body: "body" };
+    const verdict = (fb) => !fb ? "" : fb.like ? "👍 looks like us" : `👎 ${fb.whose !== "both" ? `${fb.whose}: ` : ""}${[...(fb.tags || []).map((t) => TAG[t] || t), fb.note ? `"${fb.note}"` : ""].filter(Boolean).join(", ") || "not quite"}`;
+    const likeness = (f) => {
+      if (!f || (!f.feedback && !f.redone)) return null;
+      const rows = (f.feedbacks || (f.feedback ? [f.feedback] : [])).map((fb) => el("div", {}, `${fb.afterRedo ? "after fix: " : ""}${verdict(fb)}`));
+      return el("div", { style: "font-size:.8rem;max-width:240px;margin-top:4px" }, ...rows,
+        f.redone ? el("div", { class: "muted" }, "fixed once", f.firstImage ? [" (first: ", el("a", { href: f.firstImage, target: "_blank", rel: "noopener" }, "picture"), ")"] : "") : null);
+    };
+    const asked = leads.map((l) => l.firstLook?.feedbacks?.[0] || l.firstLook?.feedback).filter(Boolean);
+    const finals = leads.map((l) => l.firstLook?.feedback).filter(Boolean);
+    const tagCount = {}; asked.filter((f) => !f.like).forEach((f) => (f.tags || []).forEach((t) => { tagCount[t] = (tagCount[t] || 0) + 1; }));
+    const top = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, n]) => `${TAG[t] || t} ${n}`).join(", ");
+    const pct = (a, n) => (n ? Math.round((a / n) * 100) : 0);
+    const likeLine = asked.length ? el("p", {}, el("b", {}, "Do they look like you? "),
+      `${asked.length} answered: ${pct(asked.filter((f) => f.like).length, asked.length)}% said yes first time`,
+      `, ${pct(finals.filter((f) => f.like).length, finals.length)}% in their last answer (after a fix-up)`,
+      top ? `. Most said off: ${top}.` : ".") : null;
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
-      el("h1", { style: "font-size:2rem" }, "First Look leads"),
+      el("h1", { style: "font-size:2rem" }, "First Look leads"), likeLine,
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
       fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, a first try about ₹${fl.priceInr}): `),
         fl.perDay.map(([d, n]) => `${d.slice(5)}: ${n} (₹${Math.round(n * fl.priceInr)})`).join(" · "), el("br"),
-        el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (a second try costs about ₹${fl.retryPriceInr ?? fl.priceInr}; at most ₹${Math.round((fl.priceInr + (fl.tries - 1) * (fl.retryPriceInr ?? fl.priceInr)) * 10) / 10} per person)` : "no second try, even if it fails"}. Everyone together: at most ${fl.dailyCap} a day.`)) : null,
+        el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (a second try costs about ₹${fl.retryPriceInr ?? fl.priceInr}; at most ₹${Math.round((fl.priceInr + (fl.tries - 1) * (fl.retryPriceInr ?? fl.priceInr)) * 10) / 10} per person)` : "no second try, even if it fails"}; plus one free fix-up when they say it doesn't look like them (about ₹${fl.priceInr}). Everyone together: at most ${fl.dailyCap} a day.`)) : null,
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "Their photos", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
           el("td", {}, theirPhotos(l.firstLook)),
           el("td", {}, !l.firstLook ? "not tried" : l.firstLook.status === "ok"
-            ? el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), l.firstLook.tries > 1 ? " 2 tries" : "")
+            ? el("div", {}, el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), !l.firstLook.redone && l.firstLook.tries > 1 ? " 2 tries" : ""), likeness(l.firstLook))
             : `${l.firstLook.status === "stopped" ? "didn't finish" : "failed"} (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
           el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),

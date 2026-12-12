@@ -503,3 +503,13 @@ html{-webkit-tap-highlight-color:transparent}
 .promise{background:var(--c-paper);border:1px solid var(--c-gold-deep);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin:var(--sp-3) 0;font-size:var(--fs-sm);color:var(--c-text-2)}
 .promise b{display:block;color:var(--c-text);font-size:var(--fs-md, 1rem);margin-bottom:var(--sp-1)}
 .promise p{margin:0}
+/* "Do they look like you two?" under the First Look, and the photo check before it */
+.likeask{margin:var(--sp-3) 0;padding:var(--sp-4);border:1px solid var(--c-line);border-radius:14px;background:var(--c-paper)}
+.likeask-q{margin:0 0 var(--sp-3);font-weight:600}
+.likeask-done{margin:0}
+.likeask-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.likeask .chips{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 var(--sp-3)}
+.likeask input{width:100%;font-size:16px;margin-bottom:var(--sp-3)}
+.likeask .btn.block+.btn.block{margin-top:var(--sp-2)}
+.check-why{margin:var(--sp-2) 0 0;padding-left:1.2em}
+.likeask-row .btn{margin:0}

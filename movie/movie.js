@@ -1230,19 +1230,22 @@
     limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
     daily: () => T("Today's free First Looks are done. Carry on with your story; your film is made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। अपनी कहानी आगे बढ़ाइए।", "Aaj ki free Pehli Jhalak khatam ho gayi. Apni kahani aage badhao."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
-  async function makeJhalak() {
+  async function makeJhalak(opts = {}) {
+    if (opts instanceof Event) opts = {};
     if (jBusy || !A.look || !state.lead) return;
     if (!hasPhotos()) { toast(T("Add both photos first.", "पहले दोनों फ़ोटो जोड़ें।", "Pehle dono photo add karein.")); return show(STEPS.findIndex((s) => s.id === "photos")); }
     if (!cfg?.features?.movie) { state.jhalak = { status: "soon" }; return redrawJhalak(); }
     jBusy = true; jStart = Date.now(); redrawJhalak();
     W.track("movie_jhalak_request", { look: A.look });
     try {
-      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}) } });
-      state.jhalak = { status: "ok", image: r.image };
-      W.track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000) });
+      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
+      state.jhalak = { status: "ok", image: r.image, ...(opts.redo ? { redone: true, firstImage: state.jhalak?.image || "" } : {}) };
+      W.track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
     } catch (e) {
       const c = e.data?.code;
-      if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "" }; W.track("movie_jhalak_limited", {}); }
+      if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; W.track("movie_photo_check", { bride: e.data.bride, groom: e.data.groom }); }
+      else if (c === "redo_failed" || (opts.redo && state.jhalak?.image)) { state.jhalak = { ...state.jhalak, status: "ok", redone: true, fb: "sent" }; toast(T("We couldn't fix it this time, sorry. Your film will follow your notes.", "इस बार ठीक नहीं हो पाया, माफ़ी। आपकी फ़िल्म आपकी बातों के हिसाब से बनेगी।", "Is baar theek nahi ho paya, sorry. Aapki film aapki baaton ke hisaab se banegi.")); }
+      else if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "" }; W.track("movie_jhalak_limited", {}); }
       else if (c === "tries") { state.jhalak = { status: "failed", retry: false, used: true }; W.track("movie_jhalak_failed", { final: true }); }
       else if (c === "daily") { state.jhalak = { status: "daily" }; W.track("movie_jhalak_limited", { daily: true }); }
       else if (c === "closed") state.jhalak = { status: "soon" };
@@ -1346,7 +1349,8 @@
       await W.shareImage(blob, K("our-shaadi-film.jpg", "anniversary-film.jpg"), text).catch(() => {});
     });
     if (jBusy) slot.append(progressView());
-    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), share(j.image), cont);
+    else if (j.status === "check") slot.append(...photoCheckView(j, cont));
+    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), cont);
     else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont].filter(Boolean));
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
@@ -1354,6 +1358,98 @@
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
     out.push(slot, promiseBox(true));
     return out;
+  }
+
+  // ---------- before and after the First Look: "is this photo good enough?" and "do they look like you?" ----------
+  // Before: the server has a quick look at the two photos; a face too small, hidden or blurry gives a poor likeness,
+  // so they can pick a closer photo or carry on. After: "Do they look like you two?" A "Not quite" says what's off,
+  // goes into their film's notes (every scene), and the First Look is made once more with the fix, free.
+  const whoName = (w) => (w === "bride" ? K(T("Bride", "दुल्हन", "Dulhan"), T("Wife", "पत्नी", "Patni")) : w === "groom" ? K(T("Groom", "दूल्हा", "Dulha"), T("Husband", "पति", "Pati")) : T("Both", "दोनों", "Dono"));
+  const CHECK_WHY = {
+    small: () => T("the face is small in the picture", "चेहरा फ़ोटो में छोटा है", "chehra photo mein chhota hai"),
+    hidden: () => T("the face is partly hidden or turned away", "चेहरा थोड़ा छिपा या मुड़ा हुआ है", "chehra thoda chhupa ya muda hua hai"),
+    blurry: () => T("the photo is blurry or dark", "फ़ोटो धुंधली या अंधेरी है", "photo dhundhli ya andheri hai"),
+    many: () => T("there are a few people in it, so we may pick the wrong one", "इसमें कई लोग हैं, हम ग़लत व्यक्ति चुन सकते हैं", "isme kai log hain, hum galat insaan chun sakte hain"),
+    none: () => T("we couldn't find a face in it", "इसमें चेहरा नहीं मिला", "isme chehra nahi mila"),
+  };
+  function photoCheckView(j, cont) {
+    const bad = ["bride", "groom"].filter((w) => CHECK_WHY[j[w]]);
+    const lines = bad.map((w) => el("li", {}, el("b", {}, `${whoName(w)}: `), CHECK_WHY[j[w]]()));
+    const swap = el("button", { type: "button", class: "btn block", onclick: () => { W.track("movie_photo_check_swap", {}); state.jhalak = null; save(); show(STEPS.findIndex((s) => s.id === "photos")); } },
+      T("Use a closer photo", "पास की फ़ोटो लगाएँ", "Paas ki photo lagao"));
+    const anyway = el("button", { type: "button", class: "btn ghost block", onclick: () => { W.track("movie_photo_check_anyway", {}); state.jhalak = null; makeJhalak({ skip_check: true }); } },
+      T("Make it anyway", "फिर भी बनाइए", "Phir bhi banao"));
+    return [el("div", { class: "notice" },
+      el("p", {}, T("Before we make it: a clear, close photo of each face makes the First Look and your film look like you.", "बनाने से पहले: हर चेहरे की साफ़, पास की फ़ोटो से पहली झलक और फ़िल्म आप जैसी दिखती है।", "Banane se pehle: har chehre ki saaf, paas ki photo se Pehli Jhalak aur film aap jaisi dikhti hai.")),
+      el("ul", { class: "check-why" }, ...lines)), swap, anyway, cont];
+  }
+  const FIX_TAGS = [["skin", "Skin colour", "त्वचा का रंग", "Skin ka rang"], ["face", "Face", "चेहरा", "Chehra"], ["hair_face", "Glasses / beard", "चश्मा / दाढ़ी", "Chashma / daadhi"],
+    ["hair", "Hair", "बाल", "Baal"], ["age", "Age", "उम्र", "Umar"], ["body", "Body", "शरीर", "Shareer"]];
+  async function sendLikeness(fb) {
+    return W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, look: A.look, feedback: fb } });
+  }
+  // A "Not quite" also goes into the film: the same notes field as the photos step (max 120 letters each).
+  function noteForFilm(fb) {
+    const what = fb.tags.map((t) => FIX_TAGS.find((x) => x[0] === t)?.[1].toLowerCase()).filter(Boolean).join(", ");
+    const add = [what ? `same ${what} as photo` : "", fb.note].filter(Boolean).join("; ");
+    if (!add) return;
+    for (const w of fb.whose === "both" ? ["bride", "groom"] : [fb.whose]) {
+      const key = `${w}Looks`, have = (A[key] || "").trim();
+      if (have.includes(add)) continue;
+      A[key] = (have ? `${have}; ${add}` : add).slice(0, 120);
+    }
+    save();
+  }
+  function likeAsk(j) {
+    const box = el("div", { class: "likeask" });
+    const draw = () => {
+      if (j.fb === "liked") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Lovely! Your film is made the same way 💛", "बढ़िया! आपकी फ़िल्म भी ऐसे ही बनेगी 💛", "Badhiya! Aapki film bhi aise hi banegi 💛")));
+      if (j.fb === "sent") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Thanks, noted for your film. A person on our team checks every scene before it's sent.", "धन्यवाद, आपकी फ़िल्म के लिए नोट कर लिया। भेजने से पहले हमारी टीम हर सीन देखती है।", "Thanks, aapki film ke liye note kar liya. Bhejne se pehle hamari team har scene dekhti hai.")));
+      if (j.fb !== "fixing") {
+        return box.replaceChildren(el("p", { class: "likeask-q" }, ANNIV ? T("Do they look like the two of them?", "क्या वे दोनों उनके जैसे दिख रहे हैं?", "Kya woh dono unke jaise dikh rahe hain?") : T("Do they look like you two?", "क्या ये आप दोनों जैसे दिख रहे हैं?", "Kya yeh aap dono jaise dikh rahe hain?")),
+          el("div", { class: "likeask-row" },
+            el("button", { type: "button", class: "btn", onclick: async () => {
+              j.fb = "liked"; save(); draw(); W.track("movie_jhalak_like", { redone: Boolean(j.redone) });
+              sendLikeness({ like: true }).catch(() => {});
+            } }, T("Yes, love it ❤️", "हाँ, बहुत पसंद ❤️", "Haan, bahut pasand ❤️")),
+            el("button", { type: "button", class: "btn ghost", onclick: () => { j.fb = "fixing"; save(); draw(); W.track("movie_jhalak_notquite", { redone: Boolean(j.redone) }); } },
+              T("Not quite", "पूरी तरह नहीं", "Poori tarah nahi"))));
+      }
+      // "Not quite": whose, what (chips), and their own words
+      const fb = j.draft || (j.draft = { whose: "both", tags: [], note: "" });
+      const chipRow = (items, on, pick, label) => el("div", { class: "chips", role: "group", "aria-label": label },
+        ...items.map(([v, ...names]) => el("button", { type: "button", class: "chip", "aria-pressed": String(on(v)), onclick: () => { pick(v); draw(); } }, T(...names))));
+      const note = el("input", { type: "text", maxlength: 200, value: fb.note, autocomplete: "off", "aria-label": T("Anything else?", "और कुछ?", "Aur kuch?"),
+        placeholder: T("e.g. she is fairer, he has a rounder face", "जैसे: उनका रंग थोड़ा साफ़ है, उनका चेहरा गोल है", "Jaise: unka rang thoda saaf hai, unka chehra gol hai") });
+      note.addEventListener("input", () => { fb.note = note.value; });
+      const freeFix = !j.redone;
+      const send = el("button", { type: "button", class: "btn block", onclick: async () => {
+        fb.note = note.value.trim();
+        if (!fb.tags.length && !fb.note) return toast(T("Tap what looks off, or write a line.", "क्या अलग लग रहा है, चुनें या लिखें।", "Kya alag lag raha hai, chuno ya likho."));
+        send.disabled = true;
+        const body = { like: false, whose: fb.whose, tags: fb.tags, note: fb.note };
+        noteForFilm(body);
+        W.track("movie_jhalak_fix", { whose: fb.whose, tags: fb.tags.join(","), redone: Boolean(j.redone) });
+        let r = null;
+        try { r = await sendLikeness(body); } catch { r = null; }
+        j.fb = "sent"; delete j.draft; save();
+        if (r?.redo && freeFix) return makeJhalak({ redo: true });
+        draw();
+      } }, freeFix ? T("Fix my First Look (free)", "मेरी पहली झलक ठीक करें (मुफ़्त)", "Meri Pehli Jhalak theek karo (free)") : T("Save for my film", "फ़िल्म के लिए सेव करें", "Film ke liye save karo"));
+      box.replaceChildren(
+        el("p", { class: "likeask-q" }, T("What looks off?", "क्या अलग लग रहा है?", "Kya alag lag raha hai?")),
+        el("span", { class: "label" }, T("Whose", "किसका", "Kiska")),
+        chipRow([["bride", whoName("bride")], ["groom", whoName("groom")], ["both", whoName("both")]].map(([v, n]) => [v, n, n, n]), (v) => fb.whose === v, (v) => { fb.whose = v; }, T("Whose", "किसका", "Kiska")),
+        el("span", { class: "label" }, T("What", "क्या", "Kya")),
+        chipRow(FIX_TAGS, (v) => fb.tags.includes(v), (v) => { fb.tags = fb.tags.includes(v) ? fb.tags.filter((x) => x !== v) : [...fb.tags, v]; }, T("What", "क्या", "Kya")),
+        note,
+        el("p", { class: "hint" }, freeFix ? T("We'll make it once more with your fix, and your film will follow it too.", "हम आपके बदलाव के साथ इसे एक बार फिर बनाएँगे, और आपकी फ़िल्म भी उसी हिसाब से बनेगी।", "Hum aapke badlav ke saath ise ek baar phir banayenge, aur aapki film bhi usi hisaab se banegi.")
+          : T("Your film will follow this. A person on our team checks every scene.", "आपकी फ़िल्म इसी हिसाब से बनेगी। हमारी टीम हर सीन देखती है।", "Aapki film isi hisaab se banegi. Hamari team har scene dekhti hai.")),
+        send,
+        el("button", { type: "button", class: "btn ghost block", onclick: () => { j.fb = ""; save(); draw(); } }, T("Back", "वापस", "Wapas")));
+    };
+    draw();
+    return box;
   }
 
   // One free round of changes after they watch the film (server: MOVIE_FREE_EDITS = 1, up to 3 scenes, music or names).
