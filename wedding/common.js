@@ -109,6 +109,9 @@
   const ads = {
     /// Sends a standard event (ViewContent, Lead, InitiateCheckout, Purchase). eventId lets Meta match the server's copy.
     event(name, params = {}, eventId) {
+      // PostHog gets the same funnel under the same names (ViewContent, Lead, AddToCart, InitiateCheckout,
+      // Purchase), with only the film length, price and currency: never names, emails or phones.
+      phCapture(name, { ...params, ...(eventId ? { event_id: eventId } : {}) });
       const args = [name, params, eventId ? { eventID: eventId } : undefined];
       if (!pixelOn || !window.fbq) { if (adsChoice() !== "no" && pendingAds.length < 20) pendingAds.push(args); return; }
       try { window.fbq("track", ...args); } catch {}
