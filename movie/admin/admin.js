@@ -94,9 +94,9 @@
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "First Look leads"),
       el("p", { class: "muted" }, `${leads.length} in the last 60 days. Reminder emails go out by themselves (at most 2). On WhatsApp, only message people with "Remind" = yes, at most twice, and never someone who has paid.`),
-      fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, about ₹${fl.priceInr}): `),
+      fl ? el("div", { class: "notice" }, el("b", {}, `First Look pictures made (each try is one picture, a first try about ₹${fl.priceInr}): `),
         fl.perDay.map(([d, n]) => `${d.slice(5)}: ${n} (₹${Math.round(n * fl.priceInr)})`).join(" · "), el("br"),
-        el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (at most ₹${Math.round(fl.tries * fl.priceInr * 10) / 10} per person)` : "no second try, even if it fails"}. Everyone together: at most ${fl.dailyCap} a day.`)) : null,
+        el("small", {}, `Rules: 1 First Look per email and per phone; ${(fl.tries || 1) > 1 ? `if it fails, up to ${fl.tries} tries in all (a second try costs about ₹${fl.retryPriceInr ?? fl.priceInr}; at most ₹${Math.round((fl.priceInr + (fl.tries - 1) * (fl.retryPriceInr ?? fl.priceInr)) * 10) / 10} per person)` : "no second try, even if it fails"}. Everyone together: at most ${fl.dailyCap} a day.`)) : null,
       leads.length ? el("table", { class: "a-list" }, el("tr", {}, ...["When", "Couple", "WhatsApp", "Email", "First Look", "Remind", "Emails sent", "Gift", "Order", "Partner", ""].map((t) => el("th", {}, t))),
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
           el("td", {}, !l.firstLook ? "not tried" : l.firstLook.status === "ok"

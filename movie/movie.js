@@ -1434,7 +1434,7 @@
       t.m === 2 ? el("span", { class: "tier-tag" }, T("Recommended", "सबसे अच्छा विकल्प", "Recommended")) : null,
       el("span", { class: "tick", "aria-hidden": "true" }, "✓"),
       tierThumb(t),
-      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line))), el("span", { class: "price" }, ...priceTag(t.sku)))));
+      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0]))), el("span", { class: "price" }, ...priceTag(t.sku)))));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
