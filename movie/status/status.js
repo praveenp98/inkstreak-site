@@ -5,7 +5,7 @@
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
-  let timer, hintTimer;
+  let timer, hintTimer, lateSeen = false;
   // What each step really does, shown one line at a time under the step that's running (no made-up progress).
   const HINTS = {
     paid: [["Starting your film", "आपकी फ़िल्म शुरू हो रही है"]],
@@ -142,9 +142,10 @@
         setTimeout(() => { k = (k + 1) % hints.length; sub.textContent = hints[k]; sub.classList.remove("out"); }, 250);
       }, 3500);
     }
+    if (m.late) parts.push(lateBox(m));
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
-    parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
+    parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
     if (m.paid && m.status !== "failed") parts.push(extrasBox(m), adsBox(m));
     if (m.paid) parts.push(refundBox(m));
@@ -153,6 +154,24 @@
   }
 
 
+
+  // ---------- past the time we gave them: say so plainly, why (in general terms), and by when ----------
+  // The server decides it's late (m.late) and the day it now promises, the same day as the "extra care" email.
+  function lateBox(m) {
+    const L = m.late, day = L.by ? new Date(L.by).toLocaleDateString(tr("en-IN", "hi-IN"), { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" }) : "";
+    const why = L.fixing
+      ? tr("Our final check found a scene where one of you didn't look quite right, so we're remaking it instead of sending it to you like that.", "हमारी आख़िरी जाँच में एक सीन में आप में से कोई ठीक वैसा नहीं दिखा, इसलिए आपको ऐसे भेजने के बजाय हम उसे फिर से बना रहे हैं।")
+      : tr("It's still being made and nothing is lost: some films simply take longer.", "फ़िल्म अभी बन रही है और कुछ भी खोया नहीं है: कुछ फ़िल्मों में बस ज़्यादा समय लगता है।");
+    const when = day
+      ? tr(`It will be with you by ${day}, and we'll email you the moment it's ready.`, `यह ${day} तक आपके पास होगी, और तैयार होते ही हम ईमेल करेंगे।`)
+      : tr("We're on it and will email you the moment it's ready.", "हम इस पर काम कर रहे हैं और तैयार होते ही ईमेल करेंगे।");
+    if (!lateSeen) { lateSeen = true; W.track("movie_late_seen", { fixing: L.fixing ? 1 : 0 }); } // once, though the page redraws as it polls
+    return el("div", { class: "notice late", role: "status" },
+      el("b", {}, tr("Sorry, your film is taking longer than we said.", "माफ़ कीजिए, आपकी फ़िल्म में बताए समय से ज़्यादा लग रहा है।")),
+      el("p", {}, why, " ", when),
+      el("p", { class: "small" }, tr("Need it sooner for a function? Write to ", "किसी फ़ंक्शन के लिए जल्दी चाहिए? लिखिए "), el("a", { href: "mailto:shaadimovieai@gmail.com" }, "shaadimovieai@gmail.com"),
+        tr(". If you'd rather not wait, you can ask for your money back below.", "। इंतज़ार नहीं करना चाहते तो नीचे पैसे वापस माँग सकते हैं।")));
+  }
 
   // ---------- an extra they can add before the film is made: an original song sung about them ----------
   function extrasBox(m) {
