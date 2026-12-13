@@ -1,7 +1,14 @@
 /* The couple's private movie page: progress while it's made, then the film to watch, download and share. */
 (function () {
   const W = window.Wedding;
-  const { el, tr } = W;
+  const { el } = W;
+  // A video invite's page (m.invite) uses the same screens, with "invite" where they say "film".
+  let inviteMode = false;
+  const tr = (en, hi) => {
+    const s = W.tr(en, hi);
+    if (!inviteMode) return s;
+    return s.replace(/Shaadi Movie/g, "\u0001").replace(/Shaadi film|\bfilm\b|\bmovie\b/g, "invite").replace(/\bFilm\b|\bMovie\b/g, "Invite").replace(/शादी फ़िल्म|फ़िल्म/g, "वीडियो").replace(/\u0001/g, "Shaadi Movie");
+  };
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
@@ -85,10 +92,12 @@
   }
 
   function draw(m) {
+    inviteMode = Boolean(m.invite);
     const n = ORDER[m.status];
     const names = `${m.names.bride} & ${m.names.groom}`;
     const link = location.href;
-    const parts = [
+    if (m.invite?.credit) try { localStorage.setItem("sm-invite", JSON.stringify({ id, key: h.get("key"), at: Date.now() })); } catch {} // its credit, for a film ordered on this phone
+    const parts = m.invite ? [el("span", { class: "eyebrow" }, W.tr("Our video invite", "हमारा वीडियो निमंत्रण")), el("h1", {}, names)] : [
       el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")),
       el("h1", {}, m.title || names),
       m.tagline ? el("p", { class: "hint" }, m.tagline) : null,
@@ -113,7 +122,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        shareRow(m, names), m.silent ? songBox(m) : null,
+        shareRow(m, names), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(m), refundBox(m));
       W.track("movie_watch");
@@ -148,7 +157,7 @@
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
-    if (m.paid && m.status !== "failed") parts.push(extrasBox(m), adsBox(m));
+    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), adsBox(m));
     if (m.paid) parts.push(refundBox(m));
     root.replaceChildren(...parts.filter(Boolean));
 
@@ -175,6 +184,23 @@
   }
 
   // ---------- an extra they can add before the film is made: an original song sung about them ----------
+  // ---------- a video invite's page: the full film, with what they paid for the invite taken off ----------
+  function filmOffer(m) {
+    if (!m.invite?.credit) return null;
+    const box = el("div", { class: "extra film-offer" });
+    const off = m.invite.credit;
+    const go = () => { W.track("movie_invite_upsell", { credit: off }); location.href = `${W.MOVIE_BASE}/#order`; };
+    W.config().then((cfg) => {
+      const p = cfg.prices?.movie_45s?.rupees;
+      if (p) box.querySelector(".fo-eg").textContent = W.tr(`For example, the 45-second film is ₹${Math.max(1, p - off).toLocaleString("en-IN")} instead of ₹${p.toLocaleString("en-IN")}.`, `जैसे, 45 सेकंड की फ़िल्म ₹${p.toLocaleString("en-IN")} की जगह ₹${Math.max(1, p - off).toLocaleString("en-IN")} में।`);
+    }).catch(() => {});
+    box.append(el("h3", {}, W.tr("Now make your full love-story film 🎬", "अब अपनी पूरी प्रेम कहानी की फ़िल्म बनवाइए 🎬")),
+      el("p", { class: "hint small" }, W.tr(`The ₹${off.toLocaleString("en-IN")} you paid for this invite comes off the film's price. Same photos, your story, for the sangeet screen or the family group.`, `इस निमंत्रण के लिए दिए ₹${off.toLocaleString("en-IN")} फ़िल्म के दाम से कम हो जाएँगे। वही फ़ोटो, आपकी कहानी, संगीत की स्क्रीन या फ़ैमिली ग्रुप के लिए।`),
+        " ", el("span", { class: "fo-eg" })),
+      el("button", { class: "btn block", type: "button", onclick: go }, W.tr("Make our film", "हमारी फ़िल्म बनवाइए")));
+    return box;
+  }
+
   function extrasBox(m) {
     const x = m.extras || {};
     if (x.song) return el("div", { class: "notice" }, tr("🎵 Your film will have its own song, sung from lyrics written about you two.", "🎵 आपकी फ़िल्म में आपका अपना गाना होगा, आप दोनों के बारे में लिखे बोलों पर।"));
@@ -280,7 +306,7 @@
   // fetched in the background first and a tap shares it at once.
   let filmFile = null, filmFetch = null;
   const getFilm = (url) => (filmFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
-    .then((b) => (filmFile = new File([b], "our-shaadi-movie.mp4", { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
+    .then((b) => (filmFile = new File([b], inviteMode ? "our-wedding-invite.mp4" : "our-shaadi-movie.mp4", { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
   const canShareFiles = () => { try { return Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "x.mp4", { type: "video/mp4" })] })); } catch { return false; } };
   const ICONS = {
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>',
@@ -289,11 +315,12 @@
     save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
   };
   function shareRow(m, names) {
-    const text = tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
+    const text = m.invite ? W.tr(`You're invited to our wedding 💌 ${names}`, `आप हमारी शादी में सादर आमंत्रित हैं 💌 ${names}`)
+      : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
     const files = canShareFiles();
     if (files) getFilm(m.final).catch(() => {});
     const saveFile = async () => {
-      try { W.download(filmFile || (await getFilm(m.final)), "our-shaadi-movie.mp4"); }
+      try { W.download(filmFile || (await getFilm(m.final)), m.invite ? "our-wedding-invite.mp4" : "our-shaadi-movie.mp4"); }
       catch { window.open(m.final, "_blank", "noopener"); }
     };
     const go = async (to, btn) => {

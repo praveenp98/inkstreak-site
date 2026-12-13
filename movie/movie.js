@@ -135,8 +135,20 @@
     [["For the party screen", "पार्टी की स्क्रीन के लिए", "Party ki screen ke liye"], ["4 chapters, from the wedding day to today", "4 हिस्से, शादी के दिन से आज तक", "4 chapters, shaadi ke din se aaj tak"]],
     [["The full story", "पूरी कहानी", "Poori kahani"], ["5 chapters of their life together", "उनके साथ के 5 हिस्से", "Unke saath ke 5 chapters"]],
   ].forEach(([line, story], k) => { TIERS[k].line = line; TIERS[k].list = [TIERS[k].list[0], story]; });
+  // The video invite (wedding page only): 20 seconds for WhatsApp, made from the same photos; what they pay for
+  // it counts toward a film later. Offered below the films on the order screen and on the First Look.
+  const INVITE = ANNIV ? null : { m: 0.25, sku: "movie_invite", invite: true, icon: "💌",
+    name: ["Video invite", "वीडियो निमंत्रण", "Video invite"],
+    line: ["20 seconds, to send your guests on WhatsApp", "20 सेकंड, मेहमानों को WhatsApp पर भेजने के लिए", "20 second, mehmaanon ko WhatsApp pe bhejne ke liye"],
+    list: [["3 scenes of you two, then your names, date and city", "आप दोनों के 3 सीन, फिर आपके नाम, तारीख़ और शहर", "Aap dono ke 3 scenes, phir aapke naam, date aur shehar"],
+      ["What you pay counts toward your full film later", "जो देंगे, वो बाद में पूरी फ़िल्म में गिना जाएगा", "Jo denge, woh baad mein poori film mein gina jayega"]] };
+  const OFFERS = INVITE ? [...TIERS, INVITE] : TIERS;
+  // A video invite paid on this phone (its page saves it): its credit comes off a film ordered here.
+  if (INVITE && !state.inviteOrder) try { const v = JSON.parse(localStorage.getItem("sm-invite") || "null"); if (v?.id && v?.key) { state.inviteOrder = { id: v.id, key: v.key }; save(); } } catch {}
+  // Ads for the invite land on shaadimovie.com/?p=invite: the invite is picked for them.
+  if (INVITE && new URLSearchParams(location.search).get("p") === "invite" && !state.order) { state.minutes = INVITE.m; save(); }
   // A length not offered in a saved draft: start them on our pick instead.
-  if (!TIERS.some((t) => t.m === state.minutes)) state.minutes = TIERS.find((t) => t.pick).m;
+  if (!OFFERS.some((t) => t.m === state.minutes)) state.minutes = TIERS.find((t) => t.pick).m;
   /// The pick's honest comparison with the shortest film: how much more film, for how much more money.
   const pickNote = (t) => {
     if (!t.pick) return null;
@@ -147,8 +159,22 @@
   // Discount code (typed on the order screen or from a ?code= link). The server prices it; we only show it.
   let codePrices = null; // { sku: { rupees, was } } while a code is applied
   let stickyPay = null; // the order screen's Pay button (and its one line), kept in the fixed bar at the bottom
-  const price = (sku) => codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees;
-  const wasPrice = (sku) => (codePrices?.[sku] ? codePrices[sku].was : 0);
+  // Their paid video invite counts toward a film: { id, key, rupees } once the server has confirmed it (inviteCredit).
+  let credit = null;
+  const credited = (sku) => Boolean(credit?.rupees) && sku !== "movie_invite";
+  const price = (sku) => (credited(sku) ? Math.max(1, (cfg?.prices?.[sku]?.rupees || 0) - credit.rupees) : codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees);
+  const wasPrice = (sku) => (credited(sku) ? cfg?.prices?.[sku]?.rupees || 0 : codePrices?.[sku] ? codePrices[sku].was : 0);
+  /// Asks the server whether their paid invite still counts (once per visit). Redraws the order screen when it does.
+  let creditAsked = false;
+  async function inviteCredit() {
+    if (creditAsked || !state.inviteOrder?.id) return;
+    creditAsked = true;
+    try {
+      const r = await W.api("movie", { body: { action: "credit", id: state.inviteOrder.id, key: state.inviteOrder.key } });
+      if (r.ok && r.rupees > 0) { credit = { id: state.inviteOrder.id, key: state.inviteOrder.key, rupees: r.rupees }; if (STEPS[at]?.id === "order" || STEPS[at]?.id === "jhalak") show(at); }
+      else if (/already been counted|refunded/.test(r.error || "")) { delete state.inviteOrder; save(); }
+    } catch {}
+  }
   /// The price as shown: the normal price struck through next to the code price, only while a code is on.
   const priceTag = (sku) => (wasPrice(sku) ? [el("s", { class: "was" }, rupees(wasPrice(sku))), " ", rupees(price(sku))] : [rupees(price(sku))]);
   // Exit offer: the discount in config.exitCode, offered once per phone when someone is about to leave the
@@ -199,7 +225,7 @@
   }
   // When the film lands in their email if they pay now: a few hours by length (how long making one takes),
   // and orders that would finish late at night arrive by 10 am (India time), as the order page has always said.
-  const READY_HOURS = { 0.5: 3, 0.75: 3, 1: 4, 2: 5, 3: 6 }; // includes about an hour to make their characters, if they approve them right away
+  const READY_HOURS = { 0.25: 2, 0.5: 3, 0.75: 3, 1: 4, 2: 5, 3: 6 }; // includes about an hour to make their characters, if they approve them right away (the invite has no such step)
   function etaText() {
     const hrs = READY_HOURS[state.minutes] || 4;
     const istHour = (d) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(d));
@@ -215,6 +241,7 @@
   /// "Your wedding is on Sat, 13 Dec. Order now and it's in your email by 8:45 pm." Only when they gave a date
   /// in the next 30 days (India time); otherwise nothing, and the summary's delivery time is enough.
   function dateLine() {
+    if (inviteOn()) return "";
     const raw = ANNIV ? A.anniversaryDate : A.weddingDate;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(raw || "")) return "";
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()); // YYYY-MM-DD
@@ -239,7 +266,8 @@
   }
   const carted = new Set(); // film lengths already reported to Meta as AddToCart this visit
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
-  const tierOf = (m) => TIERS.find((t) => t.m === m) || TIERS.find((t) => t.pick);
+  const tierOf = (m) => OFFERS.find((t) => t.m === m) || TIERS.find((t) => t.pick);
+  const inviteOn = () => Boolean(INVITE) && state.minutes === INVITE.m;
 
   // ---------- pictures (one icon style: the 3D webp set in /movie/emoji, MIT licence) ----------
   const code = (icon) => [...icon].map((c) => c.codePointAt(0).toString(16)).join("-");
@@ -1293,7 +1321,7 @@
   const toStory = () => go(1);
   // On the First Look screen: pick the length right there and go straight to paying ("Order my film – ₹X").
   // "Continue to my film" stays below it, for those who want the music, words and screen first.
-  const SHORT = { 0.5: ["30 sec", "30 सेकंड", "30 sec"], 0.75: ["45 sec", "45 सेकंड", "45 sec"], 1: ["1 min", "1 मिनट", "1 min"], 2: ["2 min", "2 मिनट", "2 min"], 3: ["3 min", "3 मिनट", "3 min"] };
+  const SHORT = { 0.25: ["💌 Invite", "💌 निमंत्रण", "💌 Invite"], 0.5: ["30 sec", "30 सेकंड", "30 sec"], 0.75: ["45 sec", "45 सेकंड", "45 sec"], 1: ["1 min", "1 मिनट", "1 min"], 2: ["2 min", "2 मिनट", "2 min"], 3: ["3 min", "3 मिनट", "3 min"] };
   function orderNow() {
     const box = el("div", { class: "jorder" });
     const draw = () => {
@@ -1301,14 +1329,15 @@
       box.replaceChildren(
         el("p", { class: "jorder-q" }, T("Love it? Get the full film", "पसंद आई? पूरी फ़िल्म बनवाइए", "Pasand aayi? Poori film banwaiye")),
         el("div", { class: "jorder-lens", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") },
-          ...TIERS.map((x) => el("button", { type: "button", class: x.pick ? "jlen pick-len" : "jlen", "aria-pressed": String(x.m === state.minutes),
+          ...(credit ? TIERS : OFFERS).map((x) => el("button", { type: "button", class: x.pick ? "jlen pick-len" : x.invite ? "jlen inv-len" : "jlen", "aria-pressed": String(x.m === state.minutes),
             onclick: () => { state.minutes = x.m; save(); W.track("movie_jhalak_length", { minutes: x.m }); draw(); } },
             x.pick ? el("span", { class: "jlen-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah")) : null,
             el("b", {}, L(SHORT[x.m] || x.name)), el("span", { class: "jlen-price" }, ...priceTag(x.sku))))),
         el("button", { type: "button", class: "btn block jorder-go", onclick: () => {
           W.track("movie_jhalak_order", { minutes: state.minutes, sku: t.sku });
           show(STEPS.findIndex((x) => x.id === "order"));
-        } }, (ANNIV ? T(`Order the film – ${rupees(price(t.sku))}`, `फ़िल्म ऑर्डर करें – ${rupees(price(t.sku))}`, `Film order karein – ${rupees(price(t.sku))}`)
+        } }, (t.invite ? T(`Order my video invite – ${rupees(price(t.sku))}`, `मेरा वीडियो निमंत्रण ऑर्डर करें – ${rupees(price(t.sku))}`, `Mera video invite order karein – ${rupees(price(t.sku))}`)
+          : ANNIV ? T(`Order the film – ${rupees(price(t.sku))}`, `फ़िल्म ऑर्डर करें – ${rupees(price(t.sku))}`, `Film order karein – ${rupees(price(t.sku))}`)
           : T(`Order my film – ${rupees(price(t.sku))}`, `मेरी फ़िल्म ऑर्डर करें – ${rupees(price(t.sku))}`, `Meri film order karein – ${rupees(price(t.sku))}`))));
     };
     draw();
@@ -1370,6 +1399,7 @@
     return box;
   }
   function renderJhalak() {
+    inviteCredit();
     const j = state.jhalak || {};
     const out = [...H(T("Your free First Look", "आपकी मुफ़्त पहली झलक", "Aapki free Pehli Jhalak"),
       ANNIV ? ["One still of the two of them, in the feel you picked. Free, once per email.", "उन दोनों की एक झलक, आपके चुने अंदाज़ में। मुफ़्त, हर ईमेल पर एक बार।", "Un dono ki ek jhalak, aapke chune andaaz mein. Free, har email pe ek baar."] :
@@ -1497,6 +1527,11 @@
   // One free round of changes after they watch the film (server: MOVIE_FREE_EDITS = 1, up to 3 scenes, music or names).
   // Said plainly on the First Look and order screens: the film is made with them, not just for them.
   function promiseBox(fromFirstLook) {
+    if (!fromFirstLook && inviteOn()) return el("div", { class: "promise" }, // the invite has no characters step
+      el("b", {}, T("Not right? We fix it 💛", "कुछ ठीक नहीं? हम ठीक करेंगे 💛", "Kuch theek nahi? Hum theek karenge 💛")),
+      el("p", {}, T("After you watch your invite, one round of changes is free (a scene, the music or the words). Still not happy? Full refund within 7 days (conditions apply).",
+        "निमंत्रण देखने के बाद एक राउंड बदलाव मुफ़्त (कोई सीन, संगीत या शब्द)। फिर भी पसंद नहीं? 7 दिन में पूरा पैसा वापस (शर्तें लागू)।",
+        "Invite dekhne ke baad ek round changes free (koi scene, music ya shabd). Phir bhi pasand nahi? 7 din mein poora paisa wapas (shartein laagu).")));
     return el("div", { class: "promise" },
       el("b", {}, T("You approve the two of you first 💛", "पहले आप दोनों को आप मंज़ूर करते हैं 💛", "Pehle aap dono ko aap approve karte hain 💛")),
       el("p", {}, fromFirstLook
@@ -1548,12 +1583,15 @@
   /// Enough of their story to write lines from: how they met, plus how it started or how it became official.
   const storyEnough = () => Boolean(A.met || A.metStory) && Boolean(A.spark || A.proposal);
   function renderOrder() {
+    inviteCredit();
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
     const payLabel = () => { const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`); };
     // "Have a code?": a small link that opens a box. While a code is on, it says so and can be removed.
     const codeBox = el("div", { class: "codebox" });
     const drawCode = (open, msg, typed = "") => {
+      if (credit && !inviteOn()) return codeBox.replaceChildren(el("p", { class: "hint small code-on" },
+        T(`Your video invite's ${rupees(credit.rupees)} is counted in these prices ✓`, `आपके वीडियो निमंत्रण के ${rupees(credit.rupees)} इन दामों में गिने गए हैं ✓`, `Aapke video invite ke ${rupees(credit.rupees)} in daamon mein gine gaye hain ✓`)));
       const fits = codePrices && codePrices[tierOf(state.minutes).sku];
       const which = codePrices ? TIERS.filter((t) => codePrices[t.sku]).map((t) => L(t.name)).join(", ") : "";
       if (state.code && codePrices) return codeBox.replaceChildren(el("p", { class: "hint small code-on" },
@@ -1585,11 +1623,13 @@
       W.ads.event("AddToCart", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(price(sku)) || undefined });
     };
     addToCart();
-    let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); drawCode(); } },
+    const tierBtn = (t) => el("button", { type: "button", class: t.invite ? "tier invite" : "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); drawCode(); } },
       t.pick ? pickTag() : null,
       el("span", { class: "tick", "aria-hidden": "true" }, "✓"),
-      tierThumb(t),
-      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0])), pickNote(t) ? el("span", { class: "tier-note" }, pickNote(t)) : null), el("span", { class: "price" }, ...priceTag(t.sku)))));
+      t.invite ? el("span", { class: "thumb thumb-icon", "aria-hidden": "true" }, pic(t.icon, 40)) : tierThumb(t),
+      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0])), t.invite ? el("span", { class: "tier-note" }, L(t.list[1])) : pickNote(t) ? el("span", { class: "tier-note" }, pickNote(t)) : null), el("span", { class: "price" }, ...priceTag(t.sku)));
+    let drawTiersHere = () => list.replaceChildren(...TIERS.map(tierBtn),
+      ...(INVITE && !credit ? [el("p", { class: "tiers-or" }, T("Not ready for the film yet? Start with an invite", "अभी फ़िल्म नहीं? निमंत्रण से शुरू करें", "Abhi film nahi? Invite se shuru karein")), tierBtn(INVITE)] : []));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
@@ -1598,8 +1638,14 @@
         "Aapki film ke dialogues aapki kahani se likhe jaate hain. Bataiye aap kaise mile aur baat kaise shuru hui (lagbhag ek minute).")),
       el("button", { type: "button", class: "btn ghost small", onclick: () => { W.track("movie_story_needed", { minutes: state.minutes, from: "hint" }); show(STEPS.findIndex((x) => x.id === "met")); } },
         T("Add our story", "हमारी कहानी जोड़ें", "Hamari kahani add karein")))] : []));
+    // The invite needs the wedding date (and shows the city and venue): asked right here when it's picked.
+    const inviteBox = el("div");
+    const drawInvite = () => inviteBox.replaceChildren(...(inviteOn() ? [el("div", { class: "notice invite-need" },
+      el("p", {}, T("Your invite shows your names, the wedding date and the place. Check them:", "आपके निमंत्रण पर आपके नाम, शादी की तारीख़ और जगह होगी। देख लीजिए:", "Aapke invite pe aapke naam, shaadi ki date aur jagah hogi. Dekh lijiye:")),
+      el("div", { class: "grid2" }, field(["Wedding date", "शादी की तारीख़", "Shaadi ki date"], "weddingDate", { type: "date" }), field(["City", "शहर", "Shehar"], "weddingCity", { ph: ["Udaipur", "उदयपुर", "Udaipur"] })),
+      field(["Venue (optional)", "जगह (वैकल्पिक)", "Venue (optional)"], "venue", { ph: ["Hotel Rajmahal", "होटल राजमहल", "Hotel Rajmahal"], max: 80 }))] : []));
     const drawTiersAll = drawTiersHere;
-    drawTiersHere = () => { drawTiersAll(); drawStoryHint(); };
+    drawTiersHere = () => { drawTiersAll(); drawStoryHint(); drawInvite(); };
     drawTiersHere();
     async function pay(forFamily) {
       forFamily = forFamily === true;
@@ -1607,6 +1653,10 @@
       STEPS.forEach(compile); FUN.forEach(compile);
       const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
       if (bad) { toast(bad.valid()); return show(STEPS.indexOf(bad)); }
+      if (inviteOn() && !/^\d{4}-\d{2}-\d{2}$/.test(A.weddingDate || "")) {
+        toast(T("Add your wedding date: it goes on the invite.", "शादी की तारीख़ जोड़ें: यह निमंत्रण पर जाती है।", "Shaadi ki date add karein: yeh invite pe jaati hai."));
+        return inviteBox.querySelector("input[type=date]")?.focus();
+      }
       if (!ANNIV && state.minutes >= 1 && !storyEnough()) {
         W.track("movie_story_needed", { minutes: state.minutes, from: "pay" });
         toast(T("Tell us a little of your story first: your film's dialogues are written from it.", "पहले अपनी कहानी थोड़ी बताइए: आपकी फ़िल्म के डायलॉग उसी से लिखे जाते हैं।", "Pehle apni kahani thodi bataiye: aapki film ke dialogues usi se likhe jaate hain."));
@@ -1621,9 +1671,17 @@
       try {
         let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
         let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
-        if (!order && state.order) { // another length picked after the order was saved: change it, don't upload everything again
-          try { await W.api("movie", { body: { action: "length", id: state.order.id, key: state.order.key, minutes: state.minutes } }); order = state.order; state.orderFor = JSON.stringify([state.minutes]); save(); }
+        if (order && inviteOn()) { // the date and place may have been typed on this screen after the order was saved
+          try { await W.api("movie", { body: { action: "length", id: order.id, key: order.key, minutes: state.minutes, answers: { weddingDate: A.weddingDate || "", weddingCity: A.weddingCity || "", venue: A.venue || "" } } }); }
           catch (e) { if (/already paid/.test(e.data?.error || "")) throw e; }
+        }
+        if (!order && state.order) { // another length picked after the order was saved: change it, don't upload everything again
+          try { await W.api("movie", { body: { action: "length", id: state.order.id, key: state.order.key, minutes: state.minutes, answers: { weddingDate: A.weddingDate || "", weddingCity: A.weddingCity || "", venue: A.venue || "" } } }); order = state.order; state.orderFor = JSON.stringify([state.minutes]); save(); }
+          catch (e) {
+            // Their video invite is paid: the film is a new order (the invite's credit comes off its price).
+            if (/already paid/.test(e.data?.error || "") && state.inviteOrder?.id === state.order.id) { state.order = null; state.orderFor = ""; save(); }
+            else if (/already paid/.test(e.data?.error || "")) throw e;
+          }
         }
         if (!order) {
           const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE };
@@ -1641,12 +1699,15 @@
         }
         if (forFamily) return await sendFamilyLink(order);
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
-        W.track("movie_checkout", { minutes: state.minutes, lang: cur, gift: gift() });
+        W.track("movie_checkout", { minutes: state.minutes, lang: cur, gift: gift(), ...(inviteOn() ? { invite: true } : {}), ...(credited(tierOf(state.minutes).sku) ? { credit: credit.rupees } : {}) });
+        if (inviteOn()) { state.inviteOrder = { id: order.id, key: order.key }; save(); } // its credit counts toward a film later
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
-        await W.buy(tierOf(state.minutes).sku, { movie: order.id, key: order.key, ...(state.code && codePrices?.[tierOf(state.minutes).sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
+        const sku = tierOf(state.minutes).sku;
+        await W.buy(sku, { movie: order.id, key: order.key, ...(credited(sku) ? { credit: { id: credit.id, key: credit.key } } : state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
         if (e.cancelled && !forFamily) exitOffer();
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
+        if (e.data?.code === "bad_credit") { credit = null; delete state.inviteOrder; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
@@ -1667,6 +1728,26 @@
       location.href = W.waLink(text); // a new tab would be blocked here: this runs after the order is saved, not right on the tap
     }
     const shareLink = () => pay(true);
+    // Family pays (films only) and what happens after paying: they follow the pick (film or invite).
+    const mailBox = el("div");
+    const drawMail = () => { const inv = inviteOn(); mailBox.replaceChildren(...[
+      emailOf() ? el("p", { class: "hint small" }, inv
+        ? T(`The invite link is emailed to ${emailOf()}.`, `निमंत्रण का लिंक ${emailOf()} पर ईमेल होगा।`, `Invite ka link ${emailOf()} pe email hoga.`)
+        : T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
+        el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
+      el("ul", { class: "trust" },
+        el("li", {}, inv
+          ? T("Your invite comes as a link by email: download the MP4 and send it on WhatsApp.", "निमंत्रण ईमेल पर लिंक से आता है: MP4 डाउनलोड करें और WhatsApp पर भेजें।", "Invite email pe link se aata hai: MP4 download karein aur WhatsApp pe bhejein.")
+          : T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")))].filter(Boolean)); };
+    const howBox = el("div"), promiseWrap = el("div");
+    const drawHow = () => { drawMail(); promiseWrap.replaceChildren(promiseBox()); howBox.replaceChildren(...[
+      inviteOn() ? null : waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
+      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, inviteOn()
+        ? T("Your invite is made from your photos and arrives by email in about 2 hours: download it and send it on WhatsApp. Want the full film later? What you paid for the invite comes off its price.", "आपका निमंत्रण आपकी फ़ोटो से बनता है और लगभग 2 घंटे में ईमेल पर आता है: डाउनलोड करके WhatsApp पर भेजिए। बाद में पूरी फ़िल्म चाहिए? निमंत्रण के पैसे उसके दाम से कम हो जाएँगे।", "Aapka invite aapki photos se banta hai aur lagbhag 2 ghante mein email pe aata hai: download karke WhatsApp pe bhejiye. Baad mein poori film chahiye? Invite ke paise uske daam se kam ho jayenge.")
+        : T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : "")].filter(Boolean)); };
+    const drawTiersHow = drawTiersHere;
+    drawTiersHere = () => { drawTiersHow(); drawHow(); };
+    drawHow();
     // Names · look · when the film arrives if they pay now (ticks every minute, follows the length they pick).
     const look = LOOKS.find((o) => o[0] === A.look);
     const sumBox = el("div", { class: "summary" });
@@ -1689,16 +1770,11 @@
     stickyPay = [payBtn, el("p", { class: "payline" }, T("One payment · UPI or card · 7-day money-back guarantee", "एक बार पेमेंट · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Ek baar payment · UPI ya card · 7 din ki paisa-wapsi guarantee"))];
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sumBox, dateBox,
-      list, codeBox, storyHint,
-      emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
-        el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
-      el("ul", { class: "trust" },
-        el("li", {}, T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")),
-      ),
-      promiseBox(),
+      list, inviteBox, codeBox, storyHint,
+      mailBox,
+      promiseWrap,
 
-      waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
-      el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
+      howBox,
       status];
   }
 
@@ -1847,7 +1923,7 @@
     if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers();
   });
 
-  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
+  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 699 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -1860,7 +1936,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 699 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });

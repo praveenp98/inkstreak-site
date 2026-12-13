@@ -51,7 +51,7 @@
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status),
             o.auto === "held" ? el("div", { class: "small" }, "⚠ held by the automatic check") : autoBusy(o) && o.status !== "delivered" ? el("div", { class: "small muted" }, "finishing by itself") : o.auto === "delivered" && o.status === "delivered" ? el("div", { class: "small muted" }, "sent automatically") : null,
             o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null, o.refundReq ? el("div", { class: "small over" }, `💸 refund asked: ${o.refundReq.reason}`) : null, o.approval && !o.approval.approvedAt && o.status === "approval" ? el("div", { class: "small muted" }, "waiting for them to approve the characters") : null),
-          el("td", {}, (o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
+          el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -352,7 +352,18 @@
     y += base * 0.08;
     c.font = isDeva(line) ? `500 ${base * 0.042}px "Tiro Devanagari Hindi"` : `italic 500 ${base * 0.042}px "Cormorant Garamond"`; c.fillStyle = "#EAD7B6"; c.fillText(line, Wd / 2, y);
   }
+  // The video invite's cards (same words as cards.js inviteSpecs on the server): names, then date and place.
+  function inviteSpecs(o) {
+    const a = o.answers || {}, hi = o.lang === "hi", hg = o.lang === "hinglish";
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(a.weddingDate || "") ? new Date(`${a.weddingDate}T12:00:00+05:30`).toLocaleDateString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
+    return [
+      { name: "open", kind: "open", eyebrow: hi ? "निमंत्रण" : hg ? "Nimantran" : "Save the date", title: `${a.bride || ""} & ${a.groom || ""}`, line: hi ? "के शुभ विवाह में आप सादर आमंत्रित हैं" : hg ? "ke shubh vivaah mein aap saadar aamantrit hain" : "invite you to their wedding" },
+      { name: "close", kind: "close", eyebrow: hi ? "आपकी प्रतीक्षा रहेगी" : hg ? "Aapka intezaar rahega" : "We'd love to see you there", title: date || (hi ? "जल्द ही" : hg ? "Jald hi" : "Coming soon"), line: [a.venue, a.weddingCity].filter(Boolean).join(", ") },
+      { name: "brand", kind: "brand", eyebrow: "", title: "", line: hi ? "अपना वीडियो निमंत्रण बनाइए" : hg ? "Apna video invite banaiye" : "Make your video invite" },
+    ];
+  }
   function cardSpecs(o, edits) {
+    if (Number(o.minutes) === 0.25) return inviteSpecs(o).map((c) => (c.name === "brand" ? c : { ...c, ...((o.cardText || {})[c.name] || {}), ...(edits[c.name] || {}) }));
     const s = o.script;
     const hi = o.lang === "hi";
     const out = [{ name: "open", kind: "open", eyebrow: hi ? "एक प्रेम कहानी" : "A love story", title: s.title, line: s.tagline }];
@@ -395,7 +406,7 @@
     const head = el("div", {},
       el("button", { class: "btn small ghost", type: "button", onclick: list }, "← All orders"),
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
-      el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
+      el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.25 ? "💌 video invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
       o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Offer a free fix first. If they still want the money back: refund it by hand in Razorpay, then press "Mark refunded" below (this switches off their film link).`) : null,
       o.gate ? el("p", { class: "small muted" }, o.approvedAt ? `Characters approved ${when(o.approvedAt)}${(o.charChanges || []).length ? ` after ${o.charChanges.length} change(s)` : ""}.` : `Characters not approved yet${(o.charChanges || []).length ? ` (${o.charChanges.length} change(s) asked: ${o.charChanges.map((c) => [c.whose, ...(c.tags || []), c.note].filter(Boolean).join(" ")).join(" / ")})` : ""}.`) : null,
