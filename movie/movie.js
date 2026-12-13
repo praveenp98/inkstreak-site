@@ -1820,7 +1820,7 @@
     if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers();
   });
 
-  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 3199 }, movie_2: { rupees: 4500 } };
+  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -1833,7 +1833,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 3199 }, movie_2: { rupees: 4500 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });
