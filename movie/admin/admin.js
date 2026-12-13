@@ -235,7 +235,8 @@
     s.chapters.forEach((ch, i) => out.push({ name: `ch${i}`, kind: "chapter", eyebrow: hi ? `अध्याय ${i + 1}` : `Chapter ${i + 1}`, title: ch.title, line: ch.line }));
     out.push({ name: "close", kind: "close", eyebrow: "", title: s.closing.title, line: s.closing.line });
     out.push({ name: "brand", kind: "brand", eyebrow: "", title: "", line: hi ? "अपनी प्रेम कहानी को फ़िल्म बनाइए" : o.lang === "hinglish" ? "Apni love story ko film banaiye" : "Make your love story a film" });
-    return out.map((c) => (c.name === "brand" ? c : { ...c, ...(edits[c.name] || {}) }));
+    // words edited earlier on this page (saved with the cards), then this visit's edits
+    return out.map((c) => (c.name === "brand" ? c : { ...c, ...((o.cardText || {})[c.name] || {}), ...(edits[c.name] || {}) }));
   }
 
   // ---------- one order ----------
@@ -377,7 +378,8 @@
           try {
             await rendering; // fonts and our logo drawn first
             for (const cv of wrapCards.querySelectorAll("canvas")) {
-              await call("movie-admin", { id, action: "card", name: cv.dataset.name, image: cv.toDataURL("image/jpeg", 0.92) });
+              const spec = cardSpecs(o, edits).find((c) => c.name === cv.dataset.name) || {};
+              await call("movie-admin", { id, action: "card", name: cv.dataset.name, image: cv.toDataURL("image/jpeg", 0.92), title: spec.title || "", line: spec.line || "" });
             }
             W.busy(go, false); W.busy(go, true, "Joining the film…");
             await call("movie-admin", { id, action: "assemble" });
@@ -385,6 +387,7 @@
             await detail(id);
           } catch (e) { toast(e.message, 6000); W.busy(go, false); }
         } }, o.status === "ready" || o.status === "changes" ? "Re-assemble with these cards" : "Assemble the film");
+        if (o.status === "assembling") parts.push(el("div", { class: "notice" }, "⏳ Joining the film with your title cards and music. This usually takes 2–5 minutes, and this page refreshes by itself. When it's done, the new film appears below with a Deliver button."));
         parts.push(el("h2", { class: "sec" }, "Title cards"), el("p", { class: "muted small" }, "Edit the words if needed. Failed scenes are left out of the film automatically; redo them first if you want them in."), fields, wrapCards, go);
       }
       if (o.status === "ready" || o.status === "delivered" || (o.status === "changes" && o.final)) {
