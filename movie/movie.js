@@ -146,6 +146,7 @@
   const pickTag = () => el("span", { class: "tier-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah"));
   // Discount code (typed on the order screen or from a ?code= link). The server prices it; we only show it.
   let codePrices = null; // { sku: { rupees, was } } while a code is applied
+  let stickyPay = null; // the order screen's Pay button (and its one line), kept in the fixed bar at the bottom
   const price = (sku) => codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees;
   const wasPrice = (sku) => (codePrices?.[sku] ? codePrices[sku].was : 0);
   /// The price as shown: the normal price struck through next to the code price, only while a code is on.
@@ -1684,6 +1685,8 @@
     drawSum();
     const drawTiersSum = drawTiersHere;
     drawTiersHere = () => { drawTiersSum(); drawSum(); };
+    // Pay stays in view at the bottom of the screen however far they scroll (the lengths, code and promise sit above).
+    stickyPay = [payBtn, el("p", { class: "payline" }, T("One payment · UPI or card · 7-day money-back guarantee", "एक बार पेमेंट · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Ek baar payment · UPI ya card · 7 din ki paisa-wapsi guarantee"))];
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sumBox, dateBox,
       list, codeBox, storyHint,
@@ -1693,8 +1696,7 @@
         el("li", {}, T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")),
       ),
       promiseBox(),
-      payBtn,
-      el("p", { class: "payline" }, T("One payment. UPI or card. 7-day money-back guarantee: see the refund policy for conditions.", "एक बार पेमेंट। UPI या कार्ड। 7 दिन की पैसे-वापसी गारंटी: पसंद न आए तो पूरा पैसा वापस (शर्तें लागू)।", "Ek baar payment. UPI ya card. 7 din ki paisa-wapsi guarantee: pasand na aaye to poora paisa wapas (shartein laagu).")),
+
       waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
       el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""),
       status];
@@ -1723,6 +1725,8 @@
       if (!hasPhotos()) extra = el("button", { type: "button", class: "linkish", onclick: () => { state.photosLater = true; save(); go(1); } }, T("See samples first, add photos later", "पहले सैंपल देखें, फ़ोटो बाद में", "Pehle sample dekho, photo baad mein"));
     }
     if (s.id === "tradition" && !A.tradition && !A.region) label = T("Skip", "छोड़ें", "Skip karein");
+    if (s.id === "order" && stickyPay) { foot.hidden = false; next.hidden = true; foot.classList.add("pay"); footExtra.replaceChildren(...stickyPay); return; }
+    foot.classList.remove("pay");
     if (s.id === "styles") { hidden = !A.look; label = ONE_LOOK ? T("Continue", "आगे बढ़ें", "Aage badhein") : T("Choose this look", "यही लुक चाहिए", "Yahi look chahiye"); }
     foot.hidden = hidden && !extra;
     next.hidden = hidden;

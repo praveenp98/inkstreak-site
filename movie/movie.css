@@ -550,3 +550,7 @@ html{-webkit-tap-highlight-color:transparent}
 .cine .notice.late{background:var(--c-paper);border-color:var(--c-accent);color:var(--c-text)}
 .cine .notice.late b{display:block;margin-bottom:var(--sp-1)}
 .cine .notice.late p{margin:var(--sp-2) 0 0}
+/* order screen: Pay always in view in the bottom bar */
+.wz-foot.pay{box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.wz-foot.pay .btn{min-height:56px;font-size:var(--fs-lg,1.1rem);touch-action:manipulation}
+.wz-foot.pay .payline{margin:var(--sp-1) 0 0;font-size:var(--fs-xs,.8rem)}
