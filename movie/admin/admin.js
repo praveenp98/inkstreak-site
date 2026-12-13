@@ -81,6 +81,63 @@
       el("p", { style: "margin-top:16px" }, test), out);
   }
 
+
+  // The First Look as the couple saw it: their picture with names, "OUR SHAADI FILM · Coming soon" and our site,
+  // drawn the same way as on the order page (movie.js jhalakPoster). First tap draws it; then Share (phone) or Save.
+  const POSTER = { bg: ["#7A1F2B", "#3E0E16"], ink: "#FBF6EC", gold: "#D7B263", soft: "rgba(215,178,99,.55)" };
+  async function drawPoster(l) {
+    const lang = l.lang === "hi" ? "hi" : l.lang === "hg" ? "hg" : "en";
+    const T = (en, hi, hg) => (lang === "hi" ? hi : lang === "hg" ? hg : en);
+    const anniv = l.kind === "anniversary";
+    const title = anniv ? T("AN ANNIVERSARY FILM", "सालगिरह की फ़िल्म", "SAALGIRAH KI FILM") : T("OUR SHAADI FILM", "हमारी शादी फ़िल्म", "HAMARI SHAADI FILM");
+    const names = String(l.names || "").replace(/^\?? ?& ?\??$/, "").trim();
+    const pic = await createImageBitmap(await (await fetch(l.firstLook.image)).blob());
+    if (document.fonts?.load) await Promise.all([document.fonts.load('92px "Rozha One"'), document.fonts.load('92px "Rozha One"', "दुल्हन"), document.fonts.load("600 40px Mukta")]).catch(() => {});
+    const W0 = 1080, ih = Math.round(pic.height * W0 / pic.width), band = 380, H0 = ih + band;
+    const c = document.createElement("canvas"); c.width = W0; c.height = H0;
+    const g = c.getContext("2d"), t = POSTER;
+    const grd = g.createRadialGradient(W0 / 2, ih + band * 0.4, 40, W0 / 2, ih + band / 2, W0 * 0.8);
+    grd.addColorStop(0, t.bg[0]); grd.addColorStop(1, t.bg[1]);
+    g.fillStyle = grd; g.fillRect(0, 0, W0, H0);
+    g.drawImage(pic, 0, 0, W0, ih);
+    const fade = g.createLinearGradient(0, ih - 160, 0, ih); fade.addColorStop(0, "rgba(62,14,22,0)"); fade.addColorStop(1, t.bg[0]);
+    g.fillStyle = fade; g.fillRect(0, ih - 160, W0, 160);
+    g.strokeStyle = t.soft; g.lineWidth = 2; g.strokeRect(28, 28, W0 - 56, H0 - 56);
+    g.textAlign = "center"; g.fillStyle = t.ink;
+    const face = (n) => `${n}px "Rozha One", "Tiro Devanagari Hindi", Georgia, serif`;
+    let size = 92; g.font = face(size);
+    while (g.measureText(names).width > 940 && size > 40) { size -= 4; g.font = face(size); }
+    g.fillText(names, W0 / 2, ih + 120);
+    g.strokeStyle = t.gold; g.lineWidth = 2; g.beginPath(); g.moveTo(W0 / 2 - 90, ih + 158); g.lineTo(W0 / 2 + 90, ih + 158); g.stroke();
+    g.fillStyle = t.gold; g.font = "600 46px Mukta, sans-serif";
+    if ("letterSpacing" in g && lang !== "hi") g.letterSpacing = "6px";
+    g.fillText(title, W0 / 2, ih + 228);
+    if ("letterSpacing" in g) g.letterSpacing = "0px";
+    g.fillStyle = t.ink; g.font = "600 38px Mukta, sans-serif";
+    g.fillText(T("Coming soon", "जल्द आ रही है", "Jald aa rahi hai"), W0 / 2, ih + 282);
+    g.globalAlpha = 0.7; g.font = "400 26px Mukta, sans-serif";
+    g.fillText(`shaadimovie.com · ${T("Made with AI", "AI से बनी", "AI se bani")}`, W0 / 2, ih + 336);
+    return new Promise((res) => c.toBlob(res, "image/jpeg", 0.88));
+  }
+  function posterBtn(l) {
+    const box = el("div", { style: "margin-top:4px" });
+    const make = el("button", { class: "btn small ghost", type: "button", onclick: async () => {
+      W.busy(make, true, "Making…");
+      try {
+        const blob = await drawPoster(l);
+        const file = new File([blob], `first-look-${String(l.names || "couple").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.jpg`, { type: "image/jpeg" });
+        const url = URL.createObjectURL(blob);
+        const canShare = (() => { try { return Boolean(navigator.canShare && navigator.canShare({ files: [file] })); } catch { return false; } })();
+        box.replaceChildren(
+          el("a", { href: url, target: "_blank", rel: "noopener" }, el("img", { src: url, alt: "Poster", style: "width:66px;border-radius:4px;display:block" })),
+          canShare ? el("button", { class: "btn small", type: "button", onclick: () => navigator.share({ files: [file] }).catch(() => {}) }, "Share") : null,
+          el("a", { class: "btn small ghost", href: url, download: file.name }, "Save"));
+      } catch (e) { toast("Couldn't make the poster: the picture may have been deleted (kept 30 days)."); W.busy(make, false); }
+    } }, "Poster");
+    box.append(make);
+    return box;
+  }
+
   // People who gave their number before their free First Look. Follow up by hand, and only with "remind me" ticked.
   async function leads() {
     clearTimeout(timer);
@@ -151,7 +208,7 @@
         ...leads.map((l) => el("tr", {}, el("td", {}, when(l.at)), el("td", {}, l.names), el("td", {}, l.phone || ""), el("td", {}, l.email || ""),
           el("td", {}, theirPhotos(l.firstLook)),
           el("td", {}, !l.firstLook ? "not tried" : l.firstLook.status === "ok"
-            ? el("div", {}, el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), !l.firstLook.redone && l.firstLook.tries > 1 ? " 2 tries" : ""), likeness(l.firstLook))
+            ? el("div", {}, el("a", { href: l.firstLook.image, target: "_blank", rel: "noopener", title: `${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"}` }, el("img", { src: l.firstLook.image, alt: "First Look", style: "width:44px;height:58px;object-fit:cover;border-radius:4px;vertical-align:middle" }), !l.firstLook.redone && l.firstLook.tries > 1 ? " 2 tries" : ""), likeness(l.firstLook), posterBtn(l))
             : `${l.firstLook.status === "stopped" ? "didn't finish" : "failed"} (${l.firstLook.tries} ${l.firstLook.tries > 1 ? "tries" : "try"})`),
           el("td", {}, l.remind ? "yes" : l.unsubAt ? "unsubscribed" : "no"), el("td", {}, String(l.sent || 0)),
           el("td", {}, l.gift ? "gift" : ""), el("td", {}, l.order || "—"), el("td", {}, l.ref || ""),
