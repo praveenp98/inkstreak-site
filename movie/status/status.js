@@ -6,6 +6,7 @@
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
   let timer, hintTimer, lateSeen = false;
+  const SHOW_REFUND_FORM = false;
   // What each step really does, shown one line at a time under the step that's running (no made-up progress).
   const HINTS = {
     paid: [["Starting your film", "आपकी फ़िल्म शुरू हो रही है"]],
@@ -170,7 +171,7 @@
       el("b", {}, tr("Sorry, your film is taking longer than we said.", "माफ़ कीजिए, आपकी फ़िल्म में बताए समय से ज़्यादा लग रहा है।")),
       el("p", {}, why, " ", when),
       el("p", { class: "small" }, tr("Need it sooner for a function? Write to ", "किसी फ़ंक्शन के लिए जल्दी चाहिए? लिखिए "), el("a", { href: "mailto:shaadimovieai@gmail.com" }, "shaadimovieai@gmail.com"),
-        tr(". If you'd rather not wait, you can ask for your money back below.", "। इंतज़ार नहीं करना चाहते तो नीचे पैसे वापस माँग सकते हैं।")));
+        tr(" and we'll help.", " और हम मदद करेंगे।")));
   }
 
   // ---------- an extra they can add before the film is made: an original song sung about them ----------
@@ -203,7 +204,9 @@
     const r = m.refund || {};
     if (r.done) return null;
     if (r.asked) return el("div", { class: "notice" }, tr("We've got your request. We'll email you within 2 working days, first to see if we can fix it. If we refund you, the money goes back the way you paid (banks take 5–7 days).", "आपकी रिक्वेस्ट मिल गई। हम 2 कामकाजी दिनों में ईमेल करेंगे, पहले यह देखने के लिए कि क्या हम ठीक कर सकते हैं। रिफ़ंड होने पर पैसा उसी तरीक़े से वापस जाएगा जिससे आपने दिया (बैंक 5–7 दिन लेते हैं)।"));
-    if (!r.open) return null;
+    // No money-back offer on this page (the guarantee is told before they buy; asking is by email, as the refund
+    // policy says). Only a request already made shows, so they know we have it.
+    if (!r.open || !SHOW_REFUND_FORM) return null;
     const wrap = el("div", { class: "refund" });
     const opener = el("button", { class: "linkish", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Not happy? Ask for a refund", "ख़ुश नहीं हैं? रिफ़ंड माँगें"));
     wrap.append(el("p", { class: "hint small" }, tr("Every film has a 7-day money-back guarantee.", "हर फ़िल्म पर 7 दिन की पैसे-वापसी गारंटी है।"), " ", opener));
