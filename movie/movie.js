@@ -66,7 +66,7 @@
   const filmLang = (l) => (l === "hg" ? "hinglish" : l); // what the scriptwriter calls it
 
   // ---------- saved draft ----------
-  const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, crop: {}, minutes: 2, format: "vertical", lang: "", contact: { cc: "+91" }, consent: false, jhalak: null },
+  const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, crop: {}, minutes: 0.75, format: "vertical", lang: "", contact: { cc: "+91" }, consent: false, jhalak: null },
     JSON.parse(localStorage.getItem(DRAFT) || "{}"));
   state.picks = state.picks || {}; state.notes = state.notes || {}; state.answers = state.answers || {}; state.crop = state.crop || {};
   state.contact = Object.assign({ cc: "+91" }, state.contact);
@@ -119,19 +119,31 @@
   const TIERS = [
     { m: 0.5, sku: "movie_30s", name: ["30 seconds", "30 सेकंड", "30 second"], line: ["For WhatsApp status", "WhatsApp स्टेटस के लिए", "WhatsApp status ke liye"], icon: "📱",
       list: [["4 film scenes", "4 फ़िल्मी सीन", "4 filmi scenes"], ["A short teaser of your story", "आपकी कहानी का छोटा टीज़र", "Aapki kahani ka chhota teaser"]] },
-    { m: 1, sku: "movie_1", name: ["1 minute", "1 मिनट", "1 minute"], line: ["For the family group", "फ़ैमिली ग्रुप के लिए", "Family group ke liye"], icon: "👨‍👩‍👧",
+    { m: 0.75, sku: "movie_45s", name: ["45 seconds", "45 सेकंड", "45 second"], line: ["For WhatsApp, Instagram and the family group", "WhatsApp, Instagram और फ़ैमिली ग्रुप के लिए", "WhatsApp, Instagram aur family group ke liye"], icon: "💛", pick: true,
+      list: [["6 film scenes", "6 फ़िल्मी सीन", "6 filmi scenes"], ["Your story in 2 chapters", "आपकी कहानी 2 हिस्सों में", "Aapki kahani 2 chapters mein"]] },
+    { m: 1, sku: "movie_1", name: ["1 minute", "1 मिनट", "1 minute"], line: ["More of your story, more dialogue", "आपकी कहानी ज़्यादा, डायलॉग ज़्यादा", "Aapki kahani zyada, dialogues zyada"], icon: "👨‍👩‍👧",
       list: [["9 film scenes", "9 फ़िल्मी सीन", "9 filmi scenes"], ["2 chapters of the story", "कहानी के 2 हिस्से", "Kahani ke 2 chapters"]] },
-    { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], line: SANGEET_OVER ? ["For the big screen at any function", "किसी भी फ़ंक्शन की बड़ी स्क्रीन के लिए", "Kisi bhi function ki badi screen ke liye"] : ["For the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"], icon: "📺", best: true,
+    { m: 2, sku: "movie_2", name: ["2 minutes", "2 मिनट", "2 minute"], line: SANGEET_OVER ? ["For the big screen at any function", "किसी भी फ़ंक्शन की बड़ी स्क्रीन के लिए", "Kisi bhi function ki badi screen ke liye"] : ["For the sangeet screen", "संगीत की स्क्रीन के लिए", "Sangeet ki screen ke liye"], icon: "📺",
       list: [["20 film scenes", "20 फ़िल्मी सीन", "20 filmi scenes"], ["4 chapters, from first hello to the wedding", "4 हिस्से, पहली मुलाक़ात से शादी तक", "4 chapters, pehli mulaqat se shaadi tak"]] },
-    { m: 3, sku: "movie_3", name: ["3 minutes", "3 मिनट", "3 minute"], line: ["The full story", "पूरी कहानी", "Poori kahani"], icon: "🎬",
-      list: [["31 film scenes", "31 फ़िल्मी सीन", "31 filmi scenes"], ["5 chapters, the complete love story", "5 हिस्से, पूरी प्रेम कहानी", "5 chapters, poori love story"]] },
   ];
   if (ANNIV) [ // same films and prices, told for an anniversary
     [["For WhatsApp status", "WhatsApp स्टेटस के लिए", "WhatsApp status ke liye"], ["From their wedding to today, in short", "शादी से आज तक, छोटे में", "Shaadi se aaj tak, chhote mein"]],
-    [["For the family group", "फ़ैमिली ग्रुप के लिए", "Family group ke liye"], ["Then and now, in 2 chapters", "तब और अब, 2 हिस्सों में", "Tab aur ab, 2 chapters mein"]],
+    [["For WhatsApp, Instagram and the family group", "WhatsApp, Instagram और फ़ैमिली ग्रुप के लिए", "WhatsApp, Instagram aur family group ke liye"], ["Then and now, in 2 chapters", "तब और अब, 2 हिस्सों में", "Tab aur ab, 2 chapters mein"]],
+    [["More of their story, more dialogue", "उनकी कहानी ज़्यादा, डायलॉग ज़्यादा", "Unki kahani zyada, dialogues zyada"], ["Then and now, in 2 longer chapters", "तब और अब, 2 लंबे हिस्सों में", "Tab aur ab, 2 lambe chapters mein"]],
     [["For the party screen", "पार्टी की स्क्रीन के लिए", "Party ki screen ke liye"], ["4 chapters, from the wedding day to today", "4 हिस्से, शादी के दिन से आज तक", "4 chapters, shaadi ke din se aaj tak"]],
-    [["The full story", "पूरी कहानी", "Poori kahani"], ["5 chapters of their life together", "उनके साथ के 5 हिस्से", "Unke saath ke 5 chapters"]],
   ].forEach(([line, story], k) => { TIERS[k].line = line; TIERS[k].list = [TIERS[k].list[0], story]; });
+  // A length no longer offered (3 minutes) in a saved draft: start them on our pick instead.
+  if (!TIERS.some((t) => t.m === state.minutes)) state.minutes = TIERS.find((t) => t.pick).m;
+  /// The pick's honest comparison with the shortest film: how much more film, for how much more money.
+  const pickNote = (t) => {
+    if (!t.pick) return null;
+    const d = (price(t.sku) || 0) - (price(TIERS[0].sku) || 0);
+    return d > 0 ? T(`+2 scenes and a second chapter, for ${rupees(d)} more than 30 seconds`, `30 सेकंड से ${rupees(d)} ज़्यादा में 2 और सीन और एक और हिस्सा`, `30 second se ${rupees(d)} zyada mein 2 aur scenes aur ek aur chapter`) : null;
+  };
+  const pickTag = () => el("span", { class: "tier-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah"));
+  /// Under the lengths: longer films are made on request (no 3-minute option on the page).
+  const longerLine = () => el("p", { class: "hint small longer" }, T("Want a film longer than 2 minutes? ", "2 मिनट से लंबी फ़िल्म चाहिए? ", "2 minute se lambi film chahiye? "),
+    el("a", { href: "/contact/" }, T("Contact us", "हमसे बात करें", "Humse baat karein")));
   // Discount code (typed on the order screen or from a ?code= link). The server prices it; we only show it.
   let codePrices = null; // { sku: { rupees, was } } while a code is applied
   const price = (sku) => codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees;
@@ -186,7 +198,7 @@
   }
   // When the film lands in their email if they pay now: a few hours by length (how long making one takes),
   // and orders that would finish late at night arrive by 10 am (India time), as the order page has always said.
-  const READY_HOURS = { 0.5: 3, 1: 4, 2: 5, 3: 6 }; // includes about an hour to make their characters, if they approve them right away
+  const READY_HOURS = { 0.5: 3, 0.75: 3, 1: 4, 2: 5, 3: 6 }; // includes about an hour to make their characters, if they approve them right away
   function etaText() {
     const hrs = READY_HOURS[state.minutes] || 4;
     const istHour = (d) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(d));
@@ -226,7 +238,7 @@
   }
   const carted = new Set(); // film lengths already reported to Meta as AddToCart this visit
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
-  const tierOf = (m) => TIERS.find((t) => t.m === m) || TIERS[2];
+  const tierOf = (m) => TIERS.find((t) => t.m === m) || TIERS.find((t) => t.pick);
 
   // ---------- pictures (one icon style: the 3D webp set in /movie/emoji, MIT licence) ----------
   const code = (icon) => [...icon].map((c) => c.codePointAt(0).toString(16)).join("-");
@@ -1496,7 +1508,7 @@
 
   // ---------- 10. order ----------
   // A short silent sample clip on each length (tclip-*.mp4: 5 s cut from the sample films). All made with AI.
-  const TIER_POSTER = ANNIV ? { movie_1: "anniv", movie_2: "kavya", movie_3: "royal" } : { movie_1: "kavya", movie_2: "royal", movie_3: "anniv" };
+  const TIER_POSTER = ANNIV ? { movie_45s: "anniv", movie_1: "kavya", movie_2: "royal" } : { movie_45s: "kavya", movie_1: "royal", movie_2: "anniv" };
   function tierThumb(t) {
     const box = el("span", { class: "thumb", "aria-hidden": "true" });
     if (samples.tiers.includes(t.sku)) {
@@ -1550,10 +1562,10 @@
     };
     addToCart();
     let drawTiersHere = () => list.replaceChildren(...TIERS.map((t) => el("button", { type: "button", class: "tier", "aria-pressed": String(state.minutes === t.m), onclick: () => { state.minutes = t.m; save(); drawTiersHere(); payBtn.textContent = payLabel(); addToCart(); drawCode(); } },
-      t.m === 2 ? el("span", { class: "tier-tag" }, T("Recommended", "सबसे अच्छा विकल्प", "Recommended")) : null,
+      t.pick ? pickTag() : null,
       el("span", { class: "tick", "aria-hidden": "true" }, "✓"),
       tierThumb(t),
-      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0]))), el("span", { class: "price" }, ...priceTag(t.sku)))));
+      el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0])), pickNote(t) ? el("span", { class: "tier-note" }, pickNote(t)) : null), el("span", { class: "price" }, ...priceTag(t.sku)))));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
@@ -1651,7 +1663,7 @@
     drawTiersHere = () => { drawTiersSum(); drawSum(); };
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sumBox, dateBox,
-      list, codeBox, storyHint,
+      list, longerLine(), codeBox, storyHint,
       emailOf() ? el("p", { class: "hint small" }, T(`The film link is emailed to ${emailOf()}.`, `फ़िल्म का लिंक ${emailOf()} पर ईमेल होगा।`, `Film ka link ${emailOf()} pe email hoga.`), " ",
         el("button", { type: "button", class: "linkbtn", style: "display:inline;min-height:0;margin:0;padding:0", onclick: () => show(STEPS.findIndex((s) => s.id === "contact")) }, T("Change", "बदलें", "Badlein"))) : null,
       el("ul", { class: "trust" },
@@ -1782,10 +1794,10 @@
   function drawTiers() {
     const box = document.getElementById("tiers");
     if (!box) return;
-    box.replaceChildren(...TIERS.map((t) => el("div", { class: "m-tier" },
-      el("h3", {}, L(t.name)), el("div", { class: "price" }, ...priceTag(t.sku)),
+    box.replaceChildren(...TIERS.map((t) => el("div", { class: t.pick ? "m-tier best" : "m-tier" },
+      t.pick ? pickTag() : null, el("h3", {}, L(t.name)), el("div", { class: "price" }, ...priceTag(t.sku)), pickNote(t) ? el("p", { class: "tier-note" }, pickNote(t)) : null,
       el("ul", {}, [t.line, ...t.list, ...filmExtras(t.sku)].map((x) => el("li", {}, L(x)))),
-      el("button", { class: "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
+      el("button", { class: t.pick ? "btn block" : "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))), longerLine());
   }
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
   document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));
@@ -1808,7 +1820,7 @@
     if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers();
   });
 
-  cfg.prices = { movie_30s: { rupees: 1599 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
+  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 3199 }, movie_2: { rupees: 4500 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -1821,7 +1833,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 3199 }, movie_2: { rupees: 4500 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });

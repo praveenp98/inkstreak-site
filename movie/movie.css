@@ -527,3 +527,8 @@ html{-webkit-tap-highlight-color:transparent}
 .refund h3,.refund .field,.refund h3 ~ p{text-align:left}
 .extra{margin-top:var(--sp-5)}
 .chars .notice{margin-top:var(--sp-4)}
+/* price lists: our pick (45 s), its comparison line, and "longer films: contact us" */
+.m-tier .tier-tag{position:absolute;top:-11px;left:var(--sp-4);background:var(--c-accent);color:var(--c-on-accent,#fff);font-size:var(--fs-xs);font-weight:600;line-height:1;padding:5px 10px;border-radius:8px}
+.tier .tier-note,.m-tier .tier-note{display:block;margin:var(--sp-1) 0 0;color:var(--c-ok,#1f7a3d);font-size:var(--fs-xs);font-weight:600}
+.longer{text-align:center;margin:var(--sp-3) 0}
+#tiers .longer{grid-column:1/-1}

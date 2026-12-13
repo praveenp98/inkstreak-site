@@ -32,7 +32,7 @@
   const GATE_HINTS = [["Making the two of you as you'll look in your film", "आप दोनों को वैसा बनाया जा रहा है जैसे आप फ़िल्म में दिखेंगे"], ["Making two sample scenes", "दो नमूना सीन बन रहे हैं"]];
 
   // ---------- family payment link (#id=...&pay=...): pay for the couple's film; nothing else of theirs is shown ----------
-  const PRICE = { 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
+  const PRICE = { 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 0.75: ["movie_45s", "45-second", "45 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
   async function loadPay() {
     let p;
     try { p = (await W.api(`movie?id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}`)).pay; }
