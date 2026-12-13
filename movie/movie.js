@@ -1790,12 +1790,23 @@
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
   document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));
 
-  // Partner links: shaadimovie.com/?ref=partnername. Kept with the draft and recorded on the order.
-  const ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
-  if (ref) { state.ref = ref; save(); }
+  // Partner links: shaadimovie.com/?ref=partnername&code=SHAADI10. Kept with the draft and recorded on the order.
+  // Also kept on the phone under one key for both the wedding and the anniversary page ("sm-partner"), so a couple
+  // who comes back later, or switches to the other page, still has the partner's ref and code.
+  const PARTNER = "sm-partner";
+  let partner = {};
+  try { partner = JSON.parse(localStorage.getItem(PARTNER) || "{}") || {}; } catch {}
+  const urlQ = new URLSearchParams(location.search);
+  const ref = (urlQ.get("ref") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   // Discount links: shaadimovie.com/?code=SHAADI10. Checked with the server; a code that doesn't work is dropped quietly.
-  const linkCode = new URLSearchParams(location.search).get("code");
-  if (linkCode || state.code) applyCode(linkCode || state.code, true).then((err) => { if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers(); });
+  const linkCode = (urlQ.get("code") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+  if (ref || linkCode) { partner = { ref: ref || partner.ref || "", code: linkCode || (ref ? "" : partner.code || ""), at: Date.now() }; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
+  if (ref) { state.ref = ref; save(); } else if (!state.ref && partner.ref) { state.ref = partner.ref; save(); }
+  const startCode = linkCode || state.code || partner.code || "";
+  if (startCode) applyCode(startCode, true).then((err) => {
+    if (err && startCode === partner.code) { partner.code = ""; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
+    if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers();
+  });
 
   cfg.prices = { movie_30s: { rupees: 1599 }, movie_1: { rupees: 3000 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.

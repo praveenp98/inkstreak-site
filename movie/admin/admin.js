@@ -43,6 +43,7 @@
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
@@ -136,6 +137,72 @@
     } }, "Poster");
     box.append(make);
     return box;
+  }
+
+  // Partner payouts: one row per ?ref= partner. A partner earns their share of a film once it was delivered more than
+  // 7 days ago (the money-back window) and wasn't refunded. "Mark as paid" keeps a note (date + amount) so nobody is paid twice.
+  async function partners(data) {
+    clearTimeout(timer);
+    if (!data) { app.replaceChildren(el("p", {}, "Loading…")); data = await call("movie-admin?partners=1"); }
+    const { pct, waitDays, partners: rows } = data;
+    const rs = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+    const day = (t) => (t ? new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10) : "");
+    const today = day(Date.now());
+    const lastPaid = (r) => (r.payouts.length ? r.payouts[r.payouts.length - 1] : null);
+    const csv = () => {
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const head = ["Partner", "Link", "Paid orders", "Couples paid (Rs)", "Refunded", "Still in 7-day window or not delivered", `Earned ${pct}% (Rs)`, "Paid to partner (Rs)", "Owed now (Rs)", "Last payout date", "Last payout (Rs)", "All payouts"];
+      const lines = [head, ...rows.map((r) => [r.ref, `https://shaadimovie.com/?ref=${r.ref}&code=SHAADI10`, r.orders, r.paidRupees, r.refunded, r.waiting, r.earned, r.paidOut, r.owed, lastPaid(r)?.date || "", lastPaid(r)?.rupees || "", r.payouts.map((p) => `${p.date} Rs ${p.rupees}${p.note ? ` (${p.note})` : ""}`).join("; ")])];
+      const blob = new Blob([lines.map((l) => l.map(q).join(",")).join("\r\n")], { type: "text/csv" });
+      const a = el("a", { href: URL.createObjectURL(blob), download: `partner-payouts-${today}.csv` }); document.body.append(a); a.click(); a.remove();
+    };
+    const salesCsv = () => {
+      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [["Partner", "Film", "Couple", "Kind", "Length (min)", "Code", "Paid (Rs)", "Paid on", "Delivered on", "Refunded on", "Counts?", `Partner ${pct}% (Rs)`],
+        ...rows.flatMap((r) => r.sales.map((x) => [r.ref, x.id, x.names, x.kind, x.minutes, x.code, x.rupees, day(x.paidAt), day(x.deliveredAt), day(x.refundedAt), x.state, x.commission]))];
+      const blob = new Blob([lines.map((l) => l.map(q).join(",")).join("\r\n")], { type: "text/csv" });
+      const a = el("a", { href: URL.createObjectURL(blob), download: `partner-orders-${today}.csv` }); document.body.append(a); a.click(); a.remove();
+    };
+    const payForm = (r) => {
+      const amt = el("input", { type: "number", min: "1", step: "1", inputmode: "numeric", value: r.owed > 0 ? String(r.owed) : "", placeholder: "₹", style: "width:90px" });
+      const date = el("input", { type: "date", value: today, style: "width:150px" });
+      const note = el("input", { type: "text", maxlength: "140", placeholder: "note (UPI ref…)", style: "width:130px" });
+      const go = el("button", { class: "btn small", type: "button", onclick: async () => {
+        const n = Math.round(Number(amt.value));
+        if (!(n > 0)) return toast("Type the amount you paid, in rupees.");
+        if (!confirm(`Note that you paid ${r.ref} ₹${n.toLocaleString("en-IN")} on ${date.value}?`)) return;
+        go.disabled = true;
+        try { partners(await call("movie-admin", { action: "partnerpaid", ref: r.ref, rupees: n, date: date.value, note: note.value })); toast("Noted."); }
+        catch (e) { go.disabled = false; toast(e.message); }
+      } }, "Mark as paid");
+      return el("div", { class: "small", style: "display:flex;gap:4px;flex-wrap:wrap;align-items:center" }, amt, date, note, go);
+    };
+    const undo = (r) => el("a", { href: "#", class: "small", onclick: async (e) => {
+      e.preventDefault();
+      const p = lastPaid(r);
+      if (!p || !confirm(`Take back the last payout note for ${r.ref} (₹${p.rupees} on ${p.date})?`)) return;
+      try { partners(await call("movie-admin", { action: "partnerundo", ref: r.ref })); } catch (err) { toast(err.message); }
+    } }, "undo last");
+    const tot = rows.reduce((t, r) => ({ orders: t.orders + r.orders, paid: t.paid + r.paidRupees, owed: t.owed + Math.max(0, r.owed) }), { orders: 0, paid: 0, owed: 0 });
+    app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "Partner payouts"),
+      el("p", { class: "muted" }, `${tot.orders} paid films from partner links · couples paid ${rs(tot.paid)} · owed now ${rs(tot.owed)}. `,
+        `A partner earns ${pct}% of what the couple paid, once the film was delivered more than ${waitDays} days ago and wasn't refunded. Refunded films don't count.`),
+      el("p", {}, el("button", { class: "btn ghost small", type: "button", onclick: csv }, "Download CSV (one row per partner)"), " ",
+        el("button", { class: "btn ghost small", type: "button", onclick: salesCsv }, "Download CSV (every order)")),
+      rows.length ? el("table", { class: "a-list" },
+        el("tr", {}, ...["Partner", "Paid orders", "Couples paid", "Refunded", "Waiting", `Earned (${pct}%)`, "Paid so far", "Owed now", "Mark as paid"].map((t) => el("th", {}, t))),
+        ...rows.map((r) => el("tr", {},
+          el("td", {}, el("b", {}, r.ref), el("div", { class: "small muted" }, `?ref=${r.ref}&code=SHAADI10`),
+            r.sales.length ? el("details", { class: "small" }, el("summary", {}, `${r.sales.length} order${r.sales.length > 1 ? "s" : ""}`),
+              ...r.sales.map((x) => el("div", {}, `${day(x.paidAt)} · ${x.names} · ${rs(x.rupees)}${x.code ? ` (${x.code})` : ""} · ${x.state}${x.commission ? ` · ${rs(x.commission)}` : ""}`))) : null),
+          el("td", {}, String(r.orders)), el("td", {}, rs(r.paidRupees)), el("td", {}, r.refunded ? String(r.refunded) : ""),
+          el("td", { title: "Paid films not delivered yet or still inside the 7-day money-back window" }, r.waiting ? String(r.waiting) : ""),
+          el("td", {}, rs(r.earned)),
+          el("td", {}, rs(r.paidOut), ...r.payouts.slice(-3).map((p) => el("div", { class: "small muted" }, `${p.date}: ${rs(p.rupees)}${p.note ? ` · ${p.note}` : ""}`)), r.payouts.length ? undo(r) : null),
+          el("td", { class: r.owed > 0 ? "over" : "" }, el("b", {}, rs(r.owed)), r.owed < 0 ? el("div", { class: "small" }, "paid ahead") : null),
+          el("td", {}, payForm(r)))))
+        : el("p", {}, "No partner orders yet."));
   }
 
   // People who gave their number before their free First Look. Follow up by hand, and only with "remind me" ticked.
