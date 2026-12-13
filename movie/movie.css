@@ -60,7 +60,8 @@ body.cine{font-family:var(--font-ui);font-size:var(--fs-md);line-height:var(--lh
 .m-steps span{color:var(--c-text-2);font-size:var(--fs-sm)}
 .m-tiers{display:grid;gap:var(--sp-4);margin-top:var(--sp-5);text-align:left}
 @media (min-width:760px){.m-tiers{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1100px){.m-tiers{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:760px) and (max-width:1099px){.m-tiers .m-tier:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:1100px){.m-tiers{grid-template-columns:repeat(5,1fr)}.m-tier{padding:var(--sp-4)}}
 .m-tier{background:var(--c-bg);border:1px solid var(--c-line);border-radius:var(--r-lg);padding:var(--sp-5);position:relative}
 .m-tier.best{border:2px solid var(--c-accent)}
 .m-tier .tag,.tier .tag{position:absolute;top:calc(-1 * var(--sp-3));left:var(--sp-4);background:var(--c-accent);color:var(--c-on-accent);font-size:var(--fs-xs);font-weight:600;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill)}
@@ -536,7 +537,8 @@ html{-webkit-tap-highlight-color:transparent}
 .jorder{margin:var(--sp-5) 0 var(--sp-3);padding:var(--sp-4);border:2px solid var(--c-accent);border-radius:var(--r-lg);background:var(--c-paper)}
 .jorder-q{margin:0 0 var(--sp-3);font-weight:600;text-align:center}
 .jorder-lens{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2);margin-bottom:var(--sp-3)}
-@media (min-width:560px){.jorder-lens{grid-template-columns:repeat(4,1fr)}}
+.jorder-lens .jlen:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:560px){.jorder-lens{grid-template-columns:repeat(5,1fr)}.jorder-lens .jlen:last-child:nth-child(odd){grid-column:auto}}
 .jlen{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:var(--sp-3) var(--sp-2) var(--sp-2);border:1px solid var(--c-line);border-radius:12px;background:var(--c-bg);color:var(--c-text);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .jlen[aria-pressed="true"]{border:2px solid var(--c-accent);padding:calc(var(--sp-3) - 1px) calc(var(--sp-2) - 1px) calc(var(--sp-2) - 1px)}
 .jlen:active{transform:scale(.97)}
