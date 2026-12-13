@@ -117,14 +117,14 @@
       parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
-        adsBox(m));
+        adsBox());
       return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         shareRow(m, names), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
-      parts.push(changesBox(m), adsBox(m), refundBox(m));
+      parts.push(changesBox(m), adsBox(), refundBox(m));
       W.track("movie_watch");
       return root.replaceChildren(...parts.filter(Boolean));
     }
@@ -157,7 +157,7 @@
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
-    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), adsBox(m));
+    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), adsBox());
     if (m.paid) parts.push(refundBox(m));
     root.replaceChildren(...parts.filter(Boolean));
 
@@ -390,18 +390,20 @@
       el("p", { class: "hint small" }, tr("For WhatsApp and family, keep using the version above: it has its own music.", "WhatsApp और परिवार के लिए ऊपर वाला वर्ज़न ही भेजिए: उसमें अपना म्यूज़िक है।")));
   }
 
-  /// May we use the film in our ads? Asked at purchase, never ticked for them, and changeable here any time.
-  function adsBox(m) {
-    const box = el("input", { type: "checkbox", checked: m.adsOk, onchange: async (e) => {
-      box.disabled = true;
-      try { await W.api("movie", { body: { action: "ads", id, key, ok: e.target.checked } }); W.toast(e.target.checked ? tr("Thank you! We may share your film.", "धन्यवाद! हम आपकी फ़िल्म दिखा सकते हैं।") : tr("Done. We won't use your film in ads or posts.", "ठीक है। हम आपकी फ़िल्म विज्ञापन या पोस्ट में नहीं दिखाएँगे।")); }
-      catch (err) { e.target.checked = !e.target.checked; W.toast(err.message); }
-      finally { box.disabled = false; }
-    } });
+  /// Instead of asking to use their film in our ads: invite them to post it on Instagram as a collab with us,
+  /// so it shows on their profile and ours. Nothing is posted for them; they choose, and can remove us any time.
+  const IG = "shaadimovie";
+  function adsBox() {
     return el("div", { class: "ads-ask" },
-      el("b", {}, tr("One small request (optional)", "एक छोटी सी गुज़ारिश (वैकल्पिक)")),
-      el("label", { class: "check" }, box,
-        el("span", {}, tr("Shaadi Movie may share our film, or parts of it, in its ads and social media posts. If it's a gift, tick only if the couple agrees. Untick any time and we'll stop using it in anything new.", "Shaadi Movie हमारी फ़िल्म या इसके हिस्से अपने विज्ञापनों और सोशल मीडिया पोस्ट में दिखा सकता है। तोहफ़ा है तो तभी टिक करें जब दूल्हा-दुल्हन सहमत हों। कभी भी हटा सकते हैं, फिर हम इसे किसी नई चीज़ में नहीं लगाएँगे।"))));
+      el("b", {}, tr(`Post it on Instagram with us 💛`, `Instagram पर हमारे साथ पोस्ट करें 💛`)),
+      el("p", { class: "small" }, tr(`Share your film as a Reel and invite @${IG} as a collaborator. It shows on your profile and ours, so more people get to see your story.`,
+        `अपनी फ़िल्म Reel में डालिए और @${IG} को collaborator बनाइए। ये आपकी और हमारी, दोनों प्रोफ़ाइल पर दिखेगी।`)),
+      el("ol", { class: "steps small" },
+        el("li", {}, tr("Save your film, then post it on Instagram as a Reel.", "फ़िल्म सेव करें, फिर Instagram पर Reel पोस्ट करें।")),
+        el("li", {}, tr(`Before you share, tap "Tag people", then "Invite collaborator", and pick @${IG}.`, `शेयर करने से पहले "Tag people" दबाइए, फिर "Invite collaborator", और @${IG} चुनिए।`)),
+        el("li", {}, tr("We accept, and it goes live on both profiles. You can remove us any time.", "हम स्वीकार करेंगे और ये दोनों प्रोफ़ाइल पर दिखेगी। आप कभी भी हमें हटा सकते हैं।"))),
+      el("button", { type: "button", class: "btn ghost block", onclick: () => { W.copy(`@${IG}`); W.track("movie_ig_collab_copy", {}); } }, tr(`Copy @${IG}`, `@${IG} कॉपी करें`)),
+      el("p", { class: "hint small" }, tr("If it's a gift, let the couple post it from their account.", "अगर ये तोहफ़ा है, तो दूल्हा-दुल्हन इसे अपने अकाउंट से पोस्ट करें।")));
   }
 
   /// Asking for a round of changes after delivery: pick scenes, music or titles, and say what to change.
