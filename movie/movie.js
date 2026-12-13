@@ -1290,6 +1290,29 @@
   }
   const redrawJhalak = () => { if (STEPS[at]?.id === "jhalak" && !document.getElementById("wizard").hidden) show(at); };
   const toStory = () => go(1);
+  // On the First Look screen: pick the length right there and go straight to paying ("Order my film – ₹X").
+  // "Continue to my film" stays below it, for those who want the music, words and screen first.
+  const SHORT = { 0.5: ["30 sec", "30 सेकंड", "30 sec"], 0.75: ["45 sec", "45 सेकंड", "45 sec"], 1: ["1 min", "1 मिनट", "1 min"], 2: ["2 min", "2 मिनट", "2 min"] };
+  function orderNow() {
+    const box = el("div", { class: "jorder" });
+    const draw = () => {
+      const t = tierOf(state.minutes);
+      box.replaceChildren(
+        el("p", { class: "jorder-q" }, T("Love it? Get the full film", "पसंद आई? पूरी फ़िल्म बनवाइए", "Pasand aayi? Poori film banwaiye")),
+        el("div", { class: "jorder-lens", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") },
+          ...TIERS.map((x) => el("button", { type: "button", class: x.pick ? "jlen pick-len" : "jlen", "aria-pressed": String(x.m === state.minutes),
+            onclick: () => { state.minutes = x.m; save(); W.track("movie_jhalak_length", { minutes: x.m }); draw(); } },
+            x.pick ? el("span", { class: "jlen-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah")) : null,
+            el("b", {}, L(SHORT[x.m] || x.name)), el("span", { class: "jlen-price" }, ...priceTag(x.sku))))),
+        el("button", { type: "button", class: "btn block jorder-go", onclick: () => {
+          W.track("movie_jhalak_order", { minutes: state.minutes, sku: t.sku });
+          show(STEPS.findIndex((x) => x.id === "order"));
+        } }, (ANNIV ? T(`Order the film – ${rupees(price(t.sku))}`, `फ़िल्म ऑर्डर करें – ${rupees(price(t.sku))}`, `Film order karein – ${rupees(price(t.sku))}`)
+          : T(`Order my film – ${rupees(price(t.sku))}`, `मेरी फ़िल्म ऑर्डर करें – ${rupees(price(t.sku))}`, `Meri film order karein – ${rupees(price(t.sku))}`))));
+    };
+    draw();
+    return box;
+  }
   // The First Look as a poster they want to send: their picture, then a maroon title band with their names and
   // "Our Shaadi film · Coming soon". Made on this phone; what they see is exactly what they send.
   const posters = new Map(), posterReady = new Map();
@@ -1368,11 +1391,11 @@
     });
     if (jBusy) slot.append(progressView());
     else if (j.status === "check") slot.append(...photoCheckView(j, cont));
-    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), cont);
-    else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, cont].filter(Boolean));
-    else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), cont);
+    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), orderNow(), cont);
+    else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, orderNow(), cont].filter(Boolean));
+    else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), orderNow(), cont);
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
-      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, cont].filter(Boolean));
+      j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, j.retry ? null : orderNow(), cont].filter(Boolean));
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
     out.push(slot, promiseBox(true));
     return out;
