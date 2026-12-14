@@ -2238,7 +2238,17 @@
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
   applyLang();
-  open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : "who");
+  // Audience links for ads: ?for=sibling (wedding: us, usdone, child, sibling, friend; anniversary: parents,
+  // grandparents, us, other) answers "who is this for?" already, so the page starts at their names. A draft that
+  // already has names keeps its own answer.
+  const forWho = (urlQ.get("for") || "").toLowerCase();
+  const whoStep = STEPS.find((x) => x.id === "who");
+  let forStart = "";
+  if (whoStep && optsOf(whoStep).some((o) => o[0] === forWho) && !A.bride?.trim()) {
+    state.picks.who = forWho; compile(whoStep); save(); forStart = "names";
+    W.track("movie_for", { who: forWho });
+  }
+  open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : forStart || "who");
   fetch("/movie/samples/manifest.json").then((r) => (r.ok ? r.json() : {})).then((m) => {
     samples = Object.assign(samples, m || {});
     if (["who", "styles", "order"].includes(STEPS[at]?.id)) show(at);
