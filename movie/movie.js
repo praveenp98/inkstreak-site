@@ -133,9 +133,9 @@
     const shown = isReg(cur) ? ["en", "hi", cur] : ["en", "hg", "hi"];
     document.querySelectorAll("[data-lang-switch]").forEach((box) => box.replaceChildren(...LANGS.filter(([l]) => shown.includes(l)).map(([l, name]) =>
       el("button", { type: "button", "data-l": l, lang: l === "hi" || isReg(l) ? l : "en", "aria-pressed": String(cur === l), onclick: () => setLang(l) }, name)),
-      ...(REG.length ? [el("label", { class: "lang-more", title: "More languages" }, el("span", { "aria-hidden": "true" }, "🌐"),
+      ...([el("label", { class: "lang-more", title: "More languages" }, el("span", { "aria-hidden": "true" }, "🌐"),
         el("span", { class: "lang-cur", "aria-hidden": "true" }, (LANGS.find(([l]) => l === cur) || [, "English"])[1], " ▾"),
-        el("select", { "aria-label": "Language / भाषा", onchange: (e) => setLang(e.target.value) }, ...LANGS.map(([l, name]) => el("option", { value: l, selected: cur === l }, name))))] : [])));
+        el("select", { "aria-label": "Language / भाषा", onchange: (e) => setLang(e.target.value) }, ...LANGS.map(([l, name]) => el("option", { value: l, selected: cur === l }, name))))])));
     helpLinks();
     drawTiers();
     if (!document.getElementById("wizard").hidden) show(at);
@@ -147,9 +147,27 @@
     });
   }
 
-  const gift = () => Boolean(state.picks.who) && state.picks.who !== "us";
-  // "you two" for the couple, "the couple" when someone is gifting the film.
-  const C = () => (gift() ? K(T("the couple", "दूल्हा-दुल्हन", "dulha-dulhan"), T("the two of them", "वे दोनों", "woh dono")) : T("you two", "आप दोनों", "aap dono"));
+  // The couple's own film: "us" (wedding coming up) or "usdone" (already married). Anything else is a gift.
+  const OWN = ["us", "usdone"];
+  const gift = () => Boolean(state.picks.who) && !OWN.includes(state.picks.who);
+  const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  // Has the wedding already happened? Then nothing may speak of "the day" as still to come (and no invite or guest
+  // website is offered). Anniversary films: always.
+  const married = () => ANNIV || state.picks.who === "usdone" || (/^\d{4}-\d{2}-\d{2}$/.test(A.weddingDate || "") && A.weddingDate < todayIST());
+  const first = (s) => String(s || "").trim().split(/\s+/)[0] || "";
+  const namesSaid = () => (first(A.bride) && first(A.groom) ? `${first(A.bride)} ${T("and", "और", "aur")} ${first(A.groom)}` : "");
+  // Who the questions are about, the way a person would say it: "you two" to the couple; for a gift, their names
+  // ("Ananya and Arjun"), or what the family calls them ("Mummy-Papa").
+  const C = () => {
+    if (!gift()) return T("you two", "आप दोनों", "aap dono");
+    if (ANNIV) {
+      const nick = (A.nicknames || "").trim();
+      if (nick && nick.length <= 30) return nick;
+      if (state.picks.who === "parents") return T("Mummy-Papa", "मम्मी-पापा", "Mummy-Papa");
+      return namesSaid() || T("the two of them", "वे दोनों", "woh dono");
+    }
+    return namesSaid() || T("the couple", "दूल्हा-दुल्हन", "dulha-dulhan");
+  };
   const Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   // "For the sangeet screen" runs through this wedding season's last sangeet (12 Dec); after that the line
@@ -420,26 +438,27 @@
   const STEPS = [
     { id: "who", type: "pick", field: "forWhom", top: true, group: 0,
       title: () => T("Who is this film for?", "ये फ़िल्म किसके लिए है?", "Ye film kiske liye hai?"),
+      // Is the wedding still ahead, or already done? Everything after speaks in the right tense ("will look" / "looked").
       opts: [
-        ["us", "💑", "Our own wedding", "हमारी अपनी शादी", "Hamari apni shaadi"],
+        ["us", "💑", "Our wedding is coming up", "हमारी शादी होने वाली है", "Hamari shaadi hone wali hai"],
+        ["usdone", "💍", "We're already married", "हमारी शादी हो चुकी है", "Hamari shaadi ho chuki hai"],
         ["child", "👪", "Son or daughter", "बेटे या बेटी के लिए", "Bete ya beti ke liye", "A gift", "तोहफ़ा", "Gift"],
         ["sibling", "🎁", "Brother or sister", "भाई या बहन के लिए", "Bhai ya behen ke liye", "A gift", "तोहफ़ा", "Gift"],
         ["friend", "🤗", "A friend", "दोस्त के लिए", "Dost ke liye", "A gift", "तोहफ़ा", "Gift"]],
-      answer: { us: "The couple themselves", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift" } },
-    { id: "photos", render: renderPhotos, group: 0, leave: () => { if (hasPhotos()) W.track("movie_photos_done", { lang: cur }); },
+      answer: { us: "The couple themselves, before their wedding", usdone: "The couple themselves, already married", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift" } },
+    // The conversation: who it's for → their names (and tradition) → a photo of each (and how they looked/will look)
+    // → the film's feel → where to send it → their story → the free First Look → the film.
+    { id: "names", render: renderNames, group: 0,
+      valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.")
+        : ANNIV && A.weddingYear && !/^(19[3-9]\d|20[0-2]\d)$/.test(A.weddingYear.trim()) ? T("Write the year like 1986.", "साल ऐसे लिखें: 1986", "Saal aise likhein: 1986") : ""),
+      leave: () => { if (A.tradition || A.region) W.track("movie_tradition", { tradition: A.tradition || "", region: A.region || "" }); } },
+    { id: "photos", render: renderPhotos, group: 1,
+      leave: () => { if (hasPhotos()) W.track("movie_photos_done", { lang: cur }); if (A.brideLooks || A.groomLooks) W.track("movie_looks", { bride: Boolean(A.brideLooks), groom: Boolean(A.groomLooks) }); },
       valid: () => (state.photosLater ? "" : !hasPhotos() ? T("Add both photos.", "दोनों फ़ोटो जोड़ें।", "Dono photo add karein.")
         : !state.consent ? T("Please tick the agreement box.", "कृपया सहमति वाला बॉक्स चुनें।", "Please agreement wala box tick karein.") : "") },
-    // How they'll look on the day (glasses, beard), asked up front so the First Look and every scene get it right.
-    { id: "looks", render: renderLooks, group: 0, valid: () => "",
-      leave: () => { if (A.brideLooks || A.groomLooks) W.track("movie_looks", { bride: Boolean(A.brideLooks), groom: Boolean(A.groomLooks) }); } },
-    { id: "tradition", render: renderTradition, group: 0, valid: () => "",
-      leave: () => { if (A.tradition || A.region) W.track("movie_tradition", { tradition: A.tradition || "", region: A.region || "" }); } },
-    { id: "styles", render: renderStyles, group: 1,
+    { id: "styles", render: renderStyles, group: 2,
       valid: () => (!A.look ? T("Tap a look to continue.", "आगे बढ़ने के लिए एक लुक चुनें।", "Aage badhne ke liye ek look chunein.") : ""),
       leave: () => W.track("movie_style_pick", { look: A.look, vibe: A.vibe || DEFAULT_VIBE }) },
-    // The raw-photo card only suits the realistic look; an animated film's card waits for its First Look picture.
-    { id: "names", render: renderNames, group: 2, valid: () => (!A.bride?.trim() || !A.groom?.trim() ? T("Add both names.", "दोनों नाम लिखें।", "Dono naam likhein.")
-      : ANNIV && A.weddingYear && !/^(19[3-9]\d|20[0-2]\d)$/.test(A.weddingYear.trim()) ? T("Write the year like 1986.", "साल ऐसे लिखें: 1986", "Saal aise likhein: 1986") : "") },
     { id: "contact", render: renderContact, group: 3, leave: saveLead, valid: () => contactError() },
     { id: "jhalak", render: renderJhalak, group: 4, valid: () => "", when: () => Boolean(A.look && state.lead) },
     story({ id: "met", type: "pick", write: true, group: 5,
@@ -477,7 +496,7 @@
         gift() ? ["They told their families together", "🏡", "They told their families together", "दोनों ने साथ में घर पर बताया", "Dono ne saath mein ghar pe bataya"]
           : ["They told their families together", "🏡", "Told our families together", "हमने साथ में घरवालों को बताया", "Humne saath mein gharwalon ko bataya"]] }),
     story({ id: "families", type: "multi", field: "families", write: true, group: 5,
-      title: () => T("And the families?", "और घरवाले?", "Aur gharwale?"),
+      title: () => T("And how did the families take it?", "और घरवालों ने कैसे लिया?", "Aur gharwalon ka kya reaction tha?"),
       opts: [
         ["Happy from day one", "😊", "Happy from day one", "पहले दिन से खुश", "Pehle din se khush"],
         ["Took some convincing", "🙏", "Took some convincing", "मनाने में वक़्त लगा", "Manane mein time laga"],
@@ -544,7 +563,7 @@
           ["Built a business or career together", "💼", "Built a business or career together", "साथ मिलकर काम या कारोबार बनाया", "Saath milkar kaam ya karobar banaya"],
           ["Their first child arrived", "🍼", "Their first child arrived", "पहले बच्चे का आना", "Pehle bachche ka aana"]] }),
       story({ id: "family", type: "multi", field: "family", write: true, group: 5,
-        title: () => T(`${Cap(their())} family today?`, `आज ${their()} परिवार में कौन-कौन?`, `Aaj ${their()} family mein kaun kaun?`),
+        title: () => T(`${Cap(their())} family today?`, `आज ${their()} परिवार में कौन-कौन?`, `Aaj ${gift() ? "unki" : "aapki"} family mein kaun kaun hai?`),
         ph: ["Two children, three grandchildren…", "दो बच्चे, तीन पोते-पोतियाँ…", "Do bachche, teen pote-potiyan…"],
         opts: [
           ["Their children", "👫", "Children", "बच्चे", "Bachche"],
@@ -674,10 +693,6 @@
     const list = pickList(s);
     const out = [];
     if (s.top) out.push(heroBlock());
-    if (s.story) { // "Question 2 of 5", so the story part shows it is moving
-      const qs = STEPS.filter((x) => x.story && (!x.when || x.when())), n = qs.indexOf(s) + 1;
-      if (n) out.push(el("p", { class: "qcount" }, T(`Question ${n} of ${qs.length}`, `सवाल ${n} / ${qs.length}`, `Sawaal ${n} / ${qs.length}`)));
-    }
     out.push(...H(s.title(), s.hint), list);
     if (s.write) out.push(list._write = writeBox(s, state.picks[s.id] === OTHER));
     if (s.top && !ANNIV) out.push(moreSamples());
@@ -772,7 +787,7 @@
       film.childElementCount ? el("div", { class: "arch" }, film) : null, // nothing to show yet: no empty frame
       HERO.on() ? el("p", { class: "hf-cap" }, inputs ? el("span", { class: "hf-ins", "aria-hidden": "true" }, el("img", { src: `/movie/samples/${inputs}-in-1.webp`, alt: "" }), el("img", { src: `/movie/samples/${inputs}-in-2.webp`, alt: "" })) : null,
         ANNIV ? HERO.cap() : T("Sample: Photos of Swee and Veen", "सैंपल: Swee और Veen की फ़ोटो", "Sample: Swee aur Veen ki photos")) : null,
-      el("button", { type: "button", class: "btn block hero-cta", onclick: toWho }, ANNIV ? T("Start with their photos", "उनकी फ़ोटो से शुरू करें", "Unki photo se shuru karein") : T("Start with 2 photos", "2 फ़ोटो से शुरू करें", "2 photo se shuru karein")),
+      el("button", { type: "button", class: "btn block hero-cta", onclick: toWho }, T("Start the film, it's free", "फ़िल्म शुरू करें, मुफ़्त है", "Film shuru karein, free hai")),
       el("p", { class: "trust" }, T(`Free ${JHALAK_NAME.en} · Pay after the preview · UPI`, `मुफ़्त ${JHALAK_NAME.hi} · पेमेंट झलक के बाद · UPI`, `Free ${JHALAK_NAME.hg} · Payment jhalak ke baad · UPI`)));
   }
 
@@ -787,7 +802,8 @@
     };
     input.addEventListener("change", async () => {
       const f = input.files[0]; if (!f) return;
-      try { state.photos[role] = await W.shrinkImage(f, 1280, 0.88); delete state.crop[role]; state.photosLater = false; save(); draw(); syncFoot(); }
+      try { state.photos[role] = await W.shrinkImage(f, 1280, 0.88); delete state.crop[role]; state.photosLater = false; save(); draw(); syncFoot();
+        if (hasPhotos() && STEPS[at]?.id === "photos") show(at); } // both in: the photo tips make way
       catch (e) { toast(e.message); }
     });
     draw();
@@ -829,17 +845,24 @@
       if (freeIn()) more.hidden = true; else input.hidden = true;
       return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, more, input);
     };
-    return [person("bride", ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"]),
-      person("groom", ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"])];
+    return [person("bride", first(A.bride) || (ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"])),
+      person("groom", first(A.groom) || (ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"]))];
   }
-  function renderLooks() {
-    return [...H(ANNIV ? T("How do they look today?", "वे आज कैसे दिखते हैं?", "Woh aaj kaise dikhte hain?") : T("How will you look on the wedding day?", "शादी के दिन आप कैसे दिखेंगे?", "Shaadi ke din aap kaise dikhenge?"),
-      ANNIV ? ["Optional. Glasses, hair or beard different from the photos? Tap what's true.", "वैकल्पिक। चश्मा, बाल या दाढ़ी फ़ोटो से अलग? जो सही है वो चुनें।", "Optional. Chashma, baal ya daadhi photo se alag? Jo sahi hai woh chunein."]
-        : ["Optional. Glasses off, a juda, a new beard? Tap what's true for the day. Wedding clothes and jewellery come with the film.", "वैकल्पिक। चश्मा उतारेंगे, जूड़ा, नई दाढ़ी? शादी के दिन के हिसाब से चुनें। शादी के कपड़े और गहने फ़िल्म में अपने आप आते हैं।", "Optional. Chashma utaarenge, juda, nayi daadhi? Shaadi ke din ke hisaab se chunein. Shaadi ke kapde aur gehne film mein apne aap aate hain."]),
-      el("div", { class: "looks" }, ...looksPeople())];
+  // How they look in the film when it differs from the photos (glasses, hair, beard): a fold on the photos screen,
+  // asked in the right tense. Saved as brideLooks / groomLooks.
+  function looksFold() {
+    const q = ANNIV ? T("Look different from these photos now? Glasses, hair, beard", "अब इन फ़ोटो से कुछ अलग दिखते हैं? चश्मा, बाल, दाढ़ी", "Ab in photos se kuch alag dikhte hain? Chashma, baal, daadhi")
+      : married() ? T("Looked different on the wedding day? Glasses, hair, beard", "शादी के दिन फ़ोटो से कुछ अलग थे? चश्मा, बाल, दाढ़ी", "Shaadi ke din photo se kuch alag the? Chashma, baal, daadhi")
+        : T("Will anything be different on the wedding day? Glasses, hair, beard", "शादी के दिन फ़ोटो से कुछ अलग होगा? चश्मा, बाल, दाढ़ी", "Shaadi ke din photo se kuch alag hoga? Chashma, baal, daadhi");
+    return el("details", { class: "more looks-more", ...(A.brideLooks || A.groomLooks ? { open: true } : {}) },
+      el("summary", {}, q),
+      el("div", { class: "looks" }, ...looksPeople()),
+      ANNIV ? null : el("p", { class: "hint small" }, T("Wedding clothes and jewellery come with the film.", "शादी के कपड़े और गहने फ़िल्म में अपने आप आते हैं।", "Shaadi ke kapde aur gehne film mein apne aap aate hain.")));
   }
   function extraBox() {
     const box = el("div", { class: "extra" });
+    const fold = el("details", { class: "more extra-more", ...(extra.length ? { open: true } : {}) },
+      el("summary", {}, T(`More photos (optional, up to ${MAX_EXTRA})`, `और फ़ोटो (वैकल्पिक, ${MAX_EXTRA} तक)`, `Aur photos (optional, ${MAX_EXTRA} tak)`)), box);
     const draw = () => {
       const input = el("input", { type: "file", accept: "image/*", multiple: true, style: "position:absolute;opacity:0;width:1px;height:1px", "aria-label": T("Add more photos", "और फ़ोटो जोड़ें", "Aur photo add karein") });
       input.addEventListener("change", async () => {
@@ -848,7 +871,6 @@
         saveExtra(); W.track("movie_extra_photos", { n: extra.length }); draw();
       });
       box.replaceChildren(
-        el("b", {}, T("More photos (optional)", "और फ़ोटो (वैकल्पिक)", "Aur photo (optional)")),
         ANNIV ? el("small", {}, T(`Up to ${MAX_EXTRA} more recent photos of them: close-ups, together, at home. More photos help the AI get them right.`,
           `उनकी ${MAX_EXTRA} तक और हाल की फ़ोटो: क़रीब से, साथ में, घर पर। ज़्यादा फ़ोटो से AI उन्हें बेहतर बनाता है।`,
           `Unki ${MAX_EXTRA} tak aur haal ki photo: close-up, saath mein, ghar pe. Zyada photo se AI unhe behtar banata hai.`)) :
@@ -861,7 +883,7 @@
           extra.length < MAX_EXTRA ? el("label", { class: "x-add" }, input, el("span", { "aria-hidden": "true" }, "+"), el("small", {}, `${extra.length}/${MAX_EXTRA}`)) : null));
     };
     draw();
-    return box;
+    return fold;
   }
   // ---------- guided photos: the partner takes 4 photos of each of them, shot by shot ----------
   // Front, a little to one side, the other side and a real laugh. More angles in good light = a film that looks like them.
@@ -1030,25 +1052,28 @@
     const agree = gift()
       ? T("I have the couple's permission to use these photos for their film.", "इन फ़ोटो से फ़िल्म बनाने के लिए दूल्हा-दुल्हन की अनुमति है।", "In photos se film banane ke liye dulha-dulhan ki permission hai.")
       : T("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।", "Hum dono in photos se apni film banane ke liye agree karte hain.");
-    return [...H(T("Start with your photos", "अपनी फ़ोटो से शुरू कीजिए", "Apni photo se shuru karein"),
-      ["At least one of the bride and one of the groom. Front-facing, good light.", "कम से कम एक दुल्हन की, एक दूल्हे की। सामने से, अच्छी रोशनी में।", "Kam se kam ek dulhan ki, ek dulhe ki. Saamne se, achhi roshni mein."]),
+    const names = namesSaid();
+    return [...H(gift() ? (names ? T(`Now a photo of ${names}`, `अब ${names} की एक-एक फ़ोटो`, `Ab ${names} ki ek-ek photo`) : T("Now a photo of each of them", "अब दोनों की एक-एक फ़ोटो", "Ab dono ki ek-ek photo"))
+      : T("Now a photo of each of you", "अब आप दोनों की एक-एक फ़ोटो", "Ab aap dono ki ek-ek photo"),
+      ["Face clearly visible, in good light.", "चेहरा साफ़ दिखे, अच्छी रोशनी में।", "Chehra saaf dikhe, achhi roshni mein."]),
       // Guided photos (front, both sides, a laugh) matter for the realistic look; while the animated look is the
       // only one offered, two good photos are enough, so the step stays simple.
       ONE_LOOK ? null : guidedCard(() => { show(at); }),
       ONE_LOOK ? null : el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
-      el("div", { class: "photos" }, photoBox("bride", ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", ["Groom", "दूल्हा", "Dulha"], "🤵")),
-      // Example photos are AI-made people (not real customers), and the note below says so.
-      el("div", { class: "tips" },
+      el("div", { class: "photos" }, photoBox("bride", first(A.bride) || ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", first(A.groom) || ["Groom", "दूल्हा", "Dulha"], "🤵")),
+      // Which photos work, until both are in. Example photos are AI-made people (not real customers), and the note says so.
+      hasPhotos() ? null : el("div", { class: "tips" },
         el("figure", { class: "good" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-good.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-good2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("Face close up, looking at the camera, daylight", "चेहरा पास से, कैमरे की ओर, दिन की रोशनी में", "Chehra paas se, camera ki taraf, din ki roshni mein"))),
         el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
-      el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
+      hasPhotos() ? null : el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
+      looksFold(),
       extraBox(),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."]),
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree))];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."])];
   }
 
   // Anniversary films: a recent photo of each of them, and their own wedding photo if they have one (old,
@@ -1057,28 +1082,18 @@
     const agree = gift()
       ? T("I have their permission to use these photos for their film.", "इन फ़ोटो से फ़िल्म बनाने के लिए उनकी अनुमति है।", "In photos se film banane ke liye unki permission hai.")
       : T("Both of us agree to these photos being used to make our film.", "हम दोनों इन फ़ोटो से अपनी फ़िल्म बनाने के लिए सहमत हैं।", "Hum dono in photos se apni film banane ke liye agree karte hain.");
-    return [...H(gift() ? T("Start with their photos", "उनकी फ़ोटो से शुरू कीजिए", "Unki photo se shuru karein") : T("Start with your photos", "अपनी फ़ोटो से शुरू कीजिए", "Apni photo se shuru karein"),
-      ["A recent photo of each of them, face clearly visible. Their wedding photo too, if you have one.", "दोनों की एक-एक हाल की फ़ोटो, चेहरा साफ़ दिखे। शादी की फ़ोटो भी हो तो और अच्छा।", "Dono ki ek-ek haal ki photo, chehra saaf dikhe. Shaadi ki photo bhi ho to aur achha."]),
-      el("div", { class: "photos" }, photoBox("bride", ["Wife, today", "पत्नी, आज की", "Patni, aaj ki"], "👵"), photoBox("groom", ["Husband, today", "पति, आज की", "Pati, aaj ki"], "👴")),
+    const today = (n, fb) => (n ? T(`${n}, today`, `${n}, आज की`, `${n}, aaj ki`) : fb);
+    return [...H(gift() ? T(`Now a recent photo of ${C()}`, `अब ${C()} की एक-एक हाल की फ़ोटो`, `Ab ${C()} ki ek-ek haal ki photo`) : T("Now a recent photo of each of you", "अब आप दोनों की एक-एक हाल की फ़ोटो", "Ab aap dono ki ek-ek haal ki photo"),
+      ["Face clearly visible. The wedding photo too, if you have one.", "चेहरा साफ़ दिखे। शादी की फ़ोटो भी हो तो और अच्छा।", "Chehra saaf dikhe. Shaadi ki photo bhi ho to aur achha."]),
+      el("div", { class: "photos" }, photoBox("bride", today(first(A.bride), ["Wife, today", "पत्नी, आज की", "Patni, aaj ki"]), "👵"), photoBox("groom", today(first(A.groom), ["Husband, today", "पति, आज की", "Pati, aaj ki"]), "👴")),
       el("div", { class: "photos then" }, photoBox("then", ["Their wedding photo (optional)", "शादी की फ़ोटो (वैकल्पिक)", "Shaadi ki photo (optional)"], "💍"),
         el("p", { class: "small muted" }, T("Old, black-and-white or a phone photo of the print is perfect. It shows us how they looked back then.", "पुरानी, ब्लैक-एंड-व्हाइट या एल्बम की फ़ोटो का फ़ोटो, सब चलेगा। इससे पता चलता है कि तब वो कैसे दिखते थे।", "Purani, black-and-white ya album ki photo ka photo, sab chalega. Isse pata chalta hai ki tab woh kaise dikhte the."))),
+      looksFold(),
       extraBox(),
+      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["The photos stay on this phone until you ask for the free First Look or order. After that they're used only for this film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ इसी फ़ोन में रहती हैं। उसके बाद सिर्फ़ इस फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."]),
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree))];
-  }
-
-  // ---------- 3. tradition ----------
-  function renderTradition() {
-    const redraw = () => syncFoot();
-    return [...H(ANNIV ? T("Their wedding tradition?", "उनकी शादी किस रीति से हुई?", "Unki shaadi kis reeti se hui?") : T("Whose wedding style?", "शादी किस रीति से?", "Shaadi kis reeti se?"),
-      ["Optional. It helps us get the rituals and clothes right.", "वैकल्पिक। इससे रस्में और कपड़े सही बनते हैं।", "Optional. Isse rasmein aur kapde sahi bante hain."]),
-      chips("tradition", TRADITIONS, redraw, T("Tradition", "रीति", "Reeti")),
-      // The 16 regions stay folded until asked for (open when one is already picked, e.g. on a state page).
-      el("details", { class: "region-more", ...(A.region ? { open: true } : {}) },
-        el("summary", {}, T("Region (optional)", "क्षेत्र (वैकल्पिक)", "Region (optional)")),
-        chips("region", REGIONS, redraw, T("Region", "क्षेत्र", "Region")))];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."])];
   }
 
   // ---------- 4. styles: premade sample clips, the visitor's own photos beside each ----------
@@ -1100,15 +1115,16 @@
     if (hasPhotos()) return [el("img", { src: state.photos.bride, alt: "" }), el("img", { src: state.photos.groom, alt: "" })];
     return [el("span", { class: "arch-ph mini" }), el("span", { class: "arch-ph mini" })];
   }
+  // "3D animated, starring Ananya and Arjun from these photos."
+  const starring = () => (gift() ? T(`3D animated, starring ${C()} from their photos.`, `3D एनिमेटेड, उनकी फ़ोटो से ${C()} के साथ।`, `3D animated, unki photos se ${C()} ke saath.`)
+    : T("3D animated, starring you two from your photos.", "3D एनिमेटेड, आपकी फ़ोटो से आप दोनों के साथ।", "3D animated, aapki photos se aap dono ke saath."));
   function renderStyles() {
     styleObserver?.disconnect();
     if (ANNIV) {
       if (A.look !== LOOKS[0][0]) A.look = LOOKS[0][0];
       if (!VIBES.some(([v]) => v === A.vibe)) A.vibe = DEFAULT_VIBE;
       save();
-      return [...H(T("Pick the film's feel", "फ़िल्म का अंदाज़ चुनिए", "Film ka andaaz chuniye"),
-        gift() ? ["The film is 3D animated, starring the two of them from their photos.", "फ़िल्म 3D एनिमेटेड होगी, उनकी फ़ोटो से उन्हीं दोनों के साथ।", "Film 3D animated hogi, unki photos se unhi dono ke saath."]
-          : ["Your film is 3D animated, starring you two from your photos.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ।", "Aapki film 3D animated hogi, aapki photos se aap dono ke saath."]),
+      return [...H(T("How should the film feel?", "फ़िल्म का अंदाज़ कैसा हो?", "Film ka andaaz kaisa ho?"), starring()),
         chips("vibe", VIBES, Object.assign(() => save(), { toggle: false }), T("Feel", "अंदाज़", "Andaaz"))];
     }
     const viewed = new Set();
@@ -1148,8 +1164,7 @@
       }));
     };
     draw(); drawVibe();
-    if (ONE_LOOK) return [...H(T("Pick your film's feel", "अपनी फ़िल्म का अंदाज़ चुनिए", "Apni film ka andaaz chuniye"),
-      ["Your film is 3D animated, starring you two from your photos.", "आपकी फ़िल्म 3D एनिमेटेड होगी, आपकी फ़ोटो से आप दोनों के साथ।", "Aapki film 3D animated hogi, aapki photos se aap dono ke saath."]), box];
+    if (ONE_LOOK) return [...H(gift() ? T("How should the film feel?", "फ़िल्म का अंदाज़ कैसा हो?", "Film ka andaaz kaisa ho?") : T("How should your film feel?", "आपकी फ़िल्म का अंदाज़ कैसा हो?", "Aapki film ka andaaz kaisa ho?"), starring()), box];
     return [...H(T("Pick your film's look", "अपनी फ़िल्म का लुक चुनिए", "Apni film ka look chuniye"),
       ["These are sample films. Your film uses your photos.", "ये सैंपल फ़िल्में हैं। आपकी फ़िल्म आपकी फ़ोटो से बनेगी।", "Ye sample filmein hain. Aapki film aapki photo se banegi."]), box];
   }
@@ -1258,18 +1273,36 @@
 
   // ---------- 6. names ----------
   function renderNames() {
-    if (ANNIV) return [...H(T("Who are the stars?", "फ़िल्म के हीरो-हीरोइन कौन?", "Film ke hero-heroine kaun?"), ["Names go on the title cards.", "नाम टाइटल में दिखेंगे।", "Naam title cards pe dikhenge."]),
-      field(["Wife's name", "पत्नी का नाम", "Patni ka naam"], "bride", { ph: ["Sunita", "सुनीता", "Sunita"], max: 60 }),
-      field(["Husband's name", "पति का नाम", "Pati ka naam"], "groom", { ph: ["Ramesh", "रमेश", "Ramesh"], max: 60 }),
+    // A small link for the optional pet names, so the screen asks for just the two names (open if already given).
+    const nickField = (label, ph) => {
+      const f = field(label, "nicknames", { ph });
+      if ((A.nicknames || "").trim()) return f;
+      f.hidden = true;
+      const more = el("button", { type: "button", class: "linkbtn inline small", onclick: () => { more.remove(); f.hidden = false; f.querySelector("input").focus(); } },
+        ANNIV ? T("+ What the family calls them", "+ घर में उन्हें क्या बुलाते हैं", "+ Ghar mein unhe kya bulate hain") : gift() ? T("+ What they call each other", "+ एक-दूसरे को क्या बुलाते हैं", "+ Ek doosre ko kya bulate hain") : T("+ What you call each other", "+ एक-दूसरे को क्या बुलाते हैं", "+ Ek doosre ko kya bulate ho"));
+      return el("div", {}, more, f);
+    };
+    // Their tradition, on the same screen: optional chips, the 16 regions folded away.
+    const tradition = el("div", { class: "trad" },
+      el("span", { class: "label" }, ANNIV ? T("Their wedding tradition (optional)", "उनकी शादी की रीति (वैकल्पिक)", "Unki shaadi ki reeti (optional)") : T("Wedding tradition (optional)", "शादी की रीति (वैकल्पिक)", "Shaadi ki reeti (optional)")),
+      chips("tradition", TRADITIONS, () => {}, T("Tradition", "रीति", "Reeti")),
+      el("details", { class: "region-more", ...(A.region ? { open: true } : {}) },
+        el("summary", {}, T("Region (optional)", "क्षेत्र (वैकल्पिक)", "Region (optional)")),
+        chips("region", REGIONS, () => {}, T("Region", "क्षेत्र", "Region"))));
+    const title = gift() ? K(T("What are the bride and groom's names?", "दुल्हन और दूल्हे का नाम?", "Dulhan aur dulhe ka naam?"), T("What are their names?", "उनके नाम क्या हैं?", "Unke naam kya hain?"))
+      : T("What are your names?", "आप दोनों के नाम?", "Aap dono ke naam?");
+    const hint = ["They go on the film's title cards.", "नाम फ़िल्म के टाइटल में आएँगे।", "Naam film ke title mein aayenge."];
+    if (ANNIV) return [...H(title, hint),
+      field(({ parents: ["Mummy's name", "मम्मी का नाम", "Mummy ka naam"], grandparents: ["Dadi's or Nani's name", "दादी या नानी का नाम", "Dadi ya Nani ka naam"] })[state.picks.who] || ["Wife's name", "पत्नी का नाम", "Patni ka naam"], "bride", { ph: ["Sunita", "सुनीता", "Sunita"], max: 60 }),
+      field(({ parents: ["Papa's name", "पापा का नाम", "Papa ka naam"], grandparents: ["Dada's or Nana's name", "दादा या नाना का नाम", "Dada ya Nana ka naam"] })[state.picks.who] || ["Husband's name", "पति का नाम", "Pati ka naam"], "groom", { ph: ["Ramesh", "रमेश", "Ramesh"], max: 60 }),
       field(["Year they married (optional)", "शादी का साल (वैकल्पिक)", "Shaadi ka saal (optional)"], "weddingYear", { ph: ["1986", "1986", "1986"], max: 4, type: "text", small: ["The film opens in the look of that year.", "फ़िल्म उसी ज़माने के अंदाज़ में शुरू होती है।", "Film usi zamaane ke andaaz mein shuru hoti hai."], onInput: () => syncFoot() }),
-      field(["What does the family call them? (optional)", "घर में उन्हें क्या बुलाते हैं? (वैकल्पिक)", "Ghar mein unhe kya bulate hain? (optional)"], "nicknames", { ph: ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"] })];
-    let card;
-    const live = () => card?.querySelector("canvas")?._paint();
-    card = A.look === "realistic" ? teaser({ mini: true }) : null; // an animated film's card waits for its First Look
-    return [card, ...H(T("Who are the stars?", "फ़िल्म के हीरो-हीरोइन कौन?", "Film ke hero-heroine kaun?"), ["Names go on the title cards.", "नाम टाइटल में दिखेंगे।", "Naam title cards pe dikhenge."]),
-      field(["Bride's name", "दुल्हन का नाम", "Dulhan ka naam"], "bride", { ph: ["Ananya", "अनन्या", "Ananya"], max: 60, onInput: live }),
-      field(["Groom's name", "दूल्हे का नाम", "Dulhe ka naam"], "groom", { ph: ["Arjun", "अर्जुन", "Arjun"], max: 60, onInput: live }),
-      field(gift() ? ["What do they call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate hain? (optional)"] : ["What do you call each other? (optional)", "एक-दूसरे को क्या बुलाते हैं? (वैकल्पिक)", "Ek doosre ko kya bulate ho? (optional)"], "nicknames", { ph: ["Annu and Juju", "अन्नू और जुजु", "Annu aur Juju"] })];
+      nickField(["What does the family call them?", "घर में उन्हें क्या बुलाते हैं?", "Ghar mein unhe kya bulate hain?"], ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"]),
+      tradition];
+    return [...H(title, hint),
+      field(["Bride's name", "दुल्हन का नाम", "Dulhan ka naam"], "bride", { ph: ["Ananya", "अनन्या", "Ananya"], max: 60 }),
+      field(["Groom's name", "दूल्हे का नाम", "Dulhe ka naam"], "groom", { ph: ["Arjun", "अर्जुन", "Arjun"], max: 60 }),
+      nickField(gift() ? ["What do they call each other?", "एक-दूसरे को क्या बुलाते हैं?", "Ek doosre ko kya bulate hain?"] : ["What do you call each other?", "एक-दूसरे को क्या बुलाते हैं?", "Ek doosre ko kya bulate ho?"], ["Annu and Juju", "अन्नू और जुजु", "Annu aur Juju"]),
+      tradition];
   }
 
   // ---------- 7. email (required: the film link is sent there) and an optional WhatsApp number ----------
@@ -1311,14 +1344,13 @@
     // Ticked for them by default (they can untick it; every email has a one-click unsubscribe). In Europe and the UK,
     // where a pre-ticked box doesn't count as consent, it starts unticked. Set once; their own tap is kept after that.
     if (state.remindAsked !== 3) { state.remind = !W.ads.asks(); state.remindAsked = 3; }
-    return [...H(T("Where should we send your film link?", "फ़िल्म का लिंक कहाँ भेजें?", "Film ka link kahan bhejein?"),
-      ANNIV ? ["We email the film link here, and save your choices to it so you can finish later or let a sibling pay.", "फ़िल्म का लिंक इसी ईमेल पर भेजेंगे, और आपकी पसंद इसी पर सेव रहेगी, बाद में पूरा करें या भाई-बहन से पेमेंट करवाएँ।", "Film ka link isi email pe bhejenge, aur aapki pasand isi pe save rahegi, baad mein poora karein ya bhai-behen se payment karwayein."] :
-      ["We email your film link here, and save your choices to it so you can finish later or let Papa pay.", "फ़िल्म का लिंक इसी ईमेल पर भेजेंगे, और आपकी पसंद इसी पर सेव रहेगी, बाद में पूरा करें या पापा से पेमेंट करवाएँ।", "Film ka link isi email pe bhejenge, aur aapki pasand isi pe save rahegi, baad mein poora karein ya Papa se payment karwayein."]),
+    return [...H(T("Where should we send the film?", "फ़िल्म कहाँ भेजें?", "Film kahan bhejein?"),
+      ["Your free First Look and the film link come here. Your answers are saved to it too, so you can finish later.", "आपकी मुफ़्त पहली झलक और फ़िल्म का लिंक यहीं आएगा। आपके जवाब भी इसी पर सेव रहेंगे, बाद में पूरा कर सकते हैं।", "Aapki free Pehli Jhalak aur film ka link yahin aayega. Aapke jawab bhi isi pe save rahenge, baad mein poora kar sakte hain."]),
       el("label", { class: "field" }, el("span", {}, T("Email", "ईमेल", "Email")), email),
       el("div", { class: "field" }, el("span", {}, T("WhatsApp number (optional)", "WhatsApp नंबर (वैकल्पिक)", "WhatsApp number (optional)")), phoneRow()),
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.remind, onchange: (e) => { state.remind = e.target.checked; save(); } }),
-        el("span", {}, T("Email me about my film: tips, prices and reminders (up to 6 emails over 2 weeks, stops when you order, unsubscribe anytime). If you add your number, we may also send up to 2 WhatsApp reminders.", "मुझे मेरी फ़िल्म के बारे में ईमेल भेजें: टिप्स, कीमतें और रिमाइंडर (2 हफ़्ते में ज़्यादा से ज़्यादा 6 ईमेल, ऑर्डर करते ही बंद, कभी भी बंद कर सकते हैं)। नंबर दिया हो तो ज़्यादा से ज़्यादा 2 WhatsApp रिमाइंडर भी आ सकते हैं।", "Mujhe meri film ke baare mein email bhejein: tips, prices aur reminders (2 hafte mein zyada se zyada 6 email, order karte hi band, kabhi bhi band kar sakte hain). Number diya ho to zyada se zyada 2 WhatsApp reminder bhi aa sakte hain."))),
-      privacyLine(["No spam, never shared. Used only for your First Look and film.", "कोई स्पैम नहीं, किसी को नहीं दिया जाता। सिर्फ़ आपकी पहली झलक और फ़िल्म के लिए।", "Koi spam nahi, kisi ko share nahi. Sirf aapki Pehli Jhalak aur film ke liye."])];
+        el("span", {}, T("Remind me about my film: up to 6 emails in 2 weeks, and 2 WhatsApps if I add my number. Stops when I order.", "मेरी फ़िल्म की याद दिलाएँ: 2 हफ़्ते में ज़्यादा से ज़्यादा 6 ईमेल, और नंबर दिया तो 2 WhatsApp। ऑर्डर करते ही बंद।", "Meri film ki yaad dilana: 2 hafte mein max 6 email, aur number diya to 2 WhatsApp. Order karte hi band."))),
+      privacyLine(["No spam, never shared. Unsubscribe anytime.", "कोई स्पैम नहीं, किसी को नहीं दिया जाता। कभी भी बंद करें।", "Koi spam nahi, kisi ko share nahi. Kabhi bhi band karein."])];
   }
   /// Saves the email (and number, if given) before the First Look. Never blocks the flow: if it can't be saved,
   /// they carry on (and the First Look screen is skipped, because the server needs the saved lead).
@@ -1399,7 +1431,7 @@
       box.replaceChildren(
         el("p", { class: "jorder-q" }, T("Love it? Get the full film", "पसंद आई? पूरी फ़िल्म बनवाइए", "Pasand aayi? Poori film banwaiye")),
         el("div", { class: "jorder-lens", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") },
-          ...(credit ? TIERS : OFFERS).map((x) => el("button", { type: "button", class: x.pick ? "jlen pick-len" : x.invite ? "jlen inv-len" : "jlen", "aria-pressed": String(x.m === state.minutes),
+          ...(credit || married() ? TIERS : OFFERS).map((x) => el("button", { type: "button", class: x.pick ? "jlen pick-len" : x.invite ? "jlen inv-len" : "jlen", "aria-pressed": String(x.m === state.minutes),
             onclick: () => { state.minutes = x.m; save(); W.track("movie_jhalak_length", { minutes: x.m }); draw(); } },
             x.pick ? el("span", { class: "jlen-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah")) : null,
             el("b", {}, L(SHORT[x.m] || x.name)), el("span", { class: "jlen-price" }, ...priceTag(x.sku))))),
@@ -1510,7 +1542,7 @@
         T("This First Look comes alive: a 5-second moving poster for WhatsApp status and Instagram. Ready in a few minutes. (The clip shown is a sample.)", "यही पहली झलक जीवंत: WhatsApp स्टेटस और Instagram के लिए 5 सेकंड का चलता पोस्टर। कुछ मिनट में तैयार। (दिखाई गई क्लिप एक नमूना है।)", "Yahi Pehli Jhalak zinda ho uthegi: WhatsApp status aur Instagram ke liye 5 second ka moving poster. Kuch minute mein ready. (Dikhayi gayi clip ek sample hai.)"),
         vid, 249),
       // next step up: their own wedding website (free to start; premium ₹499), opened in the same language
-      el("a", { class: "xnext", href: `${W.PATHS.shaadi}?l=${cur === "hg" ? "en" : cur}`, onclick: () => W.track("movie_extra_website", {}) },
+      married() ? null : el("a", { class: "xnext", href: `${W.PATHS.shaadi}?l=${cur === "hg" ? "en" : cur}`, onclick: () => W.track("movie_extra_website", {}) },
         el("b", {}, T("Wedding website for your guests", "मेहमानों के लिए शादी की वेबसाइट", "Guests ke liye shaadi ki website")),
         el("span", {}, T(`Events, map, photos and RSVP on your own link. Free to start; premium ₹${extraPrice("shaadi_premium", 499)}.`, `कार्यक्रम, नक्शा, फ़ोटो और RSVP आपके अपने लिंक पर। शुरू करना मुफ़्त; प्रीमियम ₹${extraPrice("shaadi_premium", 499)}।`, `Events, map, photos aur RSVP aapke apne link par. Shuru karna free; premium ₹${extraPrice("shaadi_premium", 499)}.`)), " →"),
       el("button", { type: "button", class: "linkbtn", onclick: () => { close(); W.track("movie_extra_skip", {}); shareMarked(); } },
@@ -1705,7 +1737,7 @@
     const fun = el("details", { class: "more" }, el("summary", {}, T("Add fun details (optional)", "मज़ेदार बातें जोड़ें (वैकल्पिक)", "Mazedaar baatein add karein (optional)")),
       ...FUN.flatMap((s) => [el("span", { class: "label" }, s.title()), pickList(s, { autoNext: false })]));
     if (FUN.some((s) => picked(s))) fun.open = true;
-    return [...H(T("Music, words and screen", "संगीत, शब्द और स्क्रीन", "Music, shabd aur screen"), ["All set already. Change anything you like.", "सब पहले से चुना है। जो चाहें बदलें।", "Sab pehle se chuna hai. Jo chahein badlein."]),
+    return [...H(T("Any last touches?", "कुछ और बदलना है?", "Kuch aur badalna hai?"), ["Music, words and screen are already set. Change anything, or carry on.", "संगीत, शब्द और स्क्रीन पहले से तय हैं। जो चाहें बदलें, या आगे बढ़ें।", "Music, shabd aur screen pehle se set hain. Jo chahein badlein, ya aage badhein."]),
       el("span", { class: "label" }, T("Music mood", "संगीत का मूड", "Music ka mood")),
       chips("music", ANNIV
         ? [["romantic", "Romantic", "रोमांटिक", "Romantic"], ["old Hindi film songs feel", "Old Hindi film feel", "पुराने फ़िल्मी गानों जैसा", "Purane filmi gaano jaisa"], ["sufi", "Sufi", "सूफ़ी", "Sufi"], ["classical", "Indian classical", "शास्त्रीय", "Classical"], ["joyful celebration", "Joyful", "खुशनुमा", "Khushnuma"]]
@@ -1739,7 +1771,7 @@
     inviteCredit();
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
-    if (gift() && inviteOn()) { state.minutes = TIERS.find((t) => t.pick).m; save(); } // gifts get films, not the invite
+    if ((gift() || married()) && inviteOn()) { state.minutes = TIERS.find((t) => t.pick).m; save(); } // gifts and married couples get films, not the invite
     const payLabel = () => {
       if (halfOn()) { const h = rupees(halfOf(price(tierOf(state.minutes).sku))); return T(`Pay half now: ${h}`, `अभी आधा दें: ${h}`, `Abhi aadha do: ${h}`); }
       const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`);
@@ -1786,7 +1818,7 @@
       t.invite ? el("span", { class: "thumb thumb-icon", "aria-hidden": "true" }, pic(t.icon, 40)) : tierThumb(t),
       el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0])), t.invite ? el("span", { class: "tier-note" }, L(t.list[1])) : pickNote(t) ? el("span", { class: "tier-note" }, pickNote(t)) : null), el("span", { class: "price" }, ...priceTag(t.sku)));
     let drawTiersHere = () => list.replaceChildren(...TIERS.map(tierBtn),
-      ...(INVITE && !credit && !gift() ? [el("p", { class: "tiers-or" }, T("Not ready for the film yet? Start with an invite", "अभी फ़िल्म नहीं? निमंत्रण से शुरू करें", "Abhi film nahi? Invite se shuru karein")), tierBtn(INVITE)] : []));
+      ...(INVITE && !credit && !gift() && !married() ? [el("p", { class: "tiers-or" }, T("Not ready for the film yet? Start with an invite", "अभी फ़िल्म नहीं? निमंत्रण से शुरू करें", "Abhi film nahi? Invite se shuru karein")), tierBtn(INVITE)] : []));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
@@ -1975,7 +2007,7 @@
   const body = document.getElementById("wz-body");
   const next = document.getElementById("wz-next");
   const footExtra = document.getElementById("wz-foot-extra");
-  const GROUPS = [["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Names", "नाम", "Naam"], ["Email", "ईमेल", "Email"], ["Story", "कहानी", "Kahani"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
+  const GROUPS = [["Names", "नाम", "Naam"], ["Photos", "फ़ोटो", "Photos"], ONE_LOOK ? ["Feel", "अंदाज़", "Andaaz"] : ["Look", "लुक", "Look"], ["Email", "ईमेल", "Email"], ["Story", "कहानी", "Kahani"], ["First Look", "झलक", "Jhalak"], ["Film", "फ़िल्म", "Film"]];
   function syncFoot() {
     const s = STEPS[at];
     const foot = next.parentElement.parentElement;
@@ -2009,6 +2041,31 @@
     if (!cap) { cap = el("span", { class: "dots-cap", "aria-hidden": "true" }); box.after(cap); }
     cap.textContent = `${L(GROUPS[s.group] || GROUPS[0])} ${s.group + 1}/${GROUPS.length}`;
   }
+  // One short line above each question that answers what they just told us, so the screens read like one
+  // conversation instead of separate forms.
+  function leadIn(s) {
+    const who = state.picks.who, names = namesSaid();
+    if (s.id === "names") return ANNIV ? ({
+      parents: T("What a gift for Mummy-Papa. 🎁", "मम्मी-पापा के लिए कितना प्यारा तोहफ़ा। 🎁", "Mummy-Papa ke liye kitna pyaara tohfa. 🎁"),
+      grandparents: T("What a gift for your grandparents. 🎁", "दादी-दादा या नानी-नाना के लिए कितना प्यारा तोहफ़ा। 🎁", "Dadi-Dada ya Nani-Nana ke liye kitna pyaara tohfa. 🎁"),
+      us: T("Happy anniversary! 🎉 Let's make your film.", "सालगिरह मुबारक! 🎉 चलिए आपकी फ़िल्म बनाते हैं।", "Saalgirah mubarak! 🎉 Chaliye aapki film banate hain."),
+      other: T("What a lovely gift. 🎁", "कितना प्यारा तोहफ़ा। 🎁", "Kitna pyaara tohfa. 🎁"),
+    })[who] || "" : ({
+      us: T("Congratulations! 🎉 Let's make your film.", "बहुत बहुत बधाई! 🎉 चलिए आपकी फ़िल्म बनाते हैं।", "Bahut bahut badhai! 🎉 Chaliye aapki film banate hain."),
+      usdone: T("Lovely! 💍 Let's turn your wedding into a film.", "वाह! 💍 चलिए आपकी शादी को फ़िल्म बनाते हैं।", "Waah! 💍 Chaliye aapki shaadi ko film banate hain."),
+      child: T("What a gift for your child's wedding. 🎁", "बच्चों की शादी का कितना प्यारा तोहफ़ा। 🎁", "Bachchon ki shaadi ka kitna pyaara tohfa. 🎁"),
+      sibling: T("The best gift for a brother or sister's wedding. 🎁", "भाई या बहन की शादी का सबसे प्यारा तोहफ़ा। 🎁", "Bhai ya behen ki shaadi ka sabse pyaara tohfa. 🎁"),
+      friend: T("A gift your friend will never forget. 🎁", "ऐसा तोहफ़ा जो दोस्त कभी नहीं भूलेगा। 🎁", "Aisa tohfa jo dost kabhi nahi bhoolega. 🎁"),
+    })[who] || "";
+    if (s.id === "photos" && names && !gift()) return T(`Hi ${names}! 👋`, `नमस्ते ${names}! 👋`, `Hi ${names}! 👋`);
+    if (s.id === "styles" && hasPhotos()) return T("Lovely photos! 📸", "बहुत प्यारी फ़ोटो! 📸", "Bahut pyaari photos! 📸");
+    if (s.id === "contact" && gift()) return T("Nearly there. Then their story, and the free First Look.", "बस एक चीज़, फिर उनकी कहानी और मुफ़्त पहली झलक।", "Bas ek cheez, phir unki kahani aur free Pehli Jhalak.");
+    if (s.id === "contact") return T("Nearly there. Then your story, and your free First Look.", "बस एक चीज़, फिर आपकी कहानी और मुफ़्त पहली झलक।", "Bas ek cheez, phir aapki kahani aur free Pehli Jhalak.");
+    if (s.story && STEPS.find((x) => x.story && (!x.when || x.when())) === s) return gift()
+      ? T("Now their story 💛 Tap an answer or write your own: real details become the film's scenes.", "अब उनकी कहानी 💛 जवाब चुनें या अपने शब्दों में लिखें: असली बातें ही फ़िल्म के सीन बनती हैं।", "Ab unki kahani 💛 Jawab chunein ya apne shabdon mein likhein: asli baatein hi film ke scenes banti hain.")
+      : T("Now your story 💛 Tap an answer or write your own: real details become the film's scenes.", "अब आपकी कहानी 💛 जवाब चुनें या अपने शब्दों में लिखें: असली बातें ही फ़िल्म के सीन बनती हैं।", "Ab aapki kahani 💛 Jawab chunein ya apne shabdon mein likhein: asli baatein hi film ke scenes banti hain.");
+    return "";
+  }
   function show(i) {
     at = Math.max(0, Math.min(STEPS.length - 1, i));
     if (STEPS[at].when && !STEPS[at].when()) return show(at + 1);
@@ -2020,30 +2077,13 @@
       if (fl > at && left > 0 && !state.jhalak?.image) body.prepend(el("p", { class: "fl-near" }, left === 1 ? T("🎁 Last question, then your free First Look", "🎁 आख़िरी सवाल, फिर आपकी मुफ़्त पहली झलक", "🎁 Aakhri sawaal, phir aapki free Pehli Jhalak")
         : T(`🎁 ${left} questions to your free First Look`, `🎁 आपकी मुफ़्त पहली झलक तक ${left} सवाल`, `🎁 Aapki free Pehli Jhalak tak ${left} sawaal`)));
     }
+    const said = leadIn(s);
+    if (said) body.prepend(el("p", { class: "say" }, said));
     document.querySelector(".wz-back").style.visibility = at === 0 ? "hidden" : "visible";
     document.querySelector(".wz-top").hidden = Boolean(s.top); // no progress bar before anything is asked
     drawDots(s);
     syncFoot();
-    if (s.story && !state.storyTip) storyTip();
     if (location.hash !== `#${s.id}`) { history.replaceState(null, "", `${location.search}#${s.id}`); window.scrollTo(0, 0); W.track("movie_step", { step: s.id, lang: cur }); }
-  }
-  // Once, when the story questions start: their own words make the film. Every question has a "write your own" box.
-  function storyTip() {
-    if (document.querySelector(".exit-sheet")) return;
-    state.storyTip = true; save();
-    W.track("movie_story_tip", {});
-    const done = () => { box.remove(); document.removeEventListener("keydown", esc); };
-    const esc = (e) => { if (e.key === "Escape") done(); };
-    const ok = el("button", { type: "button", class: "btn block", onclick: done }, T("Got it", "समझ गए", "Samajh gaye"));
-    const box = el("div", { class: "exit-sheet story-tip", role: "dialog", "aria-modal": "true", "aria-labelledby": "tip-h", onclick: (e) => { if (e.target === box) done(); } },
-      el("div", { class: "es-inner" },
-        el("h2", { id: "tip-h" }, ANNIV ? T("Tell it in your own words ✍️", "अपने शब्दों में बताइए ✍️", "Apne shabdon mein bataiye ✍️") : T("Tell your story in your own words ✍️", "अपनी कहानी अपने शब्दों में बताइए ✍️", "Apni kahani apne shabdon mein bataiye ✍️")),
-        el("p", {}, ANNIV ? T("Tap an answer, or write your own under each question. Real details, a nickname, a place, a family joke, become the scenes and words of the film.", "जवाब चुनें, या हर सवाल के नीचे अपने शब्दों में लिखें। असली बातें, कोई प्यार का नाम, कोई जगह, घर का कोई मज़ाक, फ़िल्म के सीन और शब्द बनते हैं।", "Jawab chunein, ya har sawaal ke neeche apne shabdon mein likhein. Asli baatein, koi pyaar ka naam, koi jagah, ghar ka koi mazaak, film ke scenes aur shabd bante hain.")
-          : T("Tap an answer, or write your own under each question. Real details, the chai, the nickname, the city, the first fight, become the scenes and dialogues of your film.", "जवाब चुनें, या हर सवाल के नीचे अपने शब्दों में लिखें। असली बातें, वो चाय, प्यार का नाम, वो शहर, पहली लड़ाई, आपकी फ़िल्म के सीन और डायलॉग बनते हैं।", "Jawab chunein, ya har sawaal ke neeche apne shabdon mein likhein. Asli baatein, woh chai, pyaar ka naam, woh sheher, pehli ladaai, aapki film ke scenes aur dialogues bante hain.")),
-        ok));
-    document.body.append(box);
-    document.addEventListener("keydown", esc);
-    ok.focus();
   }
   async function go(dir, skip) {
     if (dir > 0 && !skip) { const err = STEPS[at].valid(); if (err) return toast(err); }

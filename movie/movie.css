@@ -636,3 +636,14 @@ html{-webkit-tap-highlight-color:transparent}
 .region-more summary::-webkit-details-marker{display:none}
 .region-more summary::after{content:" ▾";color:var(--c-text-2)}
 .region-more[open] summary::after{content:" ▴"}
+/* The conversation: one short line above each question that answers what they just said. */
+.say{margin:0 0 var(--sp-1);font-size:var(--fs-sm);font-weight:600;color:var(--c-accent);line-height:1.4}
+/* Five answers to "who is this for?": the last one spans the row */
+.picks.grid2 .pick:last-child:nth-child(odd){grid-column:1/-1}
+/* Tradition under the names, and the folds on the photos screen */
+.trad{margin-top:var(--sp-4)}
+.trad .chips{margin-bottom:var(--sp-2)!important}
+details.more.looks-more,details.more.extra-more{margin:var(--sp-3) 0;padding:var(--sp-3);border:1px solid var(--c-line,#eadfcd);border-radius:14px;background:var(--c-card,#fffdf8)}
+details.more.looks-more>summary,details.more.extra-more>summary{cursor:pointer;font-weight:600;line-height:1.4}
+details.more.looks-more[open]>summary,details.more.extra-more[open]>summary{margin-bottom:var(--sp-3)}
+details.more .extra{margin:0;border:0;padding:0;background:none}
