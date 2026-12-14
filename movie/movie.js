@@ -794,7 +794,8 @@
   // How they look on the day, when their photos differ (glasses, beard): optional. Saved as brideLooks / groomLooks,
   // sent with the First Look and the order, and followed by every picture and both AI checks.
   const LOOK_CHIPS = {
-    bride: [["glasses", "No glasses", "चश्मा नहीं", "Chashma nahi"], ["glasses", "Wears glasses", "चश्मा पहनती हैं", "Chashma pehenti hain"]],
+    bride: [["glasses", "No glasses", "चश्मा नहीं", "Chashma nahi"], ["glasses", "Wears glasses", "चश्मा पहनती हैं", "Chashma pehenti hain"],
+      ["hair", "Hair open", "खुले बाल", "Khule baal"], ["hair", "Hair in a bun (juda)", "जूड़ा", "Juda"], ["hair", "Braid (choti)", "चोटी", "Choti"]],
     groom: [["glasses", "No glasses", "चश्मा नहीं", "Chashma nahi"], ["glasses", "Wears glasses", "चश्मा पहनते हैं", "Chashma pehente hain"],
       ["beard", "Clean-shaven", "दाढ़ी नहीं", "Clean shave"], ["beard", "Full beard", "पूरी दाढ़ी", "Poori daadhi"],
       ["beard", "Beard only on chin + moustache", "सिर्फ़ ठुड्डी पर दाढ़ी + मूँछ", "Sirf chin pe daadhi + moonchh"], ["beard", "Moustache only", "सिर्फ़ मूँछ", "Sirf moonchh"]],
@@ -803,19 +804,23 @@
     const parts = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
     const person = (role, label) => {
       const key = `${role}Looks`;
-      const input = el("input", { type: "text", maxlength: 120, value: A[key] || "", autocomplete: "off", "aria-label": L(label),
-        placeholder: role === "groom" ? T("e.g. no glasses, short beard", "जैसे: चश्मा नहीं, छोटी दाढ़ी", "Jaise: chashma nahi, chhoti daadhi") : T("e.g. no glasses", "जैसे: चश्मा नहीं", "Jaise: chashma nahi") });
-      const set = (v) => { const t = v.trim().slice(0, 120); if (t) A[key] = t; else delete A[key]; save(); };
+      // The chips are saved in English (that's what the picture model reads); the box shows only their own words.
+      const chipEn = LOOK_CHIPS[role].map((c) => c[1]);
+      const chipsIn = () => parts(A[key]).filter((x) => chipEn.includes(x));
+      const freeIn = () => parts(A[key]).filter((x) => !chipEn.includes(x)).join(", ");
+      const input = el("input", { type: "text", maxlength: 100, value: freeIn(), autocomplete: "off", "aria-label": `${L(label)}: ${T("anything else", "कुछ और", "kuch aur")}`,
+        placeholder: role === "groom" ? T("Anything else? e.g. short hair", "कुछ और? जैसे: छोटे बाल", "Kuch aur? Jaise: chhote baal") : T("Anything else? e.g. nose ring, short hair", "कुछ और? जैसे: नथ, छोटे बाल", "Kuch aur? Jaise: nath, chhote baal") });
+      const set = (chips, free) => { const t = [...chips, String(free || "").trim()].filter(Boolean).join(", ").slice(0, 120); if (t) A[key] = t; else delete A[key]; save(); };
       const chipRow = el("div", { class: "chips looks-chips", role: "group", "aria-label": L(label) });
       const draw = () => chipRow.replaceChildren(...LOOK_CHIPS[role].map(([group, en, hi, hg]) => el("button", {
         type: "button", class: "chip", "aria-pressed": String(parts(A[key]).includes(en)),
         onclick: () => {
-          const have = parts(A[key]);
-          const same = LOOK_CHIPS[role].filter((c) => c[0] === group).map((c) => c[1]); // one choice per group (glasses, beard)
+          const have = chipsIn();
+          const same = LOOK_CHIPS[role].filter((c) => c[0] === group).map((c) => c[1]); // one choice per group (glasses, beard, hair)
           const next = have.includes(en) ? have.filter((x) => x !== en) : [...have.filter((x) => !same.includes(x)), en];
-          set(next.join(", ")); input.value = A[key] || ""; draw();
+          set(next, input.value); draw();
         } }, T(en, hi, hg))));
-      input.addEventListener("input", () => { set(input.value); draw(); });
+      input.addEventListener("input", () => set(chipsIn(), input.value));
       draw();
       return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, input);
     };
@@ -824,8 +829,8 @@
   }
   function renderLooks() {
     return [...H(ANNIV ? T("How do they look today?", "वे आज कैसे दिखते हैं?", "Woh aaj kaise dikhte hain?") : T("How will you look on the wedding day?", "शादी के दिन आप कैसे दिखेंगे?", "Shaadi ke din aap kaise dikhenge?"),
-      ANNIV ? ["Optional. Glasses, beard or moustache? Tap what's true, so every scene shows them as they are.", "वैकल्पिक। चश्मा, दाढ़ी या मूँछ? जो सही है वो चुनें, ताकि हर सीन में वे जैसे हैं वैसे दिखें।", "Optional. Chashma, daadhi ya moonchh? Jo sahi hai woh chunein, taaki har scene mein woh jaise hain waise dikhein."]
-        : ["Optional. Glasses off, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos.", "वैकल्पिक। चश्मा उतारेंगे, नई दाढ़ी? शादी के दिन के हिसाब से चुनें, पहली झलक और फ़िल्म इसे मानेंगी, सिर्फ़ फ़ोटो नहीं।", "Optional. Chashma utaarenge, nayi daadhi? Shaadi ke din ke hisaab se chunein, Pehli Jhalak aur film yeh follow karegi, sirf photo nahi."]),
+      ANNIV ? ["Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.", "वैकल्पिक। चश्मा, बाल, दाढ़ी? जो सही है वो चुनें, ताकि हर सीन में वे जैसे हैं वैसे दिखें। कपड़े और गहने फ़िल्म के सीन के साथ आते हैं।", "Optional. Chashma, baal, daadhi? Jo sahi hai woh chunein, taaki har scene mein woh jaise hain waise dikhein. Kapde aur gehne film ke scenes ke saath aate hain."]
+        : ["Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.", "वैकल्पिक। चश्मा उतारेंगे, जूड़ा, नई दाढ़ी? शादी के दिन के हिसाब से चुनें, पहली झलक और फ़िल्म इसे मानेंगी, सिर्फ़ फ़ोटो नहीं। शादी के कपड़े और गहने फ़िल्म के सीन के साथ आते हैं।", "Optional. Chashma utaarenge, juda, nayi daadhi? Shaadi ke din ke hisaab se chunein, Pehli Jhalak aur film yeh follow karegi, sirf photo nahi. Shaadi ke kapde aur gehne film ke scenes ke saath aate hain."]),
       el("div", { class: "looks" }, ...looksPeople())];
   }
   function extraBox() {
@@ -1602,7 +1607,8 @@
   function noteForFilm(fb) {
     // "Glasses / beard" means "follow what we picked" when they already said (e.g. "No glasses"), not "same as the photo"
     const picked = /glasses|beard|shav|moustache/i.test(`${A.brideLooks || ""} ${A.groomLooks || ""}`);
-    const what = fb.tags.filter((t) => !(t === "hair_face" && picked)).map((t) => FIX_TAGS.find((x) => x[0] === t)?.[1].toLowerCase()).filter(Boolean).join(", ");
+    const pickedHair = /hair open|juda|choti/i.test(`${A.brideLooks || ""} ${A.groomLooks || ""}`);
+    const what = fb.tags.filter((t) => !(t === "hair_face" && picked) && !(t === "hair" && pickedHair)).map((t) => FIX_TAGS.find((x) => x[0] === t)?.[1].toLowerCase()).filter(Boolean).join(", ");
     const add = [what ? `same ${what} as photo` : "", fb.note].filter(Boolean).join("; ");
     if (!add) return;
     for (const w of fb.whose === "both" ? ["bride", "groom"] : [fb.whose]) {

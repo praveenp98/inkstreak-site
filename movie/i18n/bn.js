@@ -1067,5 +1067,13 @@ window.SM_I18N.bn = {
 "For AI, it is sent once, encrypted, to our AI image provider to make your portrait. We don't store it on our servers.": "AI-এর জন্য, আপনার পোর্ট্রেট বানাতে ছবিটি একবার এনক্রিপ্ট করে আমাদের AI ইমেজ প্রোভাইডারের কাছে পাঠানো হয়। আমরা এটি আমাদের সার্ভারে রাখি না।",
 "The result comes straight back to your phone.": "ফলাফল সরাসরি আপনার ফোনে ফিরে আসে।",
 "The touch-up filter never leaves your phone.": "টাচ-আপ ফিল্টার কখনও আপনার ফোনের বাইরে যায় না।",
-"Full privacy details": "গোপনীয়তার পুরো বিবরণ"
+"Full privacy details": "গোপনীয়তার পুরো বিবরণ",
+"Hair open": "খোলা চুল",
+"Hair in a bun (juda)": "খোঁপা",
+"Braid (choti)": "বিনুনি",
+"anything else": "আর কিছু",
+"Anything else? e.g. short hair": "আর কিছু? যেমন: ছোট চুল",
+"Anything else? e.g. nose ring, short hair": "আর কিছু? যেমন: নথ, ছোট চুল",
+"Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "ঐচ্ছিক। চশমা, চুল, দাড়ি? যা সত্যি তা ট্যাপ করুন, যাতে প্রতিটি দৃশ্যে ওঁদের যেমন তেমনই দেখায়। জামাকাপড় আর গয়না ফিল্মের দৃশ্য অনুযায়ী আসে।",
+"Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "ঐচ্ছিক। চশমা খুলবেন, খোঁপা, নতুন দাড়ি? বিয়ের দিনের জন্য যা সত্যি তা ট্যাপ করুন, আপনার প্রথম ঝলক আর ফিল্ম সেটাই মানবে, শুধু ছবি নয়। বিয়ের পোশাক আর গয়না ফিল্মের দৃশ্য অনুযায়ী আসে।",
 };

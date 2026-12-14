@@ -1067,5 +1067,13 @@ window.SM_I18N.ta = {
 "For AI, it is sent once, encrypted, to our AI image provider to make your portrait. We don't store it on our servers.": "AI-க்காக, உங்கள் போர்ட்ரெய்ட்டை உருவாக்க இது ஒருமுறை, என்க்ரிப்ட் செய்யப்பட்டு, எங்கள் AI பட சேவை வழங்குநருக்கு அனுப்பப்படும். நாங்கள் அதை எங்கள் சர்வர்களில் சேமிப்பதில்லை.",
 "The result comes straight back to your phone.": "முடிவு நேரடியாக உங்கள் போனுக்கே திரும்ப வரும்.",
 "The touch-up filter never leaves your phone.": "டச்-அப் ஃபில்டர் உங்கள் போனை விட்டு வெளியே போவதில்லை.",
-"Full privacy details": "முழு தனியுரிமை விவரங்கள்"
+"Full privacy details": "முழு தனியுரிமை விவரங்கள்",
+"Hair open": "விரித்த கூந்தல்",
+"Hair in a bun (juda)": "கொண்டை",
+"Braid (choti)": "சடை",
+"anything else": "வேறு ஏதாவது",
+"Anything else? e.g. short hair": "வேறு ஏதாவது? உதா: குட்டை முடி",
+"Anything else? e.g. nose ring, short hair": "வேறு ஏதாவது? உதா: மூக்குத்தி, குட்டை முடி",
+"Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "விருப்பம். கண்ணாடி, முடி, தாடி? உண்மையானதைத் தட்டுங்கள், ஒவ்வொரு காட்சியிலும் அவர்கள் உள்ளபடியே தெரிவார்கள். உடையும் நகைகளும் படத்தின் காட்சிகளுடன் வரும்.",
+"Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "விருப்பம். கண்ணாடி இல்லாமல், கொண்டை, புதிய தாடி? திருமண நாளுக்கு உண்மையானதைத் தட்டுங்கள், உங்கள் முதல் பார்வையும் படமும் அதையே பின்பற்றும், புகைப்படங்களை மட்டும் அல்ல. திருமண உடையும் நகைகளும் படத்தின் காட்சிகளுடன் வரும்.",
 };

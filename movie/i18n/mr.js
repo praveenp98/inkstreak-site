@@ -1067,5 +1067,13 @@ window.SM_I18N.mr = {
 "For AI, it is sent once, encrypted, to our AI image provider to make your portrait. We don't store it on our servers.": "AI साठी, तुमचे पोर्ट्रेट बनवण्याकरिता तो एकदाच, एन्क्रिप्ट करून, आमच्या AI इमेज प्रोव्हायडरला पाठवला जातो. आम्ही तो आमच्या सर्व्हरवर साठवत नाही.",
 "The result comes straight back to your phone.": "निकाल थेट तुमच्या फोनवर येतो.",
 "The touch-up filter never leaves your phone.": "टच-अप फिल्टर तुमच्या फोनमधून कधीही बाहेर जात नाही.",
-"Full privacy details": "गोपनीयतेची संपूर्ण माहिती"
+"Full privacy details": "गोपनीयतेची संपूर्ण माहिती",
+"Hair open": "मोकळे केस",
+"Hair in a bun (juda)": "अंबाडा",
+"Braid (choti)": "वेणी",
+"anything else": "आणखी काही",
+"Anything else? e.g. short hair": "आणखी काही? उदा. छोटे केस",
+"Anything else? e.g. nose ring, short hair": "आणखी काही? उदा. नथ, छोटे केस",
+"Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "ऐच्छिक. चष्मा, केस, दाढी? जे खरं आहे ते टॅप करा, म्हणजे प्रत्येक सीनमध्ये ते जसे आहेत तसेच दिसतील. कपडे आणि दागिने फिल्मच्या सीननुसार येतात.",
+"Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "ऐच्छिक. चष्मा काढणार, अंबाडा, नवी दाढी? लग्नाच्या दिवशी जे खरं असेल ते टॅप करा, तुमची पहिली झलक आणि फिल्म त्याप्रमाणेच बनेल, फक्त फोटोंप्रमाणे नाही. लग्नाचे कपडे आणि दागिने फिल्मच्या सीननुसार येतात.",
 };
