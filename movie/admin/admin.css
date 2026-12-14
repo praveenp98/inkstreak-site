@@ -25,3 +25,4 @@
 .cost-bar i{display:block;height:100%;background:#b8893a}
 .cost-bar i.over,td.over{background:#b3261e;color:#fff}
 .say{display:grid;gap:6px;margin:8px 0;padding:8px;border:1px solid var(--c-line);border-radius:10px}
+.tbl{border-collapse:collapse;width:100%;margin:.5rem 0 1.5rem;font-size:.9rem}.tbl th,.tbl td{border-bottom:1px solid #e5ded3;padding:.35rem .5rem;text-align:left}.tbl th{font-weight:600}

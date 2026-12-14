@@ -44,6 +44,7 @@
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); where(); } }, "Where from"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
@@ -137,6 +138,27 @@
     } }, "Poster");
     box.append(make);
     return box;
+  }
+
+  // Where First Looks, orders and money come from: by state, the state page (?s=), source, ad campaign / ad set / ad, phone.
+  async function where(days = 30) {
+    clearTimeout(timer);
+    app.replaceChildren(el("p", {}, "Loading…"));
+    const { rows } = await call(`movie-admin?where=1&days=${days}`);
+    const titles = { state: "By state", page: "By state page (?s=)", source: "By source", campaign: "By ad campaign", adset: "By ad set", ad: "By ad", device: "By phone" };
+    const rs = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+    const pick = el("p", {}, "Last ", ...[7, 30, 90].flatMap((d) => [el("a", { href: "#", style: d === days ? "font-weight:700" : "", onclick: (e) => { e.preventDefault(); where(d); } }, `${d} days`), " "]));
+    const table = (kind) => {
+      const rs2 = rows.filter((r) => r.kind === kind);
+      if (!rs2.length) return null;
+      return [el("h2", {}, titles[kind]), el("table", { class: "tbl" },
+        el("tr", {}, ...["", "First Looks", "Orders started", "Paid", "Rupees", "Paid per First Look"].map((h) => el("th", {}, h))),
+        ...rs2.map((r) => el("tr", {}, el("td", {}, r.key), el("td", {}, String(r.leads)), el("td", {}, String(r.orders)), el("td", {}, String(r.paid)), el("td", {}, rs(r.rupees)),
+          el("td", {}, r.leads ? `${Math.round((100 * r.paid) / r.leads)}%` : "–"))))];
+    };
+    app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Where from"),
+      el("p", { class: "small" }, "State and city come from the visitor's connection (rough, never an exact place). Saved from 14 Dec 2026, so older First Looks and orders show as (unknown). Paid excludes refunds."),
+      pick, ...Object.keys(titles).flatMap((k) => table(k) || []));
   }
 
   // Partner payouts: one row per ?ref= partner. A partner earns their share of a film once it was delivered more than

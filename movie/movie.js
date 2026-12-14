@@ -1258,7 +1258,7 @@
     const key = JSON.stringify([phone, emailOf(), state.remind]);
     if (state.leadFor === key && state.lead) return;
     try {
-      const r = await W.api("movie-lead", { body: { device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(ANNIV ? { kind: "anniversary" } : {}) } });
+      const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(ANNIV ? { kind: "anniversary" } : {}) } });
       if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie First Look" }, r.id); W.track("movie_lead", { lang: cur, gift: gift() }); }
     } catch {}
   }
@@ -1685,7 +1685,7 @@
         }
         if (!order) {
           const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE };
-          order = await W.api("movie", { body: { device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(ANNIV ? { kind: "anniversary" } : {}) } });
+          order = await W.api("movie", { body: { src: W.source(), device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(ANNIV ? { kind: "anniversary" } : {}) } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           // optional extra photos go one at a time (each request stays small); a failed one is simply skipped.
           // An anniversary film's wedding photo goes first, tagged "then".

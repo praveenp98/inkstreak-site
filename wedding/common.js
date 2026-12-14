@@ -65,6 +65,23 @@
   // Each event also goes to PostHog on the Shaadi Movie pages (see "product analytics" below). Only the
   // small labels callers already pass (step names, film length, language), never names, phones, emails,
   // photos or story text.
+  // Where this visitor came from, for the team's own reports (saved with a First Look or order): ad tags,
+  // the state page (?s=), whether it was a Facebook/Instagram click, the first page and the site that linked here.
+  // A new ad click replaces it; otherwise the first visit is kept. Stays on this phone only.
+  const SRC = "ink-src";
+  (function noteSource() {
+    try {
+      const q = new URLSearchParams(location.search), tags = {};
+      for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "s"]) { const v = q.get(k); if (v) tags[k] = v.slice(0, 120); }
+      if (q.get("fbclid")) tags.fbclid = true;
+      const old = JSON.parse(localStorage.getItem(SRC) || "null");
+      if (old && !Object.keys(tags).length) return;
+      let ref = ""; try { const r = new URL(document.referrer); if (r.host !== location.host) ref = r.origin + r.pathname; } catch {}
+      localStorage.setItem(SRC, JSON.stringify({ ...tags, landing: (location.pathname + location.search).slice(0, 120), referrer: ref.slice(0, 120), at: Date.now() }));
+    } catch {}
+  })();
+  const source = () => { try { return JSON.parse(localStorage.getItem(SRC) || "null") || {}; } catch { return {}; } };
+
   function track(event, data) {
     if (noTrack()) return;
     try { window.umami && window.umami.track(event, data); } catch {}
@@ -604,7 +621,7 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  window.Wedding = { source, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
