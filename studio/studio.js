@@ -109,9 +109,9 @@
   async function dataToBlob(url) { return (await fetch(url)).blob(); }
   function toCard(url) {
     try { sessionStorage.setItem("ink-studio-photo", url); } catch { toast(tr("Photo too large to carry over.", "फ़ोटो बहुत बड़ी है।")); return; }
-    location.href = "/create/?type=announce&photo=studio";
+    location.href = `${W.PATHS.create}?type=announce&photo=studio`;
   }
-  const msg = () => W.shareMessage("studio", W.uiLang() === "hi" ? "hi" : "en", `${W.SITE}/studio/`);
+  const msg = () => W.shareMessage("studio", W.uiLang() === "hi" ? "hi" : "en", `${W.SITE}${W.PATHS.studio.replace(/^\/movie/, "")}`);
 
   // ---------- free touch-up (canvas filters, not AI) ----------
   let touchImg;

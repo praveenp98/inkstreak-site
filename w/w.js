@@ -8,6 +8,9 @@
   const T = {
     en: { getting: "We're getting married", invited: "You're invited", days: "Days", hrs: "Hours", min: "Min", sec: "Sec", today: "Today is the day!", married: "Just married!", invitation: "With joy, we invite you", families: "With the blessings of our families", brideFam: "Bride's family", groomFam: "Groom's family", events: "Celebrations", venue: "Venue", directions: "Directions", calendar: "Add to calendar", gallery: "Moments", rsvp: "Will you join us?", yes: "Yes, coming", no: "Can't come", maybe: "Maybe", name: "Your name", phone: "Phone (optional)", guests: "How many people, including you?", attend: "Which events? (optional)", note: "A message for the couple (optional)", send: "Send my reply", thanks: "Thank you! Your reply has reached the couple.", share: "Share the invitation", wa: "Send invite on WhatsApp", card: "Download invitation card", qr: "Scan to open this invitation", made: "Made with Inkstreak Shaadi", yours: "Make your own wedding page, free", dear: "Dear", scroll: "Scroll", weds: "&", nf: "We couldn't find this wedding page", nfSub: "The link may be wrong, or the couple removed the page.", rsvpBy: "Please reply so the family can plan." },
     hi: { getting: "शुभ विवाह", invited: "आप सादर आमंत्रित हैं", days: "दिन", hrs: "घंटे", min: "मिनट", sec: "सेकंड", today: "आज शादी है!", married: "शादी हो गई!", invitation: "हर्ष के साथ आपको आमंत्रित करते हैं", families: "परिवारों के आशीर्वाद से", brideFam: "वधू पक्ष", groomFam: "वर पक्ष", events: "कार्यक्रम", venue: "स्थान", directions: "रास्ता देखें", calendar: "कैलेंडर में जोड़ें", gallery: "यादें", rsvp: "क्या आप आएँगे?", yes: "हाँ, आएँगे", no: "नहीं आ पाएँगे", maybe: "शायद", name: "आपका नाम", phone: "फ़ोन (वैकल्पिक)", guests: "आपको मिलाकर कितने लोग?", attend: "किन कार्यक्रमों में? (वैकल्पिक)", note: "दूल्हा-दुल्हन के लिए संदेश (वैकल्पिक)", send: "जवाब भेजें", thanks: "धन्यवाद! आपका जवाब पहुँच गया।", share: "निमंत्रण भेजें", wa: "WhatsApp पर निमंत्रण भेजें", card: "निमंत्रण कार्ड डाउनलोड करें", qr: "इस निमंत्रण को खोलने के लिए स्कैन करें", made: "Inkstreak Shaadi से बनाया गया", yours: "अपनी शादी का पेज मुफ़्त बनाइए", dear: "प्रिय", scroll: "नीचे देखें", weds: "संग", nf: "यह शादी का पेज नहीं मिला", nfSub: "लिंक ग़लत हो सकता है, या पेज हटा दिया गया है।", rsvpBy: "कृपया जवाब दें ताकि परिवार तैयारी कर सके।" },
+    mr: {"getting": "आमचं लग्न ठरलं आहे", "invited": "आपण सादर आमंत्रित आहात", "days": "दिवस", "hrs": "तास", "min": "मिनिटे", "sec": "सेकंद", "today": "आज लग्नाचा दिवस!", "married": "लग्न झालं!", "invitation": "आनंदाने आम्ही आपल्याला आमंत्रित करतो", "families": "दोन्ही कुटुंबांच्या आशीर्वादाने", "brideFam": "वधू पक्ष", "groomFam": "वर पक्ष", "events": "कार्यक्रम", "venue": "स्थळ", "directions": "रस्ता पाहा", "calendar": "कॅलेंडरमध्ये जोडा", "gallery": "आठवणी", "rsvp": "आपण याल का?", "yes": "हो, येतोय", "no": "येऊ शकणार नाही", "maybe": "कदाचित", "name": "आपलं नाव", "phone": "फोन (ऐच्छिक)", "guests": "आपल्यासह किती जण?", "attend": "कोणते कार्यक्रम? (ऐच्छिक)", "note": "वधू-वरासाठी संदेश (ऐच्छिक)", "send": "उत्तर पाठवा", "thanks": "धन्यवाद! आपलं उत्तर पोहोचलं.", "share": "निमंत्रण पाठवा", "wa": "WhatsApp वर निमंत्रण पाठवा", "card": "निमंत्रण कार्ड डाउनलोड करा", "qr": "हे निमंत्रण उघडण्यासाठी स्कॅन करा", "made": "Shaadi Movie ने बनवलं", "yours": "आपल्या लग्नाचं पेज मोफत बनवा", "dear": "प्रिय", "scroll": "खाली पाहा", "weds": "आणि", "nf": "हे लग्नाचं पेज सापडलं नाही", "nfSub": "लिंक चुकीची असू शकते, किंवा पेज काढून टाकलं आहे.", "rsvpBy": "कृपया उत्तर द्या, म्हणजे कुटुंबाला तयारी करता येईल."},
+    bn: {"getting": "আমাদের বিয়ে", "invited": "আপনাকে সাদর আমন্ত্রণ", "days": "দিন", "hrs": "ঘণ্টা", "min": "মিনিট", "sec": "সেকেন্ড", "today": "আজই বিয়ের দিন!", "married": "বিয়ে হয়ে গেছে!", "invitation": "আনন্দের সঙ্গে আপনাকে আমন্ত্রণ জানাই", "families": "দুই পরিবারের আশীর্বাদে", "brideFam": "কনে পক্ষ", "groomFam": "বর পক্ষ", "events": "অনুষ্ঠান", "venue": "স্থান", "directions": "পথ দেখুন", "calendar": "ক্যালেন্ডারে যোগ করুন", "gallery": "মুহূর্ত", "rsvp": "আপনি আসবেন তো?", "yes": "হ্যাঁ, আসছি", "no": "আসতে পারব না", "maybe": "হয়তো", "name": "আপনার নাম", "phone": "ফোন (ঐচ্ছিক)", "guests": "আপনাকে নিয়ে কতজন?", "attend": "কোন অনুষ্ঠানে? (ঐচ্ছিক)", "note": "বর-কনের জন্য বার্তা (ঐচ্ছিক)", "send": "উত্তর পাঠান", "thanks": "ধন্যবাদ! আপনার উত্তর পৌঁছে গেছে।", "share": "নিমন্ত্রণ পাঠান", "wa": "WhatsApp-এ নিমন্ত্রণ পাঠান", "card": "নিমন্ত্রণ কার্ড ডাউনলোড করুন", "qr": "এই নিমন্ত্রণ খুলতে স্ক্যান করুন", "made": "Shaadi Movie দিয়ে তৈরি", "yours": "নিজের বিয়ের পেজ বানান, বিনামূল্যে", "dear": "প্রিয়", "scroll": "নিচে দেখুন", "weds": "ও", "nf": "এই বিয়ের পেজটি পাওয়া যায়নি", "nfSub": "লিংক ভুল হতে পারে, অথবা পেজটি সরিয়ে দেওয়া হয়েছে।", "rsvpBy": "দয়া করে উত্তর দিন, যাতে পরিবার প্রস্তুতি নিতে পারে।"},
+    ta: {"getting": "எங்கள் திருமணம்", "invited": "உங்களை அன்புடன் அழைக்கிறோம்", "days": "நாட்கள்", "hrs": "மணி", "min": "நிமி", "sec": "விநாடி", "today": "இன்று திருமண நாள்!", "married": "திருமணம் நடந்தது!", "invitation": "மகிழ்ச்சியுடன் உங்களை அழைக்கிறோம்", "families": "இரு குடும்பங்களின் ஆசீர்வாதத்துடன்", "brideFam": "மணமகள் வீட்டார்", "groomFam": "மணமகன் வீட்டார்", "events": "நிகழ்ச்சிகள்", "venue": "இடம்", "directions": "வழி பார்க்க", "calendar": "காலெண்டரில் சேர்", "gallery": "நினைவுகள்", "rsvp": "நீங்கள் வருவீர்களா?", "yes": "ஆம், வருகிறேன்", "no": "வர முடியாது", "maybe": "ஒருவேளை", "name": "உங்கள் பெயர்", "phone": "போன் (விருப்பம்)", "guests": "உங்களையும் சேர்த்து எத்தனை பேர்?", "attend": "எந்த நிகழ்ச்சிகள்? (விருப்பம்)", "note": "மணமக்களுக்கு ஒரு வாழ்த்து (விருப்பம்)", "send": "பதில் அனுப்பு", "thanks": "நன்றி! உங்கள் பதில் சேர்ந்துவிட்டது.", "share": "அழைப்பை அனுப்பு", "wa": "WhatsApp-ல் அழைப்பை அனுப்பு", "card": "அழைப்பிதழ் கார்டை டவுன்லோட் செய்", "qr": "இந்த அழைப்பைத் திறக்க ஸ்கேன் செய்யுங்கள்", "made": "Shaadi Movie-ல் உருவாக்கப்பட்டது", "yours": "உங்கள் திருமணப் பக்கத்தை இலவசமாக உருவாக்குங்கள்", "dear": "அன்புள்ள", "scroll": "கீழே பாருங்கள்", "weds": "&", "nf": "இந்த திருமணப் பக்கம் கிடைக்கவில்லை", "nfSub": "லிங்க் தவறாக இருக்கலாம், அல்லது பக்கம் நீக்கப்பட்டிருக்கலாம்.", "rsvpBy": "குடும்பம் ஏற்பாடு செய்ய தயவுசெய்து பதில் சொல்லுங்கள்."},
   };
   let site = null, lang = "en", timer = null;
   const t = (k) => T[lang][k] || T.en[k];
@@ -16,10 +19,10 @@
   const DEV = /[ऀ-ॿ]/;
 
   function notFound(msg) {
-    document.title = "Inkstreak Shaadi";
+    document.title = W.brand("Inkstreak Shaadi");
     app.replaceChildren(el("div", { class: "w-empty" }, el("div", {},
       el("h1", { style: "font-size:2.2rem" }, msg || t("nf")), el("p", { class: "muted" }, t("nfSub")),
-      el("a", { class: "btn", href: "/shaadi/" }, t("yours")))));
+      el("a", { class: "btn", href: W.PATHS.shaadi }, t("yours")))));
   }
 
   function applyTheme() {
@@ -60,7 +63,7 @@
     countdown(count);
     return el("section", { class: "w-hero" },
       guest ? el("div", { class: "w-guest" }, `${t("dear")} ${guest}, ${t("invited").toLowerCase()} 💌`) : null,
-      el("div", { class: `w-kicker${lang === "hi" ? " dev" : ""}` }, t("getting")),
+      el("div", { class: `w-kicker${lang === "hi" || lang === "mr" ? " dev" : ""}` }, t("getting")),
       img,
       el("h1", { class: `w-names${dev ? " dev" : ""}` }, site.bride, el("span", { class: "w-amp" }, t("weds")), site.groom),
       el("div", { class: "w-date" }, [W.formatDate(site.date, lang), W.formatTime(site.time, lang)].filter(Boolean).join(" · ")),
@@ -82,7 +85,7 @@
   }
 
   function events() {
-    const list = (site.events || []).length ? site.events : [{ name: lang === "hi" ? "शुभ विवाह" : "Wedding", date: site.date, time: site.time, venue: site.venue, mapUrl: site.mapUrl }];
+    const list = (site.events || []).length ? site.events : [{ name: ({ hi: "शुभ विवाह", mr: "शुभ विवाह", bn: "শুভ বিবাহ", ta: "திருமணம்" })[lang] || "Wedding", date: site.date, time: site.time, venue: site.venue, mapUrl: site.mapUrl }];
     return el("section", { class: "w-sec alt" }, el("div", { class: "wrap" },
       el("h2", {}, t("events")), el("div", { class: "divider" }),
       el("div", { class: "w-events" }, list.map((e) => {
@@ -169,7 +172,7 @@
     try { qr = W.qrCanvas(link, 360); qr.className = "w-qr"; } catch {}
     return el("section", { class: "w-sec alt" }, el("div", { class: "wrap" },
       el("h2", {}, t("share")),
-      el("div", { class: "w-share" }, waBtn(lang === "hi" ? "hi" : "en", t("wa")), lang === "hi" ? waBtn("hinglish", "WhatsApp (Hinglish)") : waBtn("hi", "WhatsApp (हिंदी)"), cardBtn),
+      el("div", { class: "w-share" }, waBtn(lang === "en" ? "en" : lang, t("wa")), lang === "hi" ? waBtn("hinglish", "WhatsApp (Hinglish)") : lang === "en" ? waBtn("hi", "WhatsApp (हिंदी)") : waBtn("en", "WhatsApp (English)"), cardBtn),
       qr, qr ? el("p", { class: "muted small" }, t("qr")) : null));
   }
 
@@ -193,14 +196,14 @@
     const branding = site.limits ? site.limits.branding : true;
     return el("footer", { class: "w-foot" },
       branding ? el("p", { style: "margin:0 0 6px" }, `💍 ${t("made")}`) : null,
-      el("a", { href: "/shaadi/", onclick: () => W.track("shaadi_viral_click") }, t("yours"), " →"));
+      el("a", { href: W.PATHS.shaadi, onclick: () => W.track("shaadi_viral_click") }, t("yours"), " →"));
   }
 
   function draw() {
     document.documentElement.lang = lang;
-    document.title = `${site.bride} & ${site.groom}: ${lang === "hi" ? "शुभ विवाह" : "Wedding invitation"} 💌`;
+    document.title = `${site.bride} & ${site.groom}: ${lang === "en" ? "Wedding invitation" : t("invited")} 💌`;
     const bar = el("div", { class: "w-bar" },
-      el("button", { type: "button", onclick: () => { lang = lang === "hi" ? "en" : "hi"; draw(); W.track("shaadi_page_lang", { lang }); } }, lang === "hi" ? "English" : "हिंदी"),
+      el("button", { type: "button", onclick: () => { const home = site.lang && site.lang !== "en" ? site.lang : "hi"; lang = lang === "en" ? home : "en"; draw(); W.track("shaadi_page_lang", { lang }); } }, lang !== "en" ? "English" : ({ hi: "हिंदी", mr: "मराठी", bn: "বাংলা", ta: "தமிழ்" })[site.lang && site.lang !== "en" ? site.lang : "hi"]),
       el("button", { type: "button", onclick: () => document.getElementById("rsvp").scrollIntoView({ behavior: "smooth" }) }, "RSVP"));
     app.replaceChildren(bar, hero(), invitation(), events(), venue(), gallery(), rsvp(), share(), footer());
   }
@@ -212,7 +215,7 @@
     try {
       const r = await W.api(`site?slug=${encodeURIComponent(slug)}`);
       site = r.site;
-      lang = q.get("lang") === "hi" || q.get("lang") === "en" ? q.get("lang") : site.lang || "en";
+      lang = T[q.get("lang")] ? q.get("lang") : T[site.lang] ? site.lang : "en";
       applyTheme(); draw();
       W.track("shaadi_page_view", { guest: !!guest, tier: site.tier });
     } catch (e) {

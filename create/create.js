@@ -123,7 +123,7 @@
   function shareText() {
     const names = [state.bride, state.groom].filter(Boolean).join(" & ");
     const lead = { en: names ? `${names} 💐` : "", hi: names ? `${names} 💐` : "", hinglish: names ? `${names} 💐` : "" }[state.lang];
-    const tail = W.shareMessage("create", state.lang, `${W.SITE}/create/?type=${state.type}`);
+    const tail = W.shareMessage("create", state.lang, `${W.SITE}${W.PATHS.create.replace(/^\/movie/, "")}?type=${state.type}`);
     return [lead, tail].filter(Boolean).join("\n\n");
   }
 

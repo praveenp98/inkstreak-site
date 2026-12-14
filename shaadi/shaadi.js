@@ -11,7 +11,16 @@
   const DEFAULT_MSG = {
     en: "With the blessings of our families, we invite you to celebrate our wedding. Your presence will make our day complete.",
     hi: "परिवारों के आशीर्वाद से हम आपको अपने शुभ विवाह में सादर आमंत्रित करते हैं। आपकी उपस्थिति हमारे लिए सबसे बड़ा आशीर्वाद होगी।",
+    mr: "दोन्ही कुटुंबांच्या आशीर्वादाने आम्ही आपल्याला आमच्या शुभ विवाहासाठी सादर आमंत्रित करतो. आपली उपस्थिती हाच आमच्यासाठी मोठा आशीर्वाद असेल.",
+    bn: "দুই পরিবারের আশীর্বাদে আমাদের শুভ বিবাহে আপনাকে সাদর আমন্ত্রণ জানাই। আপনার উপস্থিতি আমাদের দিনটিকে সম্পূর্ণ করবে।",
+    ta: "இரு குடும்பங்களின் ஆசீர்வாதத்துடன், எங்கள் திருமணத்திற்கு உங்களை அன்புடன் அழைக்கிறோம். உங்கள் வருகை எங்கள் நாளை முழுமையாக்கும்.",
   };
+  // the page languages: English and Hindi everywhere; Marathi, Bengali and Tamil too on shaadimovie.com
+  const PAGE_LANGS = W.SM ? [["en", "English"], ["hi", "हिंदी"], ["mr", "मराठी"], ["bn", "বাংলা"], ["ta", "தமிழ்"]] : [["en", "English"], ["hi", "हिंदी"]];
+  const EVENT_REG = { mr: { Haldi: "हळद", Mehendi: "मेंदी", Sangeet: "संगीत", Wedding: "शुभ विवाह", Reception: "स्वागत समारंभ", Engagement: "साखरपुडा" },
+    bn: { Haldi: "গায়ে হলুদ", Mehendi: "মেহেন্দি", Sangeet: "সঙ্গীত", Wedding: "শুভ বিবাহ", Reception: "বউভাত", Engagement: "আশীর্বাদ" },
+    ta: { Haldi: "மஞ்சள் நீராட்டு", Mehendi: "மெஹந்தி", Sangeet: "சங்கீத்", Wedding: "திருமணம்", Reception: "வரவேற்பு", Engagement: "நிச்சயதார்த்தம்" } };
+  const eventName = (p, l) => (EVENT_REG[l] && EVENT_REG[l][p.en]) || (l === "hi" ? p.hi : p.en);
   let cfg = null;
 
   const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || "[]"); } catch { return []; } };
@@ -21,7 +30,7 @@
     localStorage.setItem(MINE, JSON.stringify(list.slice(0, 10)));
   }
   function forget(slug) { localStorage.setItem(MINE, JSON.stringify(mine().filter((m) => m.slug !== slug))); }
-  const editLink = (slug, key) => `${W.SITE}/shaadi/#edit=${encodeURIComponent(slug)}&key=${encodeURIComponent(key)}`;
+  const editLink = (slug, key) => `${W.SITE}${W.PATHS.shaadi.replace(/^\/movie/, "")}#edit=${encodeURIComponent(slug)}&key=${encodeURIComponent(key)}`;
   const photoUrl = (id) => `${W.API}/api/wedding/photo?id=${encodeURIComponent(id)}`;
 
   function drawMine() {
@@ -34,7 +43,7 @@
 
   // ---------- the form (used to create and to edit) ----------
   function form(initial, mode, tier = "free") {
-    const d = { bride: "", groom: "", date: "", time: "", venue: "", mapUrl: "", brideFamily: "", groomFamily: "", message: "", lang: W.uiLang() === "hi" ? "hi" : "en", theme: "royal", events: [], ...initial };
+    const d = { bride: "", groom: "", date: "", time: "", venue: "", mapUrl: "", brideFamily: "", groomFamily: "", message: "", lang: PAGE_LANGS.some(([v]) => v === W.uiLang()) ? W.uiLang() : "en", theme: "royal", events: [], ...initial };
     if (!d.message) d.message = DEFAULT_MSG[d.lang];
     const allowedThemes = () => (tier === "free" ? (cfg?.tiers?.free?.themes || ["royal", "ivory", "marigold"]) : Object.keys(W.THEMES));
     if (!allowedThemes().includes(d.theme) && mode === "create") d.theme = allowedThemes()[0];
@@ -64,7 +73,7 @@
     drawEvents();
     const addEvent = (name) => { if (d.events.length >= 10) return; d.events.push({ name, date: d.date || "", time: "", venue: "", mapUrl: "" }); drawEvents(); save(); };
     const presetChips = el("div", { class: "chips", style: "margin-bottom:12px" },
-      PRESET_EVENTS.map((p) => el("button", { type: "button", class: "chip", onclick: () => addEvent(d.lang === "hi" ? p.hi : p.en) }, `+ ${W.uiLang() === "hi" ? p.hi : p.en}`)),
+      PRESET_EVENTS.map((p) => el("button", { type: "button", class: "chip", onclick: () => addEvent(eventName(p, d.lang)) }, `+ ${eventName(p, W.uiLang())}`)),
       el("button", { type: "button", class: "chip", onclick: () => addEvent("") }, W.tr("+ Other", "+ अन्य")));
 
     // themes
@@ -106,7 +115,7 @@
         el("p", { class: "muted small", style: "margin:10px 0 0" }, W.tr(`The free page shows ${cap} photos; premium shows more. Photos are shrunk on your phone before upload and appear only on your page.`, `मुफ़्त पेज पर ${cap} फ़ोटो; प्रीमियम में ज़्यादा। फ़ोटो फ़ोन पर ही छोटी होकर अपलोड होती हैं और सिर्फ़ आपके पेज पर दिखती हैं।`)));
     }
 
-    const langSeg = el("div", { class: "seg", role: "group" }, [["en", "English"], ["hi", "हिंदी"]].map(([v, l]) => el("button", { type: "button", "aria-pressed": String(d.lang === v), onclick: (e) => {
+    const langSeg = el("div", { class: "seg", role: "group" }, PAGE_LANGS.map(([v, l]) => el("button", { type: "button", "aria-pressed": String(d.lang === v), onclick: (e) => {
       if (msg.value === DEFAULT_MSG[d.lang]) { msg.value = DEFAULT_MSG[v]; d.message = msg.value; }
       d.lang = v; langSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); save();
     } }, l)));
@@ -124,7 +133,7 @@
       photoStep,
       el("div", { class: "step" },
         el("h2", {}, el("span", { class: "n" }, mode === "create" ? "4" : "3"), W.tr("Invitation", "निमंत्रण")),
-        el("div", { class: "field" }, el("span", { class: "label" }, W.tr("Page language", "पेज की भाषा")), langSeg, el("small", {}, W.tr("Guests can switch between Hindi and English on the page.", "मेहमान पेज पर हिंदी-English बदल सकते हैं।"))),
+        el("div", { class: "field" }, el("span", { class: "label" }, W.tr("Page language", "पेज की भाषा")), langSeg, el("small", {}, W.tr("Guests can switch between this language and English on the page.", "मेहमान पेज पर इस भाषा और English के बीच बदल सकते हैं।"))),
         field(W.tr("Short message", "छोटा संदेश"), msg),
         el("details", {}, el("summary", { style: "cursor:pointer;font-weight:600;margin-bottom:10px" }, W.tr("Family names (optional)", "परिवार के नाम (वैकल्पिक)")),
           field(W.tr("Bride's family", "वधू पक्ष"), input("brideFamily", { max: 160, extra: { placeholder: "Mr. & Mrs. Rakesh Sharma" } })),
@@ -177,7 +186,7 @@
       } finally { W.busy(btn, false); }
     });
     view.replaceChildren(el("div", { class: "sh-form" }, f.node,
-      el("p", { class: "muted small center" }, W.tr("By creating a page you agree that its details and photos are shown to anyone with the link. You can edit or delete it any time.", "पेज बनाने पर उसकी जानकारी और फ़ोटो लिंक वाले सभी लोग देख सकेंगे। आप कभी भी बदल या हटा सकते हैं।"), " ", el("a", { href: "/wedding/privacy.html" }, W.tr("Privacy", "गोपनीयता")))),
+      el("p", { class: "muted small center" }, W.tr("By creating a page you agree that its details and photos are shown to anyone with the link. You can edit or delete it any time.", "पेज बनाने पर उसकी जानकारी और फ़ोटो लिंक वाले सभी लोग देख सकेंगे। आप कभी भी बदल या हटा सकते हैं।"), " ", el("a", { href: W.SM ? `${W.PATHS.home}privacy/` : "/wedding/privacy.html" }, W.tr("Privacy", "गोपनीयता")))),
       el("div", { class: "submitbar" }, el("div", { class: "in" }, status, btn)));
     W.track("shaadi_open");
   }
@@ -190,7 +199,7 @@
     try { r = await W.api(`site?slug=${encodeURIComponent(slug)}&key=${encodeURIComponent(key)}`); }
     catch (e) {
       if (e.status === 404) forget(slug);
-      view.replaceChildren(el("div", { class: "wrap narrow center", style: "padding:50px 20px" }, el("h2", {}, e.status === 404 ? W.tr("This page doesn't exist any more", "यह पेज अब मौजूद नहीं है") : e.status === 403 ? W.tr("This edit link isn't valid", "यह एडिट लिंक सही नहीं है") : W.tr("Couldn't open your page", "आपका पेज नहीं खुला")), el("p", { class: "muted" }, e.message), el("a", { class: "btn", href: "/shaadi/" }, W.tr("Make a new page", "नया पेज बनाएँ"))));
+      view.replaceChildren(el("div", { class: "wrap narrow center", style: "padding:50px 20px" }, el("h2", {}, e.status === 404 ? W.tr("This page doesn't exist any more", "यह पेज अब मौजूद नहीं है") : e.status === 403 ? W.tr("This edit link isn't valid", "यह एडिट लिंक सही नहीं है") : W.tr("Couldn't open your page", "आपका पेज नहीं खुला")), el("p", { class: "muted" }, e.message), el("a", { class: "btn", href: W.PATHS.shaadi }, W.tr("Make a new page", "नया पेज बनाएँ"))));
       return;
     }
     remember(slug, key, `${r.site.bride} & ${r.site.groom}`);
@@ -206,6 +215,7 @@
     const shareSec = sec(W.tr("Share your page", "अपना पेज भेजें"),
       el("div", { class: "linkbox" }, el("span", {}, link.replace(/^https?:\/\//, "")), el("button", { class: "btn ghost small", type: "button", onclick: () => W.copy(link) }, W.tr("Copy", "कॉपी"))),
       el("div", { class: "stack" },
+        ["mr", "bn", "ta"].includes(site.lang) ? waInvite(site.lang, `${W.tr("Send invite on WhatsApp", "WhatsApp पर भेजें")} (${({ mr: "मराठी", bn: "বাংলা", ta: "தமிழ்" })[site.lang]})`) : null,
         waInvite("hinglish", W.tr("Send invite on WhatsApp (Hinglish)", "WhatsApp पर भेजें (Hinglish)")),
         waInvite("hi", W.tr("Send invite on WhatsApp (हिंदी)", "WhatsApp पर भेजें (हिंदी)")),
         waInvite("en", W.tr("Send invite on WhatsApp (English)", "WhatsApp पर भेजें (English)")),
@@ -219,7 +229,7 @@
       el("div", { style: "display:flex;gap:8px" }, gName, el("button", { class: "btn wa", type: "button", onclick: () => {
         const n = gName.value.trim(); if (!n) { gName.focus(); return; }
         W.track("shaadi_guest_invite");
-        W.openWhatsApp(W.inviteText(site, site.lang === "hi" ? "hi" : "hinglish", W.siteLink(slug, n), n));
+        W.openWhatsApp(W.inviteText(site, site.lang === "en" ? "hinglish" : site.lang, W.siteLink(slug, n), n));
       } }, W.tr("Send", "भेजें"))));
 
     // RSVP dashboard
@@ -292,7 +302,7 @@
     cardBtn.addEventListener("click", () => {
       const th = W.THEMES[site.theme] || W.THEMES.ivory;
       localStorage.setItem("ink-create-draft", JSON.stringify({ bride: site.bride, groom: site.groom, date: site.date, time: site.time, venue: site.venue }));
-      location.href = `/create/?type=invitation&style=${th.card}&lang=${site.lang === "hi" ? "hi" : "en"}`;
+      location.href = `${W.PATHS.create}?type=invitation&style=${th.card}&lang=${site.lang === "hi" ? "hi" : "en"}`;
     });
     const cardSec = sec(W.tr("Invitation card for WhatsApp", "WhatsApp के लिए निमंत्रण कार्ड"),
       el("p", { class: "muted small" }, W.tr("Open your details in Create to make a matching card or status image.", "Create में अपनी जानकारी के साथ कार्ड या स्टेटस बनाइए।")), cardBtn);

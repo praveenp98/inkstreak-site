@@ -2,7 +2,18 @@
 (function () {
   const host = location.hostname;
   const API = (host === "localhost" || host === "127.0.0.1") ? "http://localhost:8081" : "https://print.inkstreak.app";
-  const SITE = (host === "localhost" || host === "127.0.0.1") ? location.origin : "https://inkstreak.app";
+  // Shaadi Movie brand: on shaadimovie.com (and on the copies of the pages made for it, <html data-brand="sm">)
+  // the wedding website, cards and portraits are Shaadi Movie products, at /website/, /cards/ and /portraits/.
+  const SM = /(^|\.)shaadimovie\.com$/.test(host) || document.documentElement.dataset.brand === "sm";
+  const SM_BASE = location.pathname.startsWith("/movie/") ? "/movie" : "";
+  const SITE = (host === "localhost" || host === "127.0.0.1") ? location.origin : SM ? "https://shaadimovie.com" : "https://inkstreak.app";
+  const PATHS = SM ? { shaadi: `${SM_BASE}/website/`, create: `${SM_BASE}/cards/`, studio: `${SM_BASE}/portraits/`, home: `${SM_BASE}/` }
+    : { shaadi: "/shaadi/", create: "/create/", studio: "/studio/", home: "/wedding/" };
+  const BRAND_SWAP = [[/Inkstreak Shaadi/g, "Shaadi Movie Website"], [/Inkstreak Create/g, "Shaadi Movie Cards"], [/Inkstreak Studio/g, "Shaadi Movie Portraits"],
+    [/Inkstreak Wedding/g, "Shaadi Movie"], [/inkstreak\.app\/create/g, "shaadimovie.com"], [/inkstreak\.app/g, "shaadimovie.com"], [/inkstreak-/g, "shaadimovie-"], [/Inkstreak/g, "Shaadi Movie"],
+    [/इंकस्ट्रीक/g, "शादी मूवी"]];
+  /// Text in the right brand: unchanged on inkstreak.app, Shaadi Movie names on shaadimovie.com.
+  const brand = (t) => (SM && typeof t === "string" ? BRAND_SWAP.reduce((a, [re, to]) => a.replace(re, to), t) : t);
   // A random id kept on this phone. Free limits (posters, drafts) count per phone, because on Indian mobile
   // networks thousands of people can share one internet address. Not personal data; never sent to anyone else.
   function device() {
@@ -24,8 +35,8 @@
       studio_3: { product: "studio", credits: 3, rupees: 49, label: "3 photo transformations" },
       studio_10: { product: "studio", credits: 10, rupees: 99, label: "10 photo transformations" },
       studio_25: { product: "studio", credits: 25, rupees: 199, label: "25 photo transformations" },
-      shaadi_premium: { product: "shaadi", tier: "premium", rupees: 99, label: "Premium wedding invitation" },
-      shaadi_site: { product: "shaadi", tier: "microsite", rupees: 199, label: "Premium wedding microsite" },
+      shaadi_premium: { product: "shaadi", tier: "premium", rupees: 499, label: "Premium wedding invitation" },
+      shaadi_site: { product: "shaadi", tier: "microsite", rupees: 799, label: "Premium wedding microsite" },
     },
     features: { storage: false, payments: false, aiText: false, studio: null },
     freeCreatesPerDay: 10,
@@ -234,6 +245,14 @@
   // /movie/i18n/<lang>.js, a dictionary keyed by the English text (with {0}, {1} where a value goes in); anything it
   // lacks stays in English.
   const LKEY = "ink-wedding-ui", NATIVE = "ink-ui-native";
+  // Regional links: ?l=mr|bn|ta|hi|en, or a state page ?s=mh|wb|tn|up|pb|dl (same codes as the film's ads), open in that language.
+  const STATE_LANG = { mh: "mr", wb: "bn", tn: "ta", up: "hi", pb: "en", dl: "en" };
+  try {
+    const q = new URLSearchParams(location.search);
+    const want = (q.get("l") || STATE_LANG[(q.get("s") || "").toLowerCase()] || "").toLowerCase();
+    const ok = { en: 1, hi: 1, mr: 1, bn: 1, ta: 1 }[want === "hg" ? "en" : want] ? (want === "hg" ? "en" : want) : "";
+    if (ok) { localStorage.setItem(LKEY, ok); if (ok !== "en") localStorage.setItem(NATIVE, ok); }
+  } catch {}
   const REGIONAL = { mr: "मराठी", bn: "বাংলা", ta: "தமிழ்" };
   const I18N = (window.SM_I18N = window.SM_I18N || {});
   function uiLang() { return localStorage.getItem(LKEY) || ((navigator.language || "").startsWith("hi") ? "hi" : "en"); }
@@ -281,6 +300,21 @@
     document.querySelectorAll(".lang-toggle").forEach((b) => { b.textContent = l !== "en" ? "English" : REGIONAL[native] || "हिंदी"; });
   }
   function setupLangToggle(onChange) {
+    // the full picker (English, हिंदी, मराठी, বাংলা, தமிழ்), where the page has one
+    document.querySelectorAll("select.lang-pick").forEach((sel) => {
+      sel.value = uiLang() === "hg" ? "en" : uiLang();
+      sel.addEventListener("change", async () => {
+        const next = sel.value;
+        if (next !== "en") localStorage.setItem(NATIVE, next);
+        await loadLang(next);
+        localStorage.setItem(LKEY, next);
+        applyLang();
+        track("wedding_ui_lang", { lang: next });
+        onChange && onChange(next);
+      });
+    });
+    // opened in a regional language whose words aren't loaded yet: load them, then draw the page again
+    if (REGIONAL[uiLang()] && !I18N[uiLang()]) loadLang(uiLang()).then(() => { applyLang(); onChange && onChange(uiLang()); });
     document.querySelectorAll(".lang-toggle").forEach((b) => b.addEventListener("click", async () => {
       const l = uiLang(), native = localStorage.getItem(NATIVE);
       const next = l !== "en" ? "en" : REGIONAL[native] ? native : "hi";
@@ -359,14 +393,15 @@
   };
   function shareMessage(kind, lang, link) {
     const set = SHARE[kind] || SHARE.collection;
-    return (set[lang] || set.en).replace("{link}", link);
+    return brand((set[lang] || set.en).replace("{link}", link));
   }
   function waLink(text) { return `https://wa.me/?text=${encodeURIComponent(text)}`; }
-  function openWhatsApp(text) { window.open(waLink(text), "_blank", "noopener"); }
+  function openWhatsApp(text) { window.open(waLink(brand(text)), "_blank", "noopener"); }
 
   /// Shares an image to WhatsApp (or any app) where the phone allows it; otherwise downloads it
   /// and opens WhatsApp with the text, so the person can attach the saved picture.
   async function shareImage(blob, filename, text) {
+    filename = brand(filename); text = brand(text);
     const file = new File([blob], filename, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text }); return "shared"; }
@@ -379,6 +414,7 @@
   }
 
   function download(blob, filename) {
+    filename = brand(filename);
     const url = URL.createObjectURL(blob);
     const a = el("a", { href: url, download: filename });
     document.body.append(a); a.click(); a.remove();
@@ -418,7 +454,7 @@
     if (!iso) return "";
     const d = new Date(`${iso}T12:00:00`);
     if (isNaN(d)) return "";
-    const locale = lang === "hi" ? "hi-IN" : "en-IN";
+    const locale = ({ hi: "hi-IN", mr: "mr-IN", bn: "bn-IN", ta: "ta-IN" })[lang] || "en-IN";
     return d.toLocaleDateString(locale, { weekday: opts.weekday === false ? undefined : "long", day: "numeric", month: "long", year: "numeric" });
   }
   function formatTime(t, lang = "en") {
@@ -611,9 +647,12 @@
   };
 
   function inviteText(site, lang, link, guest) {
-    const date = formatDate(site.date, lang === "hi" ? "hi" : "en");
+    const date = formatDate(site.date, lang === "hinglish" ? "en" : lang);
     const venue = site.venue ? `\n📍 ${site.venue}` : "";
-    const g = guest ? (lang === "hi" ? `प्रिय ${guest},\n` : `Dear ${guest},\n`) : "";
+    const g = guest ? ({ hi: `प्रिय ${guest},\n`, mr: `प्रिय ${guest},\n`, bn: `প্রিয় ${guest},\n`, ta: `அன்புள்ள ${guest},\n` })[lang] || `Dear ${guest},\n` : "";
+    if (lang === "mr") return `${g}💌 ${site.bride} आणि ${site.groom} यांच्या शुभ विवाहासाठी आपण सादर आमंत्रित आहात\n📅 ${date}${venue}\n\nसंपूर्ण माहिती, ठिकाण आणि RSVP:\n${link}`;
+    if (lang === "bn") return `${g}💌 ${site.bride} ও ${site.groom}-এর শুভ বিবাহে আপনাকে সাদর আমন্ত্রণ\n📅 ${date}${venue}\n\nবিস্তারিত, ঠিকানা ও RSVP:\n${link}`;
+    if (lang === "ta") return `${g}💌 ${site.bride} - ${site.groom} திருமணத்திற்கு உங்களை அன்புடன் அழைக்கிறோம்\n📅 ${date}${venue}\n\nமுழு விவரம், இடம் மற்றும் RSVP:\n${link}`;
     if (lang === "hi") return `${g}💌 ${site.bride} और ${site.groom} के शुभ विवाह में आप सादर आमंत्रित हैं\n📅 ${date}${venue}\n\nपूरी जानकारी, लोकेशन और RSVP:\n${link}`;
     if (lang === "hinglish") return `${g}💌 ${site.bride} aur ${site.groom} ki shaadi mein aap sab aamantrit hain!\n📅 ${date}${venue}\n\nDetails, location aur RSVP:\n${link}`;
     return `${g}💌 You're invited to the wedding of ${site.bride} & ${site.groom}\n📅 ${date}${venue}\n\nDetails, location & RSVP:\n${link}`;
@@ -659,10 +698,25 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
   }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  // On shaadimovie.com, any text the pages write later (prices sheets, the guest page, toasts) says Shaadi Movie too.
+  if (SM) {
+    const fix = (n) => {
+      if (n.nodeType === 3) { if (/Inkstreak|इंकस्ट्रीक|inkstreak\.app/.test(n.nodeValue)) n.nodeValue = brand(n.nodeValue); return; }
+      if (n.nodeType !== 1) return;
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+      for (let t = w.nextNode(); t; t = w.nextNode()) if (/Inkstreak|इंकस्ट्रीक|inkstreak\.app/.test(t.nodeValue)) t.nodeValue = brand(t.nodeValue);
+      n.querySelectorAll?.("[href*='inkstreak.app'],[title*='Inkstreak'],[aria-label*='Inkstreak'],[placeholder*='Inkstreak']").forEach((e) => {
+        for (const a of ["href", "title", "aria-label", "placeholder"]) if (e.getAttribute(a)) e.setAttribute(a, brand(e.getAttribute(a)));
+      });
+    };
+    const start = () => { fix(document.body); new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(fix); if (m.type === "characterData") fix(m.target); })).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+    const t0 = document.title; if (/Inkstreak/.test(t0)) document.title = brand(t0);
+  }
 })();

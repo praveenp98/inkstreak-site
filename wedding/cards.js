@@ -530,7 +530,7 @@
   }
 
   function watermark(ctx, W, H, dark) {
-    const text = "Made free on inkstreak.app/create";
+    const text = window.Wedding?.SM ? "shaadimovie.com" : "Made free on inkstreak.app/create";
     ctx.save();
     ctx.font = `600 30px "Mukta", sans-serif`;
     try { ctx.letterSpacing = "0px"; } catch {}

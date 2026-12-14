@@ -1487,6 +1487,10 @@
       extraCard("movie_look_live", T("Living poster", "चलता-फिरता पोस्टर", "Living poster"),
         T("This First Look comes alive: a 5-second moving poster for WhatsApp status and Instagram. Ready in a few minutes. (The clip shown is a sample.)", "यही पहली झलक जीवंत: WhatsApp स्टेटस और Instagram के लिए 5 सेकंड का चलता पोस्टर। कुछ मिनट में तैयार। (दिखाई गई क्लिप एक नमूना है।)", "Yahi Pehli Jhalak zinda ho uthegi: WhatsApp status aur Instagram ke liye 5 second ka moving poster. Kuch minute mein ready. (Dikhayi gayi clip ek sample hai.)"),
         vid, 249),
+      // next step up: their own wedding website (free to start; premium ₹499), opened in the same language
+      el("a", { class: "xnext", href: `${W.PATHS.shaadi}?l=${cur === "hg" ? "en" : cur}`, onclick: () => W.track("movie_extra_website", {}) },
+        el("b", {}, T("Wedding website for your guests", "मेहमानों के लिए शादी की वेबसाइट", "Guests ke liye shaadi ki website")),
+        el("span", {}, T(`Events, map, photos and RSVP on your own link. Free to start; premium ₹${extraPrice("shaadi_premium", 499)}.`, `कार्यक्रम, नक्शा, फ़ोटो और RSVP आपके अपने लिंक पर। शुरू करना मुफ़्त; प्रीमियम ₹${extraPrice("shaadi_premium", 499)}।`, `Events, map, photos aur RSVP aapke apne link par. Shuru karna free; premium ₹${extraPrice("shaadi_premium", 499)}.`)), " →"),
       el("button", { type: "button", class: "linkbtn", onclick: () => { close(); W.track("movie_extra_skip", {}); shareMarked(); } },
         T("Share the preview with the watermark", "वॉटरमार्क वाला प्रीव्यू भेजें", "Watermark wala preview bhejo")));
   }
