@@ -90,6 +90,11 @@
   const filmLang = (l) => (l === "hg" ? "hinglish" : l); // what the scriptwriter calls it
 
   // ---------- saved draft ----------
+  // ?new=1 starts a fresh film (a creator making one for their next couple): only the email and number are kept.
+  if (new URLSearchParams(location.search).get("new") === "1") {
+    try { const old = JSON.parse(localStorage.getItem(DRAFT) || "{}"); localStorage.setItem(DRAFT, JSON.stringify({ contact: old.contact || { cc: "+91" } })); localStorage.removeItem(K("ink-movie-extra", "ink-anniv-extra")); } catch {}
+    try { const u = new URL(location.href); u.searchParams.delete("new"); history.replaceState(null, "", u); } catch {}
+  }
   const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, crop: {}, minutes: 0.75, format: "vertical", lang: "", contact: { cc: "+91" }, consent: false, jhalak: null },
     JSON.parse(localStorage.getItem(DRAFT) || "{}"));
   state.picks = state.picks || {}; state.notes = state.notes || {}; state.answers = state.answers || {}; state.crop = state.crop || {};
@@ -241,6 +246,8 @@
     use.focus();
     return true;
   }
+  // The code to send with a First Look: a creator gets one First Look per couple (the server checks the code).
+  const lookCode = () => { if (state.code) return state.code; try { return JSON.parse(localStorage.getItem("sm-partner") || "{}").code || ""; } catch { return ""; } };
   async function applyCode(code, quiet) {
     code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
     if (!code) return T("Type a code first.", "पहले कोड लिखें।", "Pehle code likhein.");
@@ -248,6 +255,8 @@
       const r = await W.api(`code?code=${encodeURIComponent(code)}`);
       if (!r.ok) throw new Error(r.error);
       codePrices = r.prices; state.code = r.code; save();
+      // A creator's code (shaadimovie.com/creators/) stays on this phone for every film they make.
+      if (r.creator) try { localStorage.setItem("sm-partner", JSON.stringify({ ...JSON.parse(localStorage.getItem("sm-partner") || "{}"), code: r.code, at: Date.now() })); } catch {}
       W.track("movie_code_applied", { code: r.code });
       return "";
     } catch (e) {
@@ -1303,7 +1312,7 @@
   /// they carry on (and the First Look screen is skipped, because the server needs the saved lead).
   async function saveLead() {
     const phone = phoneOut();
-    const key = JSON.stringify([phone, emailOf(), state.remind]);
+    const key = JSON.stringify([phone, emailOf(), state.remind, `${A.bride || ""}&${A.groom || ""}`]); // new names, new lead: a creator's next couple gets their own First Look
     if (state.leadFor === key && state.lead) return;
     try {
       const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(ANNIV ? { kind: "anniversary" } : {}) } });
@@ -1334,7 +1343,7 @@
     jBusy = true; jStart = Date.now(); redrawJhalak();
     W.track("movie_jhalak_request", { look: A.look });
     try {
-      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
+      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
       state.jhalak = { status: "ok", image: r.image, ...(opts.redo ? { redone: true, firstImage: state.jhalak?.image || "" } : {}) };
       W.track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
     } catch (e) {
@@ -1587,7 +1596,7 @@
   const FIX_TAGS = [["skin", "Skin colour", "त्वचा का रंग", "Skin ka rang"], ["face", "Face", "चेहरा", "Chehra"], ["hair_face", "Glasses / beard", "चश्मा / दाढ़ी", "Chashma / daadhi"],
     ["hair", "Hair", "बाल", "Baal"], ["age", "Age", "उम्र", "Umar"], ["body", "Body", "शरीर", "Shareer"]];
   async function sendLikeness(fb) {
-    return W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, look: A.look, feedback: fb } });
+    return W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), look: A.look, feedback: fb } });
   }
   // A "Not quite" also goes into the film: the same notes field as the photos step (max 120 letters each).
   function noteForFilm(fb) {

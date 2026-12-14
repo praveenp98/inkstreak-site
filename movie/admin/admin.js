@@ -44,6 +44,7 @@
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); creators(); } }, "Creators"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); where(); } }, "Where from"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
@@ -52,7 +53,7 @@
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status),
             o.auto === "held" ? el("div", { class: "small" }, "⚠ held by the automatic check") : autoBusy(o) && o.status !== "delivered" ? el("div", { class: "small muted" }, "finishing by itself") : o.auto === "delivered" && o.status === "delivered" ? el("div", { class: "small muted" }, "sent automatically") : null,
             o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null, o.refundReq ? el("div", { class: "small over" }, `💸 refund asked: ${o.refundReq.reason}`) : null, o.approval && !o.approval.approvedAt && o.status === "approval" ? el("div", { class: "small muted" }, "waiting for them to approve the characters") : null),
-          el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || ""), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
+          el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || "", o.creator ? el("div", { class: "small muted" }, `creator ${o.creator}${o.unbranded ? " · no end card" : ""}`) : null), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
   }
@@ -225,6 +226,43 @@
           el("td", { class: r.owed > 0 ? "over" : "" }, el("b", {}, rs(r.owed)), r.owed < 0 ? el("div", { class: "small" }, "paid ahead") : null),
           el("td", {}, payForm(r)))))
         : el("p", {}, "No partner orders yet."));
+  }
+
+  // Creators (wholesale): applications from shaadimovie.com/creators/ and approved creators. Approving makes the
+  // creator's own code (40% off films). Nothing is sent to them: write to them yourself with the code.
+  async function creators(data) {
+    clearTimeout(timer);
+    if (!data) { app.replaceChildren(el("p", {}, "Loading…")); data = await call("movie-admin?creators=1"); }
+    const { pct, apps, creators: list } = data;
+    const rs = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+    const act = async (body, btn) => { if (btn) btn.disabled = true; try { creators(await call("movie-admin", body)); toast("Saved."); } catch (e) { if (btn) btn.disabled = false; toast(e.message); } };
+    const contact = (x) => el("div", { class: "small" }, x.email, x.phone ? ` · ${x.phone}` : "", x.insta ? " · " : "", x.insta ? (/^@?[A-Za-z0-9._]+$/.test(x.insta) ? el("a", { href: `https://www.instagram.com/${x.insta.replace(/^@/, "")}/`, target: "_blank", rel: "noopener" }, x.insta) : x.insta) : "");
+    const mailTo = (c) => `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Your Shaadi Movie creator code")}&body=${encodeURIComponent(`Hi ${c.name},\n\nThanks for applying. Your creator code is ${c.code}: it takes ${pct}% off every Shaadi Movie film.\n\nOpen this link once on your phone and the code stays saved: https://shaadimovie.com/?code=${c.code}\nFor each new couple, start fresh here: https://shaadimovie.com/?new=1\n${c.unbranded ? "\nYour films will be made without the Shaadi Movie end card.\n" : ""}\nPlease don't post the code publicly.\n\nShaadi Movie`)}`;
+    const pending = apps.filter((a) => !a.code);
+    const appRow = (a) => {
+      const code = el("input", { type: "text", maxlength: "24", placeholder: "code (optional)", style: "width:130px;text-transform:uppercase" });
+      const nb = el("input", { type: "checkbox", checked: Boolean(a.unbranded) });
+      const ok = el("button", { class: "btn small", type: "button", onclick: () => { if (confirm(`Approve ${a.name}? This makes their ${pct}%-off code.`)) act({ action: "creatorapprove", app: a.id, code: code.value.trim(), unbranded: nb.checked }, ok); } }, "Approve");
+      const no = el("button", { class: "btn ghost small", type: "button", onclick: () => act({ action: "creatordecline", app: a.id }, no) }, a.status === "declined" ? "Undo decline" : "Decline");
+      return el("tr", { style: a.status === "declined" ? "opacity:.55" : "" },
+        el("td", {}, el("b", {}, a.name), el("div", { class: "small muted" }, `${a.work}${a.city ? `, ${a.city}` : ""} · ${when(a.at)}`), contact(a), a.note ? el("div", { class: "small" }, `“${a.note}”`) : null),
+        el("td", {}, a.perMonth || ""),
+        el("td", {}, a.unbranded ? "asks for no end card" : ""),
+        el("td", {}, a.status === "declined" ? el("div", { class: "small" }, "declined") : el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" }, code, el("label", { class: "small" }, nb, " no end card"), ok), no));
+    };
+    const crRow = (c) => el("tr", { style: c.active === false ? "opacity:.55" : "" },
+      el("td", {}, el("b", {}, c.code), el("div", {}, c.name), contact(c), el("div", { class: "small muted" }, `approved ${when(c.approvedAt)}`)),
+      el("td", {}, String(c.films)), el("td", {}, rs(c.rupees)),
+      el("td", {}, el("label", { class: "small" }, el("input", { type: "checkbox", checked: Boolean(c.unbranded), onchange: (e) => act({ action: "creatorset", code: c.code, unbranded: e.target.checked }) }), " films without our end card")),
+      el("td", {}, el("label", { class: "small" }, el("input", { type: "checkbox", checked: c.active !== false, onchange: (e) => { if (e.target.checked || confirm(`Switch off ${c.code}? It stops working at once.`)) act({ action: "creatorset", code: c.code, active: e.target.checked }); else e.target.checked = true; } }), " code works")),
+      el("td", {}, el("a", { class: "small", href: mailTo(c) }, "Write the code email")));
+    app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "Creators"),
+      el("p", { class: "muted" }, `Applications from shaadimovie.com/creators/. Approving makes the creator's own code: ${pct}% off every film length (not the video invite). Nothing is sent to them: use "Write the code email" to send it yourself. "Films without our end card" applies to films paid after you switch it on.`),
+      el("h2", {}, `Applications (${pending.filter((a) => a.status !== "declined").length} waiting)`),
+      pending.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Who", "Films a month", "Branding", "Approve"].map((t) => el("th", {}, t))), ...pending.map(appRow)) : el("p", {}, "No applications waiting."),
+      el("h2", {}, `Approved creators (${list.length})`),
+      list.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Creator", "Paid films", "Paid to us", "End card", "Code", ""].map((t) => el("th", {}, t))), ...list.map(crRow)) : el("p", {}, "None yet."));
   }
 
   // People who gave their number before their free First Look. Follow up by hand, and only with "remind me" ticked.
