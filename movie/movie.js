@@ -1447,7 +1447,7 @@
     return box;
   }
   // ---------- after the First Look: the clean HD posters (₹99) and the living poster (₹249) ----------
-  // The free First Look carries a big PREVIEW watermark. "Send it on WhatsApp" first offers the clean copy; the
+  // The free First Look carries a big shaadimovie.com watermark. "Send it on WhatsApp" first offers the clean copy; the
   // watermarked one can still be shared (a small link). What they pay counts toward their film (server: order.js).
   const extraPrice = (sku, d) => cfg?.prices?.[sku]?.rupees || d;
   let extras = null, extrasTimer = 0;
