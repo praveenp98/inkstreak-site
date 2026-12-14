@@ -2103,6 +2103,41 @@
     if (left === 2) return T("🎁 Just 2 more, then your free First Look.", "🎁 बस 2 और, फिर आपकी मुफ़्त पहली झलक।", "🎁 Bas 2 aur, phir aapki free Pehli Jhalak.");
     return T(`🎁 ${left} questions to your free First Look.`, `🎁 आपकी मुफ़्त पहली झलक तक ${left} सवाल।`, `🎁 Aapki free Pehli Jhalak tak ${left} sawaal.`);
   }
+  // The first time a screen opens it unfolds like someone talking: the lead-in is "typed" (three dots), then the
+  // question, then the answers one by one, with gaps that shrink so it reads as one wave, all in within ~1.5s.
+  // Seen screens (going back, a redraw) appear at once. Everything is tappable as soon as it shows.
+  const revealed = new Set();
+  let revealTimer = 0;
+  function reveal(s) {
+    clearTimeout(revealTimer);
+    body.querySelectorAll(".rv").forEach((n) => n.classList.remove("rv"));
+    if (revealed.has(s.id)) return;
+    revealed.add(s.id);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    // the lines in reading order; a list of answers counts each answer as its own line
+    const parts = [];
+    for (const n of body.children) {
+      if (n.matches(".fl-near")) parts.push(...n.children);
+      else if (n.matches(".picks, .chips") && n.children.length) parts.push(...n.children);
+      else parts.push(n);
+    }
+    const say = parts[0]?.matches?.(".say") ? parts.shift() : null;
+    let t = 0;
+    if (say) {
+      const words = [...say.childNodes];
+      say.replaceChildren(el("span", { class: "typing", "aria-label": "…" }, el("i"), el("i"), el("i")));
+      t = 450;
+      revealTimer = setTimeout(() => { say.replaceChildren(...words); say.classList.add("rv"); say.style.setProperty("--d", "0ms"); }, t);
+      t += 140;
+    }
+    let gap = 120;
+    parts.forEach((n) => {
+      if (!(n instanceof HTMLElement)) return;
+      n.style.setProperty("--d", `${Math.min(t, 1450)}ms`);
+      n.classList.add("rv");
+      t += gap; gap = Math.max(45, Math.round(gap * 0.82));
+    });
+  }
   function show(i) {
     at = Math.max(0, Math.min(STEPS.length - 1, i));
     if (STEPS[at].when && !STEPS[at].when()) return show(at + 1);
@@ -2117,6 +2152,7 @@
     }
     const said = leadIn(s);
     if (said) body.prepend(el("p", { class: "say" }, said));
+    reveal(s);
     document.querySelector(".wz-back").style.visibility = at === 0 ? "hidden" : "visible";
     document.querySelector(".wz-top").hidden = Boolean(s.top); // no progress bar before anything is asked
     drawDots(s);
