@@ -1525,7 +1525,7 @@
     return el("div", { class: "xcard" }, media, el("div", { class: "xcard-body" }, el("b", {}, title), el("p", {}, line), more || null, btn));
   }
   function extrasSheet(src, shareMarked) {
-    W.track("movie_extra_sheet", { gift: gift() });
+    W.track("movie_extra_sheet", { gift: gift() }); W.tally("sheet");
     const vid = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", src: "/movie/samples/living-royal.mp4", poster: "/movie/samples/living-royal.webp" });
     vid.muted = true;
     const { close } = W.sheet(T("Share it without the watermark", "बिना वॉटरमार्क के भेजें", "Bina watermark ke bhejo"),
@@ -1545,7 +1545,7 @@
       married() ? null : el("a", { class: "xnext", href: `${W.PATHS.shaadi}?l=${cur === "hg" ? "en" : cur}`, onclick: () => W.track("movie_extra_website", {}) },
         el("b", {}, T("Wedding website for your guests", "मेहमानों के लिए शादी की वेबसाइट", "Guests ke liye shaadi ki website")),
         el("span", {}, T(`Events, map, photos and RSVP on your own link. Free to start; premium ₹${extraPrice("shaadi_premium", 499)}.`, `कार्यक्रम, नक्शा, फ़ोटो और RSVP आपके अपने लिंक पर। शुरू करना मुफ़्त; प्रीमियम ₹${extraPrice("shaadi_premium", 499)}।`, `Events, map, photos aur RSVP aapke apne link par. Shuru karna free; premium ₹${extraPrice("shaadi_premium", 499)}.`)), " →"),
-      el("button", { type: "button", class: "linkbtn", onclick: () => { close(); W.track("movie_extra_skip", {}); shareMarked(); } },
+      el("button", { type: "button", class: "linkbtn", onclick: () => { close(); W.track("movie_extra_skip", {}); W.tally("skip"); shareMarked(); } },
         T("Share the preview with the watermark", "वॉटरमार्क वाला प्रीव्यू भेजें", "Watermark wala preview bhejo")));
   }
   // What they bought, with save and share buttons (asks the server again while it's being made)
@@ -1553,7 +1553,7 @@
     if (!extras || (!extras.hd && !extras.live)) return null;
     const box = el("div", { class: "xmade" });
     const saveShare = (url, name) => el("button", { type: "button", class: "btn wa block" }, svg("wa", 22), T("Share on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"));
-    const wire = (b, url, name) => { b.onclick = async () => { W.track("movie_extra_share", { name }); try { const blob = await (await fetch(url)).blob(); await W.shareImage(blob, name, shareText()); } catch { window.open(url, "_blank"); } }; return b; };
+    const wire = (b, url, name) => { b.onclick = async () => { W.track("movie_extra_share", { name }); try { const blob = await (await fetch(url)).blob(); const r = await W.shareImage(blob, name, shareText()); if (r === "shared" || r === "downloaded") W.tally(r === "shared" ? "hd_shared" : "hd_saved"); } catch { window.open(url, "_blank"); } }; return b; };
     const making = (what) => el("div", { class: "notice" }, el("span", { class: "spin" }), " ", what);
     if (extras.hd) box.append(el("h3", {}, T("Your HD posters", "आपके HD पोस्टर", "Aapke HD posters")),
       extras.hd.status === "done" ? el("div", { class: "xgrid" }, ...extras.hd.images.map((u, i) => el("figure", {}, el("img", { src: u, alt: "" }), wire(saveShare(), u, `shaadi-poster-${i + 1}.jpg`))))
@@ -1567,6 +1567,7 @@
     return box;
   }
 
+  const seenLooks = new Set(); // First Looks already counted as seen on this page load
   function renderJhalak() {
     inviteCredit();
     const j = state.jhalak || {};
@@ -1578,7 +1579,7 @@
     // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
     // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
     const shareMarked = async (src, btn) => {
-      W.track("movie_jhalak_share", {});
+      W.track("movie_jhalak_share", {}); W.tally("tap");
       const text = shareText();
       let blob = posterReady.get(`${src}|${coupleNames()}|${state.lang}|${posterTitle()}`);
       if (!blob) {
@@ -1586,7 +1587,10 @@
         try { blob = await jhalakPoster(src).catch(async () => (await fetch(src)).blob()); } catch { blob = null; } finally { if (btn) btn.disabled = false; }
       }
       if (!blob) return toast(T("Couldn't get the picture. Please try again.", "फ़ोटो नहीं मिली। फिर से कोशिश करें।", "Photo nahi mili. Phir se try karein."));
-      await W.shareImage(blob, K("our-shaadi-film.jpg", "anniversary-film.jpg"), text).catch(() => {});
+      // what really happened: the share sheet finished, was closed, or (no share sheet) the picture was saved
+      const result = await W.shareImage(blob, K("our-shaadi-film.jpg", "anniversary-film.jpg"), text).catch(() => "failed");
+      const ev = result === "downloaded" ? "saved" : result;
+      W.track("movie_jhalak_share_done", { result: ev }); W.tally(ev);
     };
     // Already bought the HD posters: share those. Otherwise the clean copy is offered first (extrasSheet).
     const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), (ev) => {
@@ -1598,6 +1602,7 @@
     });
     const redraw = () => { const live = document.querySelector("#wz-body .jhalak"); if (!live || STEPS[at]?.id !== "jhalak") return; const old = live.querySelector(".xmade"), v = extrasView(redraw); if (old) old.replaceWith(...(v ? [v] : [])); else if (v) live.prepend(v); };
     if (!extras && state.lead) loadExtras(redraw);
+    if (!jBusy && j.image && (j.status === "ok" || j.status === "limit") && !seenLooks.has(j.image)) { seenLooks.add(j.image); W.tally("shown"); }
     if (jBusy) slot.append(progressView());
     else if (j.status === "check") slot.append(...photoCheckView(j, cont));
     else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), orderNow(), cont);
@@ -2039,7 +2044,13 @@
     box.replaceChildren(...GROUPS.map((g, i) => el("li", { class: i < s.group ? "done" : i === s.group ? "now" : "", "aria-current": i === s.group ? "step" : null }, el("span", { class: "sr" }, L(g)))));
     let cap = document.querySelector(".dots-cap");
     if (!cap) { cap = el("span", { class: "dots-cap", "aria-hidden": "true" }); box.after(cap); }
-    cap.textContent = `${L(GROUPS[s.group] || GROUPS[0])} ${s.group + 1}/${GROUPS.length}`;
+    // In the story the line counts its questions ("Kahani 2/4"); elsewhere the part of the whole ("Photos 2/7").
+    const qs = s.story ? STEPS.filter(counted) : [];
+    const k = qs.indexOf(FOLLOW_UP[s.id] ? STEPS.find((x) => x.id === FOLLOW_UP[s.id]) : s);
+    cap.textContent = k >= 0 && qs.length > 1 ? `${L(GROUPS[s.group])} ${k + 1}/${qs.length}` : `${L(GROUPS[s.group] || GROUPS[0])} ${s.group + 1}/${GROUPS.length}`;
+    // the story's part of the bar fills question by question
+    const now = box.querySelector("li.now");
+    if (now) now.style.setProperty("--p", k >= 0 && qs.length ? `${Math.round(((k + 1) / qs.length) * 100)}%` : "50%");
   }
   // One short line above each question that answers what they just told us, so the screens read like one
   // conversation instead of separate forms.
@@ -2066,16 +2077,43 @@
       : T("Now your story 💛 Tap an answer or write your own: real details become the film's scenes.", "अब आपकी कहानी 💛 जवाब चुनें या अपने शब्दों में लिखें: असली बातें ही फ़िल्म के सीन बनती हैं।", "Ab aapki kahani 💛 Jawab chunein ya apne shabdon mein likhein: asli baatein hi film ke scenes banti hain.");
     return "";
   }
+  // A follow-up ("where exactly?") belongs to the question before it: it isn't counted as one more question.
+  const FOLLOW_UP = { metMore: "met" };
+  const counted = (x) => x.story && !FOLLOW_UP[x.id] && (!x.when || x.when());
+  // What this answer turns into in the film (only what the script really does with it).
+  function storyWhy(s) {
+    const them = gift();
+    return ({
+      met: T("🎬 Your answer becomes the film's first scene.", "🎬 आपका जवाब फ़िल्म का पहला सीन बनेगा।", "🎬 Aapka jawab film ka pehla scene banega."),
+      married: T("🎬 Your answer becomes the film's first scene.", "🎬 आपका जवाब फ़िल्म का पहला सीन बनेगा।", "🎬 Aapka jawab film ka pehla scene banega."),
+      metMore: T("🎬 Small details like this make the scene feel real.", "🎬 ऐसी छोटी बातें ही सीन को असली बनाती हैं।", "🎬 Aisi chhoti baatein hi scene ko asli banati hain."),
+      spark: T("🎬 This becomes a scene of its own.", "🎬 यह फ़िल्म में अपना एक सीन बनेगा।", "🎬 Yeh film mein apna ek scene banega."),
+      proposal: T("🎬 This becomes one of the film's big moments.", "🎬 यह फ़िल्म का एक बड़ा पल बनेगा।", "🎬 Yeh film ka ek bada pal banega."),
+      families: T("🎬 This becomes the family scene.", "🎬 इससे फ़िल्म का फ़ैमिली सीन बनेगा।", "🎬 Isse film ka family scene banega."),
+      early: T("🎬 These years become the heart of the film.", "🎬 ये साल फ़िल्म का दिल बनेंगे।", "🎬 Yeh saal film ka dil banenge."),
+      family: T("🎬 The film's family scene is built from this.", "🎬 फ़िल्म का फ़ैमिली सीन इसी से बनेगा।", "🎬 Film ka family scene isi se banega."),
+      known: them ? T("🎬 Little habits like these make the film feel like them.", "🎬 ऐसी छोटी आदतें ही फ़िल्म को उनका बनाती हैं।", "🎬 Aisi chhoti aadatein hi film ko unka banati hain.")
+        : T("🎬 Little habits like these make the film feel like you.", "🎬 ऐसी छोटी आदतें ही फ़िल्म को आपका बनाती हैं।", "🎬 Aisi chhoti aadatein hi film ko aapka banati hain."),
+      familyMsg: T("🎬 These become the film's closing words.", "🎬 यही फ़िल्म के आख़िरी शब्द बनेंगे।", "🎬 Yahi film ke aakhri shabd banenge."),
+    })[s.id] || "";
+  }
+  // How near the free First Look is, said a little differently as it gets closer.
+  function storyLeft(left) {
+    if (left === 1) return T("🎁 Last question! Then your free First Look.", "🎁 आख़िरी सवाल! फिर आपकी मुफ़्त पहली झलक।", "🎁 Aakhri sawaal! Phir aapki free Pehli Jhalak.");
+    if (left === 2) return T("🎁 Just 2 more, then your free First Look.", "🎁 बस 2 और, फिर आपकी मुफ़्त पहली झलक।", "🎁 Bas 2 aur, phir aapki free Pehli Jhalak.");
+    return T(`🎁 ${left} questions to your free First Look.`, `🎁 आपकी मुफ़्त पहली झलक तक ${left} सवाल।`, `🎁 Aapki free Pehli Jhalak tak ${left} sawaal.`);
+  }
   function show(i) {
     at = Math.max(0, Math.min(STEPS.length - 1, i));
     if (STEPS[at].when && !STEPS[at].when()) return show(at + 1);
     const s = STEPS[at];
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
-    if (s.story) { // how far the free First Look is: it comes right after the story
+    if (s.story) { // each question says what the answer becomes, and how near the free First Look is
       const fl = STEPS.findIndex((x) => x.id === "jhalak");
-      const left = STEPS.slice(at, fl).filter((x) => x.story && (!x.when || x.when())).length;
-      if (fl > at && left > 0 && !state.jhalak?.image) body.prepend(el("p", { class: "fl-near" }, left === 1 ? T("🎁 Last question, then your free First Look", "🎁 आख़िरी सवाल, फिर आपकी मुफ़्त पहली झलक", "🎁 Aakhri sawaal, phir aapki free Pehli Jhalak")
-        : T(`🎁 ${left} questions to your free First Look`, `🎁 आपकी मुफ़्त पहली झलक तक ${left} सवाल`, `🎁 Aapki free Pehli Jhalak tak ${left} sawaal`)));
+      const left = STEPS.slice(at, fl).filter(counted).length;
+      const near = fl > at && left > 0 && !state.jhalak?.image;
+      const why = storyWhy(s);
+      if (why || near) body.prepend(el("div", { class: "fl-near" }, why ? el("span", { class: "fl-why" }, why) : null, near ? el("span", { class: "fl-left" }, storyLeft(left)) : null));
     }
     const said = leadIn(s);
     if (said) body.prepend(el("p", { class: "say" }, said));

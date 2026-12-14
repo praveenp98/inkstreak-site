@@ -324,7 +324,24 @@
           ...rows.map((r) => el("tr", {}, cell(r.label, r.label === "Today"), cell(`${rs(r.inr)}${r.est ? " (est.)" : ""}`, true),
             cell(r.sp.first || r.sp.retry || r.sp.redo ? `${r.pics} (${[r.sp.retry ? `${r.sp.retry} 2nd try` : "", r.sp.redo ? `${r.sp.redo} fix-up` : "", r.sp.check ? `${r.sp.check} photo checks` : ""].filter(Boolean).join(", ") || "first tries"})` : String(r.pics)),
             cell(String(r.leads)), cell(String(r.made)), cell(String(r.liked)), cell(String(r.started)), cell(String(r.paid), r.paid > 0)))),
-        el("div", {}, `Last 7 days: ${rs(tot.inr)} on ${tot.made} First Looks, ${tot.paid} paid${tot.paid ? ` (${rs(tot.inr / tot.paid)} of First Looks per paying couple)` : ""}. Leads are counted on the day they gave their email.`));
+        el("div", {}, `Last 7 days: ${rs(tot.inr)} on ${tot.made} First Looks, ${tot.paid} paid${tot.paid ? ` (${rs(tot.inr / tot.paid)} of First Looks per paying couple)` : ""}. Leads are counted on the day they gave their email.`),
+        shareTable(f, rows));
+    };
+    // What people did with their First Look (counted from Dec 15, 2026; numbers only, nothing about the person)
+    const shareTable = (f, rows) => {
+      if (!f.shares) return null;
+      const cols = [["shown", "Saw their First Look"], ["tap", "Tapped “Send on WhatsApp”"], ["sheet", "Saw ₹99/₹249 offer"], ["skip", "Chose free (watermark)"],
+        ["shared", "Shared (picked an app)"], ["saved", "Saved picture to phone"], ["cancelled", "Closed share without sending"], ["failed", "Share error"], ["hd_shared", "Shared bought HD/living"], ["opened", "Opened a shared link"]];
+      const cell = (v, b) => el("td", { style: `padding:2px 10px 2px 0;${b ? "font-weight:600" : ""}` }, v);
+      const sum = (k) => f.shares.reduce((a, d) => a + (d[k] || 0), 0);
+      const pct = (a, b) => (b ? ` (${Math.round((a / b) * 100)}%)` : "");
+      return el("div", { style: "margin-top:12px" },
+        el("b", {}, "What people did with their First Look"),
+        el("table", { style: "margin:6px 0;border-collapse:collapse;font-size:.9rem" },
+          el("tr", {}, el("th", { style: "text-align:left;padding:2px 10px 2px 0" }, "Day"), ...cols.map(([, t]) => el("th", { style: "text-align:left;padding:2px 10px 2px 0" }, t))),
+          ...f.shares.map((d, i) => el("tr", {}, cell(rows[i]?.label || "", i === 0), ...cols.map(([k]) => cell(String(d[k] || 0), k === "shared" || k === "saved"))))),
+        el("div", {}, `Last 7 days: ${sum("shown")} saw one, ${sum("tap")} tapped share${pct(sum("tap"), sum("shown"))}, ${sum("shared") + sum("saved")} really shared or saved it${pct(sum("shared") + sum("saved"), sum("shown"))}.`),
+        el("small", { class: "muted" }, "“Shared” = the phone's share menu finished with an app picked; phones don't tell us if the message was then sent. “Saved” = phones without a share menu download the picture and open WhatsApp. Counted from Dec 15, 2026; owner devices (?notrack=1) aren't counted."));
     };
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "First Look leads"), likeLine,

@@ -647,3 +647,10 @@ details.more.looks-more,details.more.extra-more{margin:var(--sp-3) 0;padding:var
 details.more.looks-more>summary,details.more.extra-more>summary{cursor:pointer;font-weight:600;line-height:1.4}
 details.more.looks-more[open]>summary,details.more.extra-more[open]>summary{margin-bottom:var(--sp-3)}
 details.more .extra{margin:0;border:0;padding:0;background:none}
+
+/* story questions: what the answer becomes, then how near the First Look is */
+.fl-near{display:flex;flex-direction:column;gap:2px}
+.fl-near .fl-why{color:var(--c-text-2);font-weight:500}
+.fl-near .fl-left{color:var(--c-gold-deep);font-weight:600}
+/* the current part of the bar fills as the story's questions are answered */
+.dots li.now{opacity:1;background:linear-gradient(90deg,var(--c-accent) var(--p,100%),var(--c-line) var(--p,100%))}
