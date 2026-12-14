@@ -22,15 +22,18 @@
 (async () => {
   const q = new URLSearchParams(location.search);
   const h = document.getElementById("h"), p = document.getElementById("p");
-  const hi = (navigator.language || "").startsWith("hi");
+  // their language: Hindi, Marathi, Bengali, Tamil or English (regional words load from /movie/i18n/)
+  const W = Wedding, ui = W.uiLang(), hi = ui === "hi" || (!localStorage.getItem("ink-wedding-ui") && (navigator.language || "").startsWith("hi"));
+  await W.loadLang(ui).catch(() => {});
+  const say = (en, hin) => (hi ? hin : W.tr(en, hin));
   try {
     const r = await fetch(`${Wedding.API}/api/wedding/movie-unsub?id=${encodeURIComponent(q.get("id") || "")}&t=${encodeURIComponent(q.get("t") || "")}`, { method: "POST" });
     if (!r.ok) throw new Error();
-    h.textContent = hi ? "हो गया" : "Done";
-    p.textContent = hi ? "आपको Shaadi Movie से आगे कोई रिमाइंडर ईमेल नहीं मिलेगा।" : "You won't get any more reminder emails from Shaadi Movie.";
+    h.textContent = say("Done", "हो गया");
+    p.textContent = say("You won't get any more reminder emails from Shaadi Movie.", "आपको Shaadi Movie से आगे कोई रिमाइंडर ईमेल नहीं मिलेगा।");
   } catch {
-    h.textContent = hi ? "यह लिंक सही नहीं लगता" : "This link doesn't look right";
-    p.textContent = hi ? "हमें ईमेल कीजिए, हम आपको हटा देंगे: " : "Email us and we'll remove you: ";
+    h.textContent = say("This link doesn't look right", "यह लिंक सही नहीं लगता");
+    p.textContent = say("Email us and we'll remove you: ", "हमें ईमेल कीजिए, हम आपको हटा देंगे: ").trimEnd() + " ";
     p.append(Object.assign(document.createElement("a"), { href: "mailto:shaadimovieai@gmail.com", textContent: "shaadimovieai@gmail.com" }));
   }
 })();

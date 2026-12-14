@@ -325,7 +325,26 @@
             cell(r.sp.first || r.sp.retry || r.sp.redo ? `${r.pics} (${[r.sp.retry ? `${r.sp.retry} 2nd try` : "", r.sp.redo ? `${r.sp.redo} fix-up` : "", r.sp.check ? `${r.sp.check} photo checks` : ""].filter(Boolean).join(", ") || "first tries"})` : String(r.pics)),
             cell(String(r.leads)), cell(String(r.made)), cell(String(r.liked)), cell(String(r.started)), cell(String(r.paid), r.paid > 0)))),
         el("div", {}, `Last 7 days: ${rs(tot.inr)} on ${tot.made} First Looks, ${tot.paid} paid${tot.paid ? ` (${rs(tot.inr / tot.paid)} of First Looks per paying couple)` : ""}. Leads are counted on the day they gave their email.`),
-        shareTable(f, rows));
+        shareTable(f, rows), stuckTable(f));
+    };
+    // "Kya roka?": the one-tap question shown when someone waits on a screen (last 7 days, counts only)
+    const stuckTable = (f) => {
+      if (!f.stuck) return null;
+      const screens = [["photos", "Photos screen", { nophoto: "No good photo", privacy: "Worried about photo privacy", upload: "Upload trouble", looking: "Just looking", later: "Will do later" }],
+        ["jhalak", "After First Look", { notlike: "Didn't look like us", freeonly: "Only wanted the free one", price: "Price", later: "Later" }],
+        ["order", "Price / order screen", { price: "Too costly", family: "Asking family", unsure: "Not sure it'll be good", payment: "Payment trouble", later: "Later" }]];
+      const cell = (v, b) => el("td", { style: `padding:2px 10px 2px 0;${b ? "font-weight:600" : ""}` }, v);
+      return el("div", { style: "margin-top:12px" },
+        el("b", {}, "Kya roka? (what stopped people, last 7 days)"),
+        el("table", { style: "margin:6px 0;border-collapse:collapse;font-size:.9rem" },
+          el("tr", {}, ...["Screen", "Asked", "Answers"].map((t) => el("th", { style: "text-align:left;padding:2px 10px 2px 0" }, t))),
+          ...screens.map(([k, label, rs]) => {
+            const asked = f.stuck[`stuck_${k}_shown`] || 0;
+            const ans = Object.entries(rs).map(([r, t]) => [t, f.stuck[`stuck_${k}_${r}`] || 0]).sort((a, b) => b[1] - a[1]);
+            const n = ans.reduce((a, [, c]) => a + c, 0);
+            return el("tr", {}, cell(label, true), cell(String(asked)), cell(n ? ans.filter(([, c]) => c).map(([t, c]) => `${t}: ${c}`).join(" · ") + ` (${n} answered)` : "no answers yet"));
+          })),
+        el("small", { class: "muted" }, "Asked once per screen, only after someone waits there (photos 30s, after First Look 25s, price 45s) or comes back to the tab. Counts only."));
     };
     // What people did with their First Look (counted from Dec 15, 2026; numbers only, nothing about the person)
     const shareTable = (f, rows) => {

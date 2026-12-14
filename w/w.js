@@ -19,6 +19,8 @@
   const DEV = /[ऀ-ॿ]/;
 
   function notFound(msg) {
+    // no page to take the language from: use the link's ?lang= or the visitor's own language
+    if (!site) { const ui = W.uiLang(); lang = T[q.get("lang")] ? q.get("lang") : T[ui] ? ui : "en"; document.documentElement.lang = lang; }
     document.title = W.brand("Inkstreak Shaadi");
     app.replaceChildren(el("div", { class: "w-empty" }, el("div", {},
       el("h1", { style: "font-size:2.2rem" }, msg || t("nf")), el("p", { class: "muted" }, t("nfSub")),

@@ -39,7 +39,7 @@
       ...SUBJECTS.map(([id, en, hi]) => el("button", { type: "button", class: "chip", "aria-pressed": String(state.subject === id),
         onclick: (e) => { state.subject = id; subj.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, tr(en, hi))));
     tiles($("tasks"), TASKS, "task", ([, en, hi, den, dhi]) => [el("b", {}, tr(en, hi)), el("span", {}, tr(den, dhi))]);
-    tiles($("styles"), STYLES, "style", ([, en, hi, d, g]) => [el("i", { style: `background:linear-gradient(135deg,${g})` }), el("b", {}, tr(en, hi)), el("span", {}, d)]);
+    tiles($("styles"), STYLES, "style", ([, en, hi, d, g]) => [el("i", { style: `background:linear-gradient(135deg,${g})` }), el("b", {}, tr(en, hi)), el("span", {}, tr(d))]);
   }
 
   async function showStatus() {

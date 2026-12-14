@@ -657,8 +657,8 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 
 /* A screen's first open unfolds line by line (movie.js reveal) */
 @media (prefers-reduced-motion:no-preference){
-  .rv{animation:rv-in 420ms cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
-  .say.rv,.fl-near .rv{animation-duration:320ms}
+  .rv{animation:rv-in 600ms cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+  .say.rv,.fl-near .rv{animation-duration:500ms}
   @keyframes rv-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .typing i{animation:rv-dot 900ms ease-in-out infinite}
   .typing i:nth-child(2){animation-delay:150ms}
@@ -667,3 +667,19 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 }
 .typing{display:inline-flex;gap:4px;align-items:center;height:1.4em;padding:0 2px}
 .typing i{display:block;width:7px;height:7px;border-radius:50%;background:var(--c-accent);opacity:.5}
+
+/* First screen: one line on what this is, then the question, answers in one column. No samples, no hero. */
+.intro{padding:var(--sp-2) 0 var(--sp-1)}
+.intro h1{font-size:1.55rem;line-height:1.2;margin:0 0 var(--sp-1);color:var(--c-accent)}
+.intro .intro-sub{margin:0 0 var(--sp-4);font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.45}
+.picks.who-list{gap:var(--sp-2);margin-top:var(--sp-3)}
+.picks.who-list .pick{min-height:64px}
+.top-links{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2) var(--sp-4);margin:var(--sp-5) 0 0;font-size:var(--fs-sm)}
+
+/* "Kya roka?" one-tap question, pinned just above the bottom button so it is seen without scrolling */
+.stuck{position:fixed;z-index:30;left:0;right:0;bottom:var(--stuck-b,12px);width:calc(100% - 24px);max-width:560px;margin:0 auto;padding:var(--sp-3) var(--sp-4);border:1px solid var(--c-line);border-radius:var(--r-lg,14px);background:var(--c-surface,#fff);box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.stuck-q{margin:0 var(--sp-5) var(--sp-2) 0;font-weight:600;font-size:var(--fs-sm);line-height:1.4}
+.stuck-a{font-weight:400;color:var(--c-text-2)}
+.stuck .chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.stuck .chip{min-height:40px;padding:6px 14px;font-size:var(--fs-sm)}
+.stuck-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-text-2);cursor:pointer}
