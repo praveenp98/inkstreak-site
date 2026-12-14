@@ -2,5 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /status/
+Disallow: /look/
+Disallow: /unsubscribe/
+Disallow: /hackathon-frame/
 
 Sitemap: https://shaadimovie.com/sitemap.xml
