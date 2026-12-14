@@ -1076,4 +1076,7 @@ window.SM_I18N.bn = {
 "Anything else? e.g. nose ring, short hair": "আর কিছু? যেমন: নথ, ছোট চুল",
 "Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "ঐচ্ছিক। চশমা, চুল, দাড়ি? যা সত্যি তা ট্যাপ করুন, যাতে প্রতিটি দৃশ্যে ওঁদের যেমন তেমনই দেখায়। জামাকাপড় আর গয়না ফিল্মের দৃশ্য অনুযায়ী আসে।",
 "Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "ঐচ্ছিক। চশমা খুলবেন, খোঁপা, নতুন দাড়ি? বিয়ের দিনের জন্য যা সত্যি তা ট্যাপ করুন, আপনার প্রথম ঝলক আর ফিল্ম সেটাই মানবে, শুধু ছবি নয়। বিয়ের পোশাক আর গয়না ফিল্মের দৃশ্য অনুযায়ী আসে।",
+"+ Anything else?": "+ আর কিছু?",
+"Optional. Glasses, hair or beard different from the photos? Tap what's true.": "ঐচ্ছিক। চশমা, চুল বা দাড়ি ছবির থেকে আলাদা? যা সত্যি তা ট্যাপ করুন।",
+"Optional. Glasses off, a juda, a new beard? Tap what's true for the day. Wedding clothes and jewellery come with the film.": "ঐচ্ছিক। চশমা খুলবেন, খোঁপা, নতুন দাড়ি? বিয়ের দিনের জন্য যা সত্যি তা ট্যাপ করুন। বিয়ের পোশাক আর গয়না ফিল্মে নিজে থেকেই আসে।",
 };

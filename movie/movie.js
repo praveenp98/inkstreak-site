@@ -128,11 +128,13 @@
     document.documentElement.lang = cur === "hi" || isReg(cur) ? cur : "en";
     if (cur === "hg") document.querySelectorAll("[data-hg]").forEach((n) => { n.textContent = n.dataset.hg; });
     // Three buttons fit the header: English, Hinglish, हिंदी (or English, हिंदी and the regional language in use);
-    // the 🌐 opens the phone's own list with every language.
+    // the 🌐 opens the phone's own list with every language. On a phone only the 🌐 shows, with the language in use,
+    // so the logo keeps its room.
     const shown = isReg(cur) ? ["en", "hi", cur] : ["en", "hg", "hi"];
     document.querySelectorAll("[data-lang-switch]").forEach((box) => box.replaceChildren(...LANGS.filter(([l]) => shown.includes(l)).map(([l, name]) =>
       el("button", { type: "button", "data-l": l, lang: l === "hi" || isReg(l) ? l : "en", "aria-pressed": String(cur === l), onclick: () => setLang(l) }, name)),
       ...(REG.length ? [el("label", { class: "lang-more", title: "More languages" }, el("span", { "aria-hidden": "true" }, "🌐"),
+        el("span", { class: "lang-cur", "aria-hidden": "true" }, (LANGS.find(([l]) => l === cur) || [, "English"])[1], " ▾"),
         el("select", { "aria-label": "Language / भाषा", onchange: (e) => setLang(e.target.value) }, ...LANGS.map(([l, name]) => el("option", { value: l, selected: cur === l }, name))))] : [])));
     helpLinks();
     drawTiers();
@@ -822,15 +824,18 @@
         } }, T(en, hi, hg))));
       input.addEventListener("input", () => set(chipsIn(), input.value));
       draw();
-      return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, input);
+      // Their own words are rarely needed: a small link opens the box (open already when they wrote something).
+      const more = el("button", { type: "button", class: "linkbtn inline small", onclick: () => { more.hidden = true; input.hidden = false; input.focus(); } }, T("+ Anything else?", "+ कुछ और?", "+ Kuch aur?"));
+      if (freeIn()) more.hidden = true; else input.hidden = true;
+      return el("div", { class: "looks-who" }, el("span", { class: "label" }, L(label)), chipRow, more, input);
     };
     return [person("bride", ANNIV ? ["Wife", "पत्नी", "Patni"] : ["Bride", "दुल्हन", "Dulhan"]),
       person("groom", ANNIV ? ["Husband", "पति", "Pati"] : ["Groom", "दूल्हा", "Dulha"])];
   }
   function renderLooks() {
     return [...H(ANNIV ? T("How do they look today?", "वे आज कैसे दिखते हैं?", "Woh aaj kaise dikhte hain?") : T("How will you look on the wedding day?", "शादी के दिन आप कैसे दिखेंगे?", "Shaadi ke din aap kaise dikhenge?"),
-      ANNIV ? ["Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.", "वैकल्पिक। चश्मा, बाल, दाढ़ी? जो सही है वो चुनें, ताकि हर सीन में वे जैसे हैं वैसे दिखें। कपड़े और गहने फ़िल्म के सीन के साथ आते हैं।", "Optional. Chashma, baal, daadhi? Jo sahi hai woh chunein, taaki har scene mein woh jaise hain waise dikhein. Kapde aur gehne film ke scenes ke saath aate hain."]
-        : ["Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.", "वैकल्पिक। चश्मा उतारेंगे, जूड़ा, नई दाढ़ी? शादी के दिन के हिसाब से चुनें, पहली झलक और फ़िल्म इसे मानेंगी, सिर्फ़ फ़ोटो नहीं। शादी के कपड़े और गहने फ़िल्म के सीन के साथ आते हैं।", "Optional. Chashma utaarenge, juda, nayi daadhi? Shaadi ke din ke hisaab se chunein, Pehli Jhalak aur film yeh follow karegi, sirf photo nahi. Shaadi ke kapde aur gehne film ke scenes ke saath aate hain."]),
+      ANNIV ? ["Optional. Glasses, hair or beard different from the photos? Tap what's true.", "वैकल्पिक। चश्मा, बाल या दाढ़ी फ़ोटो से अलग? जो सही है वो चुनें।", "Optional. Chashma, baal ya daadhi photo se alag? Jo sahi hai woh chunein."]
+        : ["Optional. Glasses off, a juda, a new beard? Tap what's true for the day. Wedding clothes and jewellery come with the film.", "वैकल्पिक। चश्मा उतारेंगे, जूड़ा, नई दाढ़ी? शादी के दिन के हिसाब से चुनें। शादी के कपड़े और गहने फ़िल्म में अपने आप आते हैं।", "Optional. Chashma utaarenge, juda, nayi daadhi? Shaadi ke din ke hisaab se chunein. Shaadi ke kapde aur gehne film mein apne aap aate hain."]),
       el("div", { class: "looks" }, ...looksPeople())];
   }
   function extraBox() {
@@ -1070,8 +1075,10 @@
     return [...H(ANNIV ? T("Their wedding tradition?", "उनकी शादी किस रीति से हुई?", "Unki shaadi kis reeti se hui?") : T("Whose wedding style?", "शादी किस रीति से?", "Shaadi kis reeti se?"),
       ["Optional. It helps us get the rituals and clothes right.", "वैकल्पिक। इससे रस्में और कपड़े सही बनते हैं।", "Optional. Isse rasmein aur kapde sahi bante hain."]),
       chips("tradition", TRADITIONS, redraw, T("Tradition", "रीति", "Reeti")),
-      el("span", { class: "label" }, T("Region (optional)", "क्षेत्र (वैकल्पिक)", "Region (optional)")),
-      chips("region", REGIONS, redraw, T("Region", "क्षेत्र", "Region"))];
+      // The 16 regions stay folded until asked for (open when one is already picked, e.g. on a state page).
+      el("details", { class: "region-more", ...(A.region ? { open: true } : {}) },
+        el("summary", {}, T("Region (optional)", "क्षेत्र (वैकल्पिक)", "Region (optional)")),
+        chips("region", REGIONS, redraw, T("Region", "क्षेत्र", "Region")))];
   }
 
   // ---------- 4. styles: premade sample clips, the visitor's own photos beside each ----------
@@ -1995,8 +2002,12 @@
     footExtra.replaceChildren(...(extra ? [extra] : []));
   }
   function drawDots(s) {
+    // A thin bar of 7 parts and one line saying where they are ("Andaaz · 2 of 7"), not 7 tiny labels.
     const box = document.querySelector(".dots");
-    box.replaceChildren(...GROUPS.map((g, i) => el("li", { class: i < s.group ? "done" : i === s.group ? "now" : "", "aria-current": i === s.group ? "step" : null }, L(g))));
+    box.replaceChildren(...GROUPS.map((g, i) => el("li", { class: i < s.group ? "done" : i === s.group ? "now" : "", "aria-current": i === s.group ? "step" : null }, el("span", { class: "sr" }, L(g)))));
+    let cap = document.querySelector(".dots-cap");
+    if (!cap) { cap = el("span", { class: "dots-cap", "aria-hidden": "true" }); box.after(cap); }
+    cap.textContent = `${L(GROUPS[s.group] || GROUPS[0])} ${s.group + 1}/${GROUPS.length}`;
   }
   function show(i) {
     at = Math.max(0, Math.min(STEPS.length - 1, i));

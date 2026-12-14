@@ -1076,4 +1076,7 @@ window.SM_I18N.ta = {
 "Anything else? e.g. nose ring, short hair": "வேறு ஏதாவது? உதா: மூக்குத்தி, குட்டை முடி",
 "Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "விருப்பம். கண்ணாடி, முடி, தாடி? உண்மையானதைத் தட்டுங்கள், ஒவ்வொரு காட்சியிலும் அவர்கள் உள்ளபடியே தெரிவார்கள். உடையும் நகைகளும் படத்தின் காட்சிகளுடன் வரும்.",
 "Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "விருப்பம். கண்ணாடி இல்லாமல், கொண்டை, புதிய தாடி? திருமண நாளுக்கு உண்மையானதைத் தட்டுங்கள், உங்கள் முதல் பார்வையும் படமும் அதையே பின்பற்றும், புகைப்படங்களை மட்டும் அல்ல. திருமண உடையும் நகைகளும் படத்தின் காட்சிகளுடன் வரும்.",
+"+ Anything else?": "+ வேறு ஏதாவது?",
+"Optional. Glasses, hair or beard different from the photos? Tap what's true.": "விருப்பம். கண்ணாடி, முடி அல்லது தாடி புகைப்படத்திலிருந்து வேறா? உண்மையானதைத் தட்டுங்கள்.",
+"Optional. Glasses off, a juda, a new beard? Tap what's true for the day. Wedding clothes and jewellery come with the film.": "விருப்பம். கண்ணாடி இல்லாமல், கொண்டை, புதிய தாடி? திருமண நாளுக்கு உண்மையானதைத் தட்டுங்கள். திருமண உடையும் நகைகளும் படத்தில் தானாக வரும்.",
 };

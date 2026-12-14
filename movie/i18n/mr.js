@@ -1076,4 +1076,7 @@ window.SM_I18N.mr = {
 "Anything else? e.g. nose ring, short hair": "आणखी काही? उदा. नथ, छोटे केस",
 "Optional. Glasses, hair, beard? Tap what's true, so every scene shows them as they are. Clothes and jewellery come with the film's scenes.": "ऐच्छिक. चष्मा, केस, दाढी? जे खरं आहे ते टॅप करा, म्हणजे प्रत्येक सीनमध्ये ते जसे आहेत तसेच दिसतील. कपडे आणि दागिने फिल्मच्या सीननुसार येतात.",
 "Optional. Glasses off, hair in a juda, a new beard? Tap what's true for the day, and your First Look and film follow it, not just the photos. Wedding clothes and jewellery come with the film's scenes.": "ऐच्छिक. चष्मा काढणार, अंबाडा, नवी दाढी? लग्नाच्या दिवशी जे खरं असेल ते टॅप करा, तुमची पहिली झलक आणि फिल्म त्याप्रमाणेच बनेल, फक्त फोटोंप्रमाणे नाही. लग्नाचे कपडे आणि दागिने फिल्मच्या सीननुसार येतात.",
+"+ Anything else?": "+ आणखी काही?",
+"Optional. Glasses, hair or beard different from the photos? Tap what's true.": "ऐच्छिक. चष्मा, केस किंवा दाढी फोटोपेक्षा वेगळी? जे खरं आहे ते टॅप करा.",
+"Optional. Glasses off, a juda, a new beard? Tap what's true for the day. Wedding clothes and jewellery come with the film.": "ऐच्छिक. चष्मा काढणार, अंबाडा, नवी दाढी? लग्नाच्या दिवशी जे खरं असेल ते टॅप करा. लग्नाचे कपडे आणि दागिने फिल्ममध्ये आपोआप येतात.",
 };
