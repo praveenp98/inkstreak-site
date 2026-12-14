@@ -145,19 +145,19 @@
     clearTimeout(timer);
     app.replaceChildren(el("p", {}, "Loading…"));
     const { rows } = await call(`movie-admin?where=1&days=${days}`);
-    const titles = { state: "By state", page: "By state page (?s=)", source: "By source", campaign: "By ad campaign", adset: "By ad set", ad: "By ad", device: "By phone" };
+    const titles = { state: "By state", page: "By state page (?s=)", source: "By source", campaign: "By ad campaign", adset: "By ad set", ad: "By ad", device: "By phone", "test group": "By test group (A/B switch)", "for whom": "By who it's for" };
     const rs = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
     const pick = el("p", {}, "Last ", ...[7, 30, 90].flatMap((d) => [el("a", { href: "#", style: d === days ? "font-weight:700" : "", onclick: (e) => { e.preventDefault(); where(d); } }, `${d} days`), " "]));
     const table = (kind) => {
       const rs2 = rows.filter((r) => r.kind === kind);
       if (!rs2.length) return null;
       return [el("h2", {}, titles[kind]), el("table", { class: "tbl" },
-        el("tr", {}, ...["", "First Looks", "Orders started", "Paid", "Rupees", "Paid per First Look"].map((h) => el("th", {}, h))),
-        ...rs2.map((r) => el("tr", {}, el("td", {}, r.key), el("td", {}, String(r.leads)), el("td", {}, String(r.orders)), el("td", {}, String(r.paid)), el("td", {}, rs(r.rupees)),
+        el("tr", {}, ...["", "First Looks", "Posters bought", "Orders started", "Paid films", "Rupees", "Paid per First Look"].map((h) => el("th", {}, h))),
+        ...rs2.map((r) => el("tr", {}, el("td", {}, r.key), el("td", {}, String(r.leads)), el("td", {}, String(r.extras || 0)), el("td", {}, String(r.orders)), el("td", {}, String(r.paid)), el("td", {}, rs(r.rupees)),
           el("td", {}, r.leads ? `${Math.round((100 * r.paid) / r.leads)}%` : "–"))))];
     };
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Where from"),
-      el("p", { class: "small" }, "State and city come from the visitor's connection (rough, never an exact place). Saved from 14 Dec 2026, so older First Looks and orders show as (unknown). Paid excludes refunds."),
+      el("p", { class: "small" }, "State and city come from the visitor's connection (rough, never an exact place). Saved from 14 Dec 2026, so older First Looks and orders show as (unknown). Paid excludes refunds. Rupees include HD posters and living posters bought after a First Look, and only the half paid so far for films paid in two parts."),
       pick, ...Object.keys(titles).flatMap((k) => table(k) || []));
   }
 

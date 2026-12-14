@@ -564,3 +564,44 @@ html{-webkit-tap-highlight-color:transparent}
 .m-lang .lang-more{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:calc(var(--tap) - 6px);min-height:calc(var(--tap) - 6px);border-radius:var(--r-pill);font-size:var(--fs-sm)}
 .m-lang .lang-more select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
 .m-lang button[lang=mr],.m-lang button[lang=bn],.m-lang button[lang=ta]{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Devanagari",sans-serif}
+
+/* ---------- after the First Look: HD posters and the living poster ---------- */
+.xcard{display:grid;grid-template-columns:96px 1fr;gap:var(--sp-3);align-items:start;border:1.5px solid var(--c-line);border-radius:var(--r-lg);padding:var(--sp-3);margin-top:var(--sp-3);background:var(--c-bg)}
+.xcard img,.xcard video{width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-md);background:var(--c-paper)}
+.xcard-body b{display:block;font-size:var(--fs-md)}
+.xcard-body p{margin:var(--sp-1) 0 var(--sp-3);color:var(--c-text-2);font-size:var(--fs-sm)}
+.xcard-body .btn{min-height:var(--tap)}
+.xmade{margin:0 0 var(--sp-5)}
+.xmade h3{margin:var(--sp-4) 0 var(--sp-2)}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-3)}
+.xmade figure{margin:0;display:grid;gap:var(--sp-2)}
+.xmade figure img,.xmade figure video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-md);background:var(--c-paper)}
+.xmade .notice .spin{vertical-align:-.15em}
+
+/* ---------- order screen: pay in full or half now, gifts, real counts ---------- */
+.split{display:grid;gap:var(--sp-2);margin:var(--sp-4) 0 0}
+.split-opt{position:relative;display:block;width:100%;text-align:left;font:inherit;color:var(--c-text);background:var(--c-bg);border:1.5px solid var(--c-line);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);cursor:pointer;min-height:var(--tap);touch-action:manipulation}
+.split-opt b{display:block}
+.split-opt span span{display:block;color:var(--c-text-2);font-size:var(--fs-sm);margin-top:2px}
+.split-opt[aria-pressed=true]{border:2px solid var(--c-gold-deep);background:var(--c-paper);box-shadow:0 0 0 3px rgba(215,178,99,.25)}
+.split-opt .tick{position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;line-height:1;background:var(--c-gold-deep);color:#fff;box-shadow:0 0 0 3px var(--c-bg);opacity:0;transform:scale(.6);transition:opacity .16s ease-out,transform .16s ease-out}
+.split-opt[aria-pressed=true] .tick{opacity:1;transform:none}
+.gift-box{margin:var(--sp-3) 0}
+.gift-box b{display:block;margin-bottom:var(--sp-1)}
+.gift-box .field{margin-top:var(--sp-3)}
+.live-line{min-height:0;font-size:var(--fs-sm);color:var(--c-text-2);margin:var(--sp-2) 0 0;font-variant-numeric:tabular-nums}
+.live-line:empty{display:none}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9b55;margin-right:var(--sp-2);vertical-align:.05em}
+
+/* ---------- status page: not paid yet / paid half ---------- */
+.draft-hero{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-3);align-items:center;margin:var(--sp-3) 0}
+.draft-hero:not(:has(img)){grid-template-columns:1fr}
+.draft-fl{width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-md);background:var(--c-paper)}
+.draft-hero b{display:block;font-size:var(--fs-lg)}
+.draft-hero .hint{margin:var(--sp-1) 0 0}
+.draft-list li::before{content:"✓ ";color:var(--c-gold-deep);font-weight:700}
+.draft-h{margin:var(--sp-6) 0 var(--sp-2)}
+.draft-sample{width:min(320px,100%);aspect-ratio:9/16;object-fit:cover;border-radius:var(--r-lg);display:block;margin:0 auto;background:var(--c-paper)}
+.due-box{margin:var(--sp-4) 0}
+.due-box b{display:block;margin-bottom:var(--sp-1)}
+.due-box .btn{margin-top:var(--sp-3)}

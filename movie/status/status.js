@@ -40,7 +40,7 @@
   const GATE_HINTS = [["Making the two of you as you'll look in your film", "आप दोनों को वैसा बनाया जा रहा है जैसे आप फ़िल्म में दिखेंगे"], ["Making two sample scenes", "दो नमूना सीन बन रहे हैं"]];
 
   // ---------- family payment link (#id=...&pay=...): pay for the couple's film; nothing else of theirs is shown ----------
-  const PRICE = { 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 0.75: ["movie_45s", "45-second", "45 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
+  const PRICE = { 0.25: ["movie_invite", "20-second", "20 सेकंड की"], 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 0.75: ["movie_45s", "45-second", "45 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
   async function loadPay() {
     let p;
     try { p = (await W.api(`movie?id=${encodeURIComponent(id)}&pay=${encodeURIComponent(payKey)}`)).pay; }
@@ -69,6 +69,97 @@
       was ? el("p", { class: "hint" }, tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, `₹${Number(was).toLocaleString("en-IN")}`), ` ₹${Number(rupees).toLocaleString("en-IN")}`) : null,
       btn, status, el("p", { class: "hint small", style: "margin-top:12px" }, tr("One payment by UPI or card. Full refund if the film can't be made.", "UPI या कार्ड से एक बार पेमेंट। फ़िल्म न बन पाए तो पूरा पैसा वापस।"), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : ""));
     root.replaceChildren(...parts.filter(Boolean));
+  }
+
+
+  // ---------- not paid yet: everything they'd get, and every way to pay (no money-back line here, by design) ----------
+  const READY_HOURS = { 0.25: 2, 0.5: 3, 0.75: 3, 1: 4, 2: 5, 3: 6 };
+  const rs = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+  const testGroup = () => { try { const t = JSON.parse(localStorage.getItem("sm-test") || "null"); return t?.group || ""; } catch { return ""; } };
+  function liveLine() {
+    const box = el("p", { class: "live-line" });
+    W.api("config?live=1").then((c) => {
+      const bits = [];
+      if (c?.looks?.n) bits.push(tr(`${c.looks.n.toLocaleString("en-IN")} First Looks made in the last ${c.looks.hours} hours`, `पिछले ${c.looks.hours} घंटों में ${c.looks.n.toLocaleString("en-IN")} पहली झलक बनीं`));
+      if (c?.films?.n) bits.push(tr(`${c.films.n.toLocaleString("en-IN")} films ordered in the last ${c.films.hours} hours`, `पिछले ${c.films.hours} घंटों में ${c.films.n.toLocaleString("en-IN")} फ़िल्में ऑर्डर हुईं`));
+      if (bits.length) box.replaceChildren(el("span", { class: "live-dot", "aria-hidden": "true" }), bits.join(" · "));
+    }).catch(() => {});
+    return box;
+  }
+  async function draftView(m, parts) {
+    const anniv = m.kind === "anniversary";
+    let draft = {};
+    try { draft = JSON.parse(localStorage.getItem(anniv ? "ink-anniv-draft" : "ink-movie-draft") || "{}") || {}; } catch {}
+    const fl = draft.jhalak?.image && ["ok", "limit"].includes(draft.jhalak.status) ? draft.jhalak.image : "";
+    const gift = Boolean(draft.picks?.who) && draft.picks.who !== "us";
+    const cfg = await W.config().catch(() => ({}));
+    const [sku, en, hi] = PRICE[m.minutes] || PRICE[1];
+    const full = cfg?.prices?.[sku]?.rupees || 0;
+    const invite = Boolean(m.invite);
+    const status = el("div");
+    const pay = async (btn, half) => {
+      status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
+      W.track("movie_draft_pay", { half: Boolean(half) });
+      try { await W.buy(sku, { movie: id, key, ...(half ? { half: true } : {}), back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
+      catch (e) { if (/already paid/.test(e.data?.error || "")) return load(); if (e.data?.error && /credit|code/.test(e.data.code || "")) location.href = `${W.MOVIE_BASE}/#order`; status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
+      finally { W.busy(btn, false); }
+    };
+    const fullBtn = el("button", { class: "btn block", type: "button" }, full ? (invite ? tr(`Pay ${rs(full)} and start my invite`, `${rs(full)} देकर मेरा निमंत्रण शुरू करें`) : tr(`Pay ${rs(full)} and start my film`, `${rs(full)} देकर मेरी फ़िल्म शुरू करें`)) : tr("Pay and start", "पेमेंट करके शुरू करें"));
+    fullBtn.onclick = () => pay(fullBtn, false);
+    const canHalf = !invite && full && testGroup() === "a" && cfg?.paymentProvider === "razorpay";
+    const half = Math.ceil(full / 2);
+    const halfBtn = canHalf ? el("button", { class: "btn ghost block", type: "button" }, tr(`Pay half now (${rs(half)}), the rest after you watch`, `अभी आधा (${rs(half)}), बाकी देखने के बाद`)) : null;
+    if (halfBtn) halfBtn.onclick = () => pay(halfBtn, true);
+    const famBtn = el("button", { class: "btn wa ghost block", type: "button" }, tr("Ask family to pay (WhatsApp)", "घरवालों से पेमेंट करवाएँ (WhatsApp)"));
+    famBtn.onclick = async () => {
+      W.busy(famBtn, true);
+      try {
+        const r = await W.api("movie", { body: { action: "paylink", id, key } });
+        const link = `${location.origin}${W.MOVIE_BASE}/status/#id=${r.id}&pay=${r.pay}`;
+        W.track("movie_pay_link_share", { from: "draft" });
+        location.href = W.waLink(tr(`Our love story is becoming a film 🎬 You can pay for it here: ${link}`, `हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 यहाँ पेमेंट कर सकते हैं: ${link}`));
+      } catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+      finally { W.busy(famBtn, false); }
+    };
+    const hrs = READY_HOURS[m.minutes] || 4;
+    const sample = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", poster: "/movie/samples/tclip-royal.webp", src: "/movie/samples/tclip-royal.mp4", class: "draft-sample" });
+    sample.muted = true;
+    parts.push(
+      el("div", { class: "draft-hero" }, fl ? el("img", { src: fl, alt: tr("Your First Look", "आपकी पहली झलक"), class: "draft-fl" }) : null,
+        el("div", {}, el("b", {}, invite ? tr("Your invite is saved. One step left.", "आपका निमंत्रण सेव है। बस एक कदम बाकी।") : tr("Your film is saved. One step left.", "आपकी फ़िल्म सेव है। बस एक कदम बाकी।")),
+          el("p", { class: "hint" }, gift ? tr("Your gift is ready to be made, from their photos and story.", "आपका तोहफ़ा उनकी फ़ोटो और कहानी से बनने के लिए तैयार है।")
+            : tr("Everything you told us is kept. Pay, and we start making it right away.", "आपने जो बताया सब सेव है। पेमेंट कीजिए, हम तुरंत बनाना शुरू करेंगे।")))),
+      el("ul", { class: "trust draft-list" },
+        el("li", {}, invite ? tr("Your video invite, made from your photos", "आपकी फ़ोटो से बना वीडियो निमंत्रण") : tr(`A ${en} film, made from your photos and story`, `आपकी फ़ोटो और कहानी से बनी ${hi} फ़िल्म`)),
+        invite ? null : el("li", {}, tr("You see and approve how the two of them look before the film is made", "फ़िल्म बनने से पहले आप देखकर मंज़ूर करते हैं कि दोनों कैसे दिखेंगे")),
+        el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
+        invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
+      liveLine(),
+      fullBtn, halfBtn, famBtn, status,
+      el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
+      el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
+      el("p", { class: "hint small" }, tr("A sample, made the same way from a made-up couple's photos.", "एक नमूना, एक काल्पनिक जोड़े की फ़ोटो से इसी तरह बना।")),
+      payCard(false));
+    W.track("movie_draft_view", { gift, group: testGroup() });
+    root.replaceChildren(...parts.filter(Boolean));
+  }
+
+  // ---------- paid half: the preview is here; pay the rest for the clean film ----------
+  function dueBox(m) {
+    const status = el("div");
+    const btn = el("button", { class: "btn block", type: "button" }, tr(`Pay the rest (${rs(m.due.rupees)}) and download it clean`, `बाकी ${rs(m.due.rupees)} देकर साफ़ फ़िल्म डाउनलोड करें`));
+    btn.onclick = async () => {
+      status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
+      W.track("movie_balance_pay", { rupees: m.due.rupees });
+      try { await W.buy("movie_balance", { movie: id, key, back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
+      catch (e) { status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
+      finally { W.busy(btn, false); }
+    };
+    return el("div", { class: "notice due-box" },
+      el("b", {}, tr("This is your film's preview, with a watermark.", "यह आपकी फ़िल्म का प्रीव्यू है, वॉटरमार्क के साथ।")),
+      el("p", {}, tr(`Love it? Pay the other half (${rs(m.due.rupees)}) and the clean HD film, without the watermark, is yours to download and share. Want something changed first? Ask below; it's free once.`,
+        `पसंद आई? बाकी आधा (${rs(m.due.rupees)}) दीजिए, और बिना वॉटरमार्क वाली HD फ़िल्म डाउनलोड और शेयर कीजिए। पहले कुछ बदलवाना है? नीचे बताइए, एक बार मुफ़्त।`)),
+      btn, status);
   }
 
   // Films paid for on this phone: shaadimovie.com shows a "Your film" link back to them (only after payment).
@@ -107,17 +198,18 @@
       parts.push(el("div", { class: "notice" }, tr("This film was refunded, so its link has been switched off. Questions? Write to shaadimovieai@gmail.com.", "इस फ़िल्म का पैसा लौटा दिया गया है, इसलिए इसका लिंक बंद कर दिया गया है। कोई सवाल? shaadimovieai@gmail.com पर लिखें।")));
       return root.replaceChildren(...parts.filter(Boolean));
     }
-    if (m.status === "draft") {
-      parts.push(payCard(false),
-        el("a", { class: "btn block", href: `${Wedding.MOVIE_BASE}/#order` }, tr("Go back to payment", "पेमेंट पर वापस जाएँ")));
-      return root.replaceChildren(...parts.filter(Boolean));
-    }
+    if (m.status === "draft") { draftView(m, parts); return; }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
       parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox());
+      return root.replaceChildren(...parts.filter(Boolean));
+    }
+    if (m.status === "delivered" && m.final && m.due) {
+      parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }), dueBox(m), changesBox(m), adsBox(), refundBox(m));
+      W.track("movie_watch_preview");
       return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.status === "delivered" && m.final) {

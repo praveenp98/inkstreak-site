@@ -12,6 +12,23 @@
 (function () {
   const W = window.Wedding;
   const { el, toast } = W;
+  // ---------- test switch ----------
+  // Each visitor is put in one group of the running test, once, and stays in it on this phone. The group goes with
+  // every First Look and order (source tag "v"), so the admin "Where from" page shows each group's results.
+  // Running test "half1": group a is offered "pay half now, the rest after you watch"; group b sees one payment only.
+  const TEST = "half1";
+  const testGroup = (() => {
+    try {
+      const t = JSON.parse(localStorage.getItem("sm-test") || "null");
+      if (t?.name === TEST && /^[ab]$/.test(t.group)) return t.group;
+      const forced = new URLSearchParams(location.search).get("tg"); // ?tg=a or ?tg=b, for checking each group
+      const group = /^[ab]$/.test(forced || "") ? forced : Math.random() < 0.5 ? "a" : "b";
+      localStorage.setItem("sm-test", JSON.stringify({ name: TEST, group, at: Date.now() }));
+      return group;
+    } catch { return "a"; }
+  })();
+  const baseSource = W.source;
+  W.source = () => { let who = ""; try { who = state.picks.who || ""; } catch {} return { ...baseSource(), v: `${TEST}-${testGroup}`, ...(who ? { who } : {}) }; };
   // The same page makes two films: wedding films (shaadimovie.com/) and anniversary films (/anniversary/, whose
   // page sets <html data-kind="anniversary">): a married couple's years together, usually a gift from their children.
   const ANNIV = document.documentElement.dataset.kind === "anniversary";
@@ -283,6 +300,22 @@
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
   const tierOf = (m) => OFFERS.find((t) => t.m === m) || TIERS.find((t) => t.pick);
   const inviteOn = () => Boolean(INVITE) && state.minutes === INVITE.m;
+  // Pay half now (test group a): films only, Razorpay only (the server charges half of the price it works out itself).
+  const halfAllowed = () => testGroup === "a" && !inviteOn() && cfg?.paymentProvider === "razorpay";
+  const halfOn = () => halfAllowed() && Boolean(state.half);
+  const halfOf = (r) => Math.ceil((Number(r) || 0) / 2);
+  // A gift: who it's for, in a line on the order screen
+  function giftLine() {
+    const w = state.picks.who;
+    const L2 = {
+      child: T("A gift for your son or daughter's wedding 🎁", "बेटे या बेटी की शादी का तोहफ़ा 🎁", "Bete ya beti ki shaadi ka tohfa 🎁"),
+      sibling: T("A gift for your brother or sister's wedding 🎁", "भाई या बहन की शादी का तोहफ़ा 🎁", "Bhai ya behen ki shaadi ka tohfa 🎁"),
+      friend: T("A gift for your friend's wedding 🎁", "दोस्त की शादी का तोहफ़ा 🎁", "Dost ki shaadi ka tohfa 🎁"),
+      parents: T("A gift for Mummy-Papa's anniversary 🎁", "मम्मी-पापा की सालगिरह का तोहफ़ा 🎁", "Mummy-Papa ki saalgirah ka tohfa 🎁"),
+      grandparents: T("A gift for your grandparents' anniversary 🎁", "दादी-दादा या नानी-नाना की सालगिरह का तोहफ़ा 🎁", "Dadi-Dada ya Nani-Nana ki saalgirah ka tohfa 🎁"),
+    };
+    return L2[w] || T("A gift they'll keep forever 🎁", "एक तोहफ़ा जो हमेशा साथ रहेगा 🎁", "Ek tohfa jo hamesha saath rahega 🎁");
+  }
 
   // ---------- pictures (one icon style: the 3D webp set in /movie/emoji, MIT licence) ----------
   const code = (icon) => [...icon].map((c) => c.codePointAt(0).toString(16)).join("-");
@@ -1413,6 +1446,66 @@
       .catch(() => { img.src = src; box.style.setProperty("--shot-ar", state.format === "wide" ? "16/9" : "3/4"); box.append(el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")), el("div", { class: "cap" }, el("b", {}, coupleNames()), el("span", {}, `${posterTitle()} · ${T("Coming soon", "जल्द आ रही है", "Jald aa rahi hai")}`))); });
     return box;
   }
+  // ---------- after the First Look: the clean HD posters (₹99) and the living poster (₹249) ----------
+  // The free First Look carries a big PREVIEW watermark. "Send it on WhatsApp" first offers the clean copy; the
+  // watermarked one can still be shared (a small link). What they pay counts toward their film (server: order.js).
+  const extraPrice = (sku, d) => cfg?.prices?.[sku]?.rupees || d;
+  let extras = null, extrasTimer = 0;
+  async function loadExtras(redraw) {
+    if (!state.lead) return;
+    try { extras = await W.api("movie-extra", { body: { lead: state.lead } }); } catch { return; }
+    if (redraw) redraw();
+    clearTimeout(extrasTimer);
+    if (["making"].includes(extras?.hd?.status) || ["making"].includes(extras?.live?.status)) extrasTimer = setTimeout(() => loadExtras(redraw), 6000);
+  }
+  async function buyExtra(sku, btn) {
+    W.track("movie_extra_buy", { sku, gift: gift() });
+    W.busy(btn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
+    try { await W.buy(sku, { lead: state.lead, back: `${location.pathname}${location.search}#jhalak` }); }
+    catch (e) { if (!e.cancelled) toast(e.message); }
+    finally { W.busy(btn, false); }
+  }
+  function extraCard(sku, title, line, media, d) {
+    const btn = el("button", { type: "button", class: "btn block" }, T(`Get it for ₹${extraPrice(sku, d)}`, `₹${extraPrice(sku, d)} में लें`, `₹${extraPrice(sku, d)} mein lo`));
+    btn.onclick = () => buyExtra(sku, btn);
+    return el("div", { class: "xcard" }, media, el("div", { class: "xcard-body" }, el("b", {}, title), el("p", {}, line), btn));
+  }
+  function extrasSheet(src, shareMarked) {
+    W.track("movie_extra_sheet", { gift: gift() });
+    const vid = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", src: "/movie/samples/tclip-royal.mp4", poster: "/movie/samples/tclip-royal.webp" });
+    vid.muted = true;
+    const { close } = W.sheet(T("Share it without the watermark", "बिना वॉटरमार्क के भेजें", "Bina watermark ke bhejo"),
+      el("p", { class: "hint" }, T("Your free First Look is a preview. Share the clean one, in HD. Whatever you pay here comes off your film's price later.",
+        "आपकी मुफ़्त पहली झलक एक प्रीव्यू है। साफ़, HD वाली भेजिए। यहाँ जो भी देंगे, वह बाद में आपकी फ़िल्म के दाम में से कम हो जाएगा।",
+        "Aapki free Pehli Jhalak ek preview hai. Saaf, HD wali bhejo. Yahan jo bhi doge, woh baad mein aapki film ke daam mein se kam ho jayega.")),
+      extraCard("movie_look_hd", T("HD poster pack", "HD पोस्टर पैक", "HD poster pack"),
+        T("This First Look in HD with no watermark, plus 2 more posters of the two of them in other styles. Ready in about a minute.", "यही पहली झलक HD में बिना वॉटरमार्क, साथ में दो और स्टाइल के 2 पोस्टर। लगभग एक मिनट में तैयार।", "Yahi Pehli Jhalak HD mein bina watermark, saath mein 2 aur styles ke 2 posters. Lagbhag ek minute mein ready."),
+        el("img", { src, alt: "", class: "xthumb" }), 99),
+      extraCard("movie_look_live", T("Living poster", "चलता-फिरता पोस्टर", "Living poster"),
+        T("This First Look comes alive: a 5-second moving poster for WhatsApp status and Instagram. Ready in a few minutes. (The clip shown is a sample.)", "यही पहली झलक जीवंत: WhatsApp स्टेटस और Instagram के लिए 5 सेकंड का चलता पोस्टर। कुछ मिनट में तैयार। (दिखाई गई क्लिप एक नमूना है।)", "Yahi Pehli Jhalak zinda ho uthegi: WhatsApp status aur Instagram ke liye 5 second ka moving poster. Kuch minute mein ready. (Dikhayi gayi clip ek sample hai.)"),
+        vid, 249),
+      el("button", { type: "button", class: "linkbtn", onclick: () => { close(); W.track("movie_extra_skip", {}); shareMarked(); } },
+        T("Share the preview with the watermark", "वॉटरमार्क वाला प्रीव्यू भेजें", "Watermark wala preview bhejo")));
+  }
+  // What they bought, with save and share buttons (asks the server again while it's being made)
+  function extrasView(redraw) {
+    if (!extras || (!extras.hd && !extras.live)) return null;
+    const box = el("div", { class: "xmade" });
+    const saveShare = (url, name) => el("button", { type: "button", class: "btn wa block" }, svg("wa", 22), T("Share on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"));
+    const wire = (b, url, name) => { b.onclick = async () => { W.track("movie_extra_share", { name }); try { const blob = await (await fetch(url)).blob(); await W.shareImage(blob, name, shareText()); } catch { window.open(url, "_blank"); } }; return b; };
+    const making = (what) => el("div", { class: "notice" }, el("span", { class: "spin" }), " ", what);
+    if (extras.hd) box.append(el("h3", {}, T("Your HD posters", "आपके HD पोस्टर", "Aapke HD posters")),
+      extras.hd.status === "done" ? el("div", { class: "xgrid" }, ...extras.hd.images.map((u, i) => el("figure", {}, el("img", { src: u, alt: "" }), wire(saveShare(), u, `shaadi-poster-${i + 1}.jpg`))))
+        : extras.hd.status === "failed" ? el("div", { class: "notice bad" }, T("Sorry, your posters couldn't be made. We've been told and will refund you or send them by email.", "माफ़ कीजिए, आपके पोस्टर नहीं बन पाए। हमें पता चल गया है, हम पैसे लौटाएँगे या ईमेल पर भेजेंगे।", "Maaf kijiye, aapke posters nahi ban paye. Humein pata chal gaya hai, hum paise lautayenge ya email pe bhejenge."))
+        : making(T("Making your HD posters… about a minute.", "आपके HD पोस्टर बन रहे हैं… लगभग एक मिनट।", "Aapke HD posters ban rahe hain… lagbhag ek minute.")));
+    if (extras.live) box.append(el("h3", {}, T("Your living poster", "आपका चलता-फिरता पोस्टर", "Aapka living poster")),
+      extras.live.status === "done" ? el("figure", {}, el("video", { src: extras.live.video, controls: true, playsinline: true, loop: true, autoplay: true, muted: true }), wire(saveShare(), extras.live.video, "living-poster.mp4"))
+        : extras.live.status === "failed" ? el("div", { class: "notice bad" }, T("Sorry, your living poster couldn't be made. We've been told and will refund you.", "माफ़ कीजिए, आपका पोस्टर नहीं बन पाया। हमें पता चल गया है, हम पैसे लौटाएँगे।", "Maaf kijiye, aapka poster nahi ban paya. Humein pata chal gaya hai, hum paise lautayenge."))
+        : making(T("Bringing your poster to life… a few minutes. You can carry on; it'll be here when you come back.", "आपका पोस्टर जीवंत हो रहा है… कुछ मिनट। आप आगे बढ़ सकते हैं, लौटने पर यहीं मिलेगा।", "Aapka poster zinda ho raha hai… kuch minute. Aap aage badh sakte hain, lautne pe yahin milega.")));
+    box.append(el("p", { class: "hint small" }, T("What you paid comes off your film's price when you order it.", "जो आपने दिया, वह फ़िल्म ऑर्डर करते समय उसके दाम में से कम हो जाएगा।", "Jo aapne diya, woh film order karte waqt uske daam mein se kam ho jayega.")));
+    return box;
+  }
+
   function renderJhalak() {
     inviteCredit();
     const j = state.jhalak || {};
@@ -1422,19 +1515,28 @@
     const slot = el("div", { class: "jhalak" });
     const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue to my film", "मेरी फ़िल्म की ओर", "Meri film ki taraf"));
     // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
-    const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), async (ev) => {
-      const btn = ev.currentTarget;
-      if (btn.disabled) return;
+    // Phones only open the share sheet right after a tap, so the picture is made before the tap (jhalakShot starts it).
+    const shareMarked = async (src, btn) => {
       W.track("movie_jhalak_share", {});
       const text = shareText();
       let blob = posterReady.get(`${src}|${coupleNames()}|${state.lang}|${posterTitle()}`);
       if (!blob) {
-        btn.disabled = true; toast(T("Getting your picture ready…", "आपकी फ़ोटो तैयार हो रही है…", "Aapki photo ready ho rahi hai…"));
-        try { blob = await jhalakPoster(src).catch(async () => (await fetch(src)).blob()); } catch { blob = null; } finally { btn.disabled = false; }
+        if (btn) btn.disabled = true; toast(T("Getting your picture ready…", "आपकी फ़ोटो तैयार हो रही है…", "Aapki photo ready ho rahi hai…"));
+        try { blob = await jhalakPoster(src).catch(async () => (await fetch(src)).blob()); } catch { blob = null; } finally { if (btn) btn.disabled = false; }
       }
       if (!blob) return toast(T("Couldn't get the picture. Please try again.", "फ़ोटो नहीं मिली। फिर से कोशिश करें।", "Photo nahi mili. Phir se try karein."));
       await W.shareImage(blob, K("our-shaadi-film.jpg", "anniversary-film.jpg"), text).catch(() => {});
+    };
+    // Already bought the HD posters: share those. Otherwise the clean copy is offered first (extrasSheet).
+    const share = (src) => waBtn(T("Send it on WhatsApp", "WhatsApp पर भेजें", "WhatsApp pe bhejo"), (ev) => {
+      const btn = ev.currentTarget;
+      if (btn.disabled) return;
+      if (extras?.hd?.status === "done") return document.querySelector("#wz-body .xmade")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!state.lead || !cfg?.sellable?.includes?.("movie_look_hd")) return shareMarked(src, btn);
+      extrasSheet(src, () => shareMarked(src, btn));
     });
+    const redraw = () => { const live = document.querySelector("#wz-body .jhalak"); if (!live || STEPS[at]?.id !== "jhalak") return; const old = live.querySelector(".xmade"), v = extrasView(redraw); if (old) old.replaceWith(...(v ? [v] : [])); else if (v) live.prepend(v); };
+    if (!extras && state.lead) loadExtras(redraw);
     if (jBusy) slot.append(progressView());
     else if (j.status === "check") slot.append(...photoCheckView(j, cont));
     else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), orderNow(), cont);
@@ -1443,6 +1545,8 @@
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, j.retry ? null : orderNow(), cont].filter(Boolean));
     else slot.append(el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Make my free First Look", "मेरी पहली झलक बनाइए", "Meri Pehli Jhalak banao")));
+    const made = extrasView(redraw);
+    if (made) slot.prepend(made);
     out.push(slot, promiseBox(true));
     return out;
   }
@@ -1601,7 +1705,11 @@
     inviteCredit();
     const status = el("div");
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
-    const payLabel = () => { const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`); };
+    if (gift() && inviteOn()) { state.minutes = TIERS.find((t) => t.pick).m; save(); } // gifts get films, not the invite
+    const payLabel = () => {
+      if (halfOn()) { const h = rupees(halfOf(price(tierOf(state.minutes).sku))); return T(`Pay half now: ${h}`, `अभी आधा दें: ${h}`, `Abhi aadha do: ${h}`); }
+      const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`);
+    };
     // "Have a code?": a small link that opens a box. While a code is on, it says so and can be removed.
     const codeBox = el("div", { class: "codebox" });
     const drawCode = (open, msg, typed = "") => {
@@ -1644,7 +1752,7 @@
       t.invite ? el("span", { class: "thumb thumb-icon", "aria-hidden": "true" }, pic(t.icon, 40)) : tierThumb(t),
       el("span", {}, el("b", {}, L(t.name)), el("span", {}, L(t.line)), el("span", { class: "tier-scenes" }, L(t.list[0])), t.invite ? el("span", { class: "tier-note" }, L(t.list[1])) : pickNote(t) ? el("span", { class: "tier-note" }, pickNote(t)) : null), el("span", { class: "price" }, ...priceTag(t.sku)));
     let drawTiersHere = () => list.replaceChildren(...TIERS.map(tierBtn),
-      ...(INVITE && !credit ? [el("p", { class: "tiers-or" }, T("Not ready for the film yet? Start with an invite", "अभी फ़िल्म नहीं? निमंत्रण से शुरू करें", "Abhi film nahi? Invite se shuru karein")), tierBtn(INVITE)] : []));
+      ...(INVITE && !credit && !gift() ? [el("p", { class: "tiers-or" }, T("Not ready for the film yet? Start with an invite", "अभी फ़िल्म नहीं? निमंत्रण से शुरू करें", "Abhi film nahi? Invite se shuru karein")), tierBtn(INVITE)] : []));
     // Films of 1 minute and longer are full of dialogue, written from the couple's story: ask for it if they skipped it.
     const storyHint = el("div");
     const drawStoryHint = () => storyHint.replaceChildren(...(!ANNIV && state.minutes >= 1 && !storyEnough() ? [el("div", { class: "notice story-need" },
@@ -1718,7 +1826,8 @@
         if (inviteOn()) { state.inviteOrder = { id: order.id, key: order.key }; save(); } // its credit counts toward a film later
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
         const sku = tierOf(state.minutes).sku;
-        await W.buy(sku, { movie: order.id, key: order.key, ...(credited(sku) ? { credit: { id: credit.id, key: credit.key } } : state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
+        W.track("movie_pay_split", { half: halfOn(), group: testGroup });
+        await W.buy(sku, { movie: order.id, key: order.key, ...(halfOn() ? { half: true } : {}), ...(credited(sku) ? { credit: { id: credit.id, key: credit.key } } : state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
         if (e.cancelled && !forFamily) exitOffer();
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
@@ -1782,10 +1891,44 @@
     const drawTiersSum = drawTiersHere;
     drawTiersHere = () => { drawTiersSum(); drawSum(); };
     // Pay stays in view at the bottom of the screen however far they scroll (the lengths, code and promise sit above).
-    stickyPay = [payBtn, el("p", { class: "payline" }, T("One payment · UPI or card · 7-day money-back guarantee", "एक बार पेमेंट · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Ek baar payment · UPI ya card · 7 din ki paisa-wapsi guarantee"))];
+    const payline = el("p", { class: "payline" });
+    const drawPayline = () => { payline.textContent = halfOn()
+      ? T("Half now, half after you watch · UPI or card · 7-day money-back guarantee", "आधा अभी, आधा देखने के बाद · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Aadha abhi, aadha dekhne ke baad · UPI ya card · 7 din ki paisa-wapsi guarantee")
+      : T("One payment · UPI or card · 7-day money-back guarantee", "एक बार पेमेंट · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Ek baar payment · UPI ya card · 7 din ki paisa-wapsi guarantee"); };
+    // Pay in full, or half now and the rest after watching a watermarked preview (test group a, films only, Razorpay only)
+    const splitBox = el("div");
+    const drawSplit = () => {
+      drawPayline(); payBtn.textContent = payLabel();
+      if (!halfAllowed()) return splitBox.replaceChildren();
+      const full = price(tierOf(state.minutes).sku), half = halfOf(full);
+      const opt = (on, title, line) => el("button", { type: "button", class: "split-opt", "aria-pressed": String(Boolean(state.half) === on), onclick: () => { state.half = on; save(); W.track("movie_split_pick", { half: on }); drawSplit(); } },
+        el("span", { class: "tick", "aria-hidden": "true" }, "✓"), el("span", {}, el("b", {}, title), el("span", {}, line)));
+      splitBox.replaceChildren(el("div", { class: "split", role: "group", "aria-label": T("How to pay", "कैसे पेमेंट करें", "Kaise payment karein") },
+        opt(false, T(`Pay ${rupees(full)} now`, `अभी ${rupees(full)} दें`, `Abhi ${rupees(full)} do`), T("Download your film the moment it's ready.", "तैयार होते ही फ़िल्म डाउनलोड करें।", "Ready hote hi film download karo.")),
+        opt(true, T(`Pay half now: ${rupees(half)}`, `अभी आधा: ${rupees(half)}`, `Abhi aadha: ${rupees(half)}`),
+          T(`Watch your film first (with a watermark). Love it? Pay the other ${rupees(full - half)} to download it clean.`, `पहले अपनी फ़िल्म देखें (वॉटरमार्क के साथ)। पसंद आए? बाकी ${rupees(full - half)} देकर साफ़ फ़िल्म डाउनलोड करें।`, `Pehle apni film dekho (watermark ke saath). Pasand aaye? Baaki ${rupees(full - half)} dekar saaf film download karo.`))));
+    };
+    // A gift: for whom, and who it's from (written on the film's last scene, server cards.js)
+    const giftBox = gift() ? el("div", { class: "notice gift-box" },
+      el("b", {}, giftLine()),
+      el("p", {}, T("We send the film to you, so you can surprise them with it.", "फ़िल्म हम आपको भेजते हैं, ताकि आप उन्हें सरप्राइज़ दे सकें।", "Film hum aapko bhejte hain, taaki aap unhe surprise de sakein.")),
+      field(["From (written on the last scene, optional)", "किसकी ओर से (आख़िरी सीन पर लिखा होगा, वैकल्पिक)", "Kiski taraf se (aakhri scene pe likha hoga, optional)"], "giftFrom",
+        { ph: ANNIV ? ["Rahul, Priya and family", "राहुल, प्रिया और परिवार", "Rahul, Priya aur parivaar"] : ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"], max: 40 })) : null;
+    // Real counts from our server (First Looks made, films ordered): shown only when the numbers are big enough.
+    const liveBox = el("div", { class: "live-line" });
+    W.api("config?live=1").then((c) => {
+      const bits = [];
+      if (c?.looks?.n) bits.push(T(`${c.looks.n.toLocaleString("en-IN")} First Looks made in the last ${c.looks.hours} hours`, `पिछले ${c.looks.hours} घंटों में ${c.looks.n.toLocaleString("en-IN")} पहली झलक बनीं`, `Pichhle ${c.looks.hours} ghante mein ${c.looks.n.toLocaleString("en-IN")} Pehli Jhalak bani`));
+      if (c?.films?.n) bits.push(T(`${c.films.n.toLocaleString("en-IN")} films ordered in the last ${c.films.hours} hours`, `पिछले ${c.films.hours} घंटों में ${c.films.n.toLocaleString("en-IN")} फ़िल्में ऑर्डर हुईं`, `Pichhle ${c.films.hours} ghante mein ${c.films.n.toLocaleString("en-IN")} films order hui`));
+      if (bits.length) { liveBox.replaceChildren(el("span", { class: "live-dot", "aria-hidden": "true" }), bits.join(" · ")); W.track("movie_live_counts", { looks: c?.looks?.n || 0, films: c?.films?.n || 0 }); }
+    }).catch(() => {});
+    const drawTiersSplit = drawTiersHere;
+    drawTiersHere = () => { drawTiersSplit(); drawSplit(); };
+    drawSplit();
+    stickyPay = [payBtn, payline];
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
-      sumBox, dateBox,
-      list, inviteBox, codeBox, storyHint,
+      sumBox, dateBox, liveBox, giftBox,
+      list, splitBox, inviteBox, codeBox, storyHint,
       mailBox,
       promiseWrap,
 
