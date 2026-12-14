@@ -1321,8 +1321,9 @@
     usedUp: () => T("Your free First Look was already tried on this email, so we can't make another. You can still order: you approve how the two of you look before the film is made, and there's a 7-day money-back guarantee.",
       "इस ईमेल पर मुफ़्त पहली झलक पहले ही आज़माई जा चुकी है, इसलिए दोबारा नहीं बन सकती। आप फिर भी ऑर्डर कर सकते हैं: फ़िल्म बनने से पहले आप ख़ुद मंज़ूर करते हैं कि आप कैसे दिखेंगे, और 7 दिन की पैसे-वापसी गारंटी है।",
       "Is email pe free Pehli Jhalak pehle hi try ho chuki hai, isliye dobara nahi ban sakti. Aap phir bhi order kar sakte hain: film banne se pehle aap khud approve karte hain ki aap kaise dikhenge, aur 7 din ki paisa-wapsi guarantee hai."),
+    limitShown: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
     limitGone: () => T("You've already had your free First Look on this email. The full film is waiting.", "इस ईमेल पर आपकी मुफ़्त पहली झलक बन चुकी है। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Is email pe aapki free Pehli Jhalak ban chuki hai. Poori film aapka intezaar kar rahi hai."),
-    limit: () => T("Here's the First Look we made for you. The full film is waiting.", "यह रही आपके लिए बनी पहली झलक। पूरी फ़िल्म आपका इंतज़ार कर रही है।", "Yeh rahi aapke liye bani Pehli Jhalak. Poori film aapka intezaar kar rahi hai."),
+    limit: () => T("Here's the First Look you made earlier (one free per email). Changed something since, like glasses? Tap \"Not quite\" below for one free fix with your new choices.", "यह रही आपकी पहले बनी पहली झलक (हर ईमेल पर एक मुफ़्त)। तब से कुछ बदला, जैसे चश्मा? नीचे \"पूरी तरह नहीं\" दबाएँ, आपकी नई पसंद के साथ एक बार मुफ़्त ठीक करेंगे।", "Yeh rahi aapki pehle bani Pehli Jhalak (har email pe ek free). Tab se kuch badla, jaise chashma? Neeche \"Poori tarah nahi\" dabao, nayi choices ke saath ek baar free theek karenge."),
     daily: () => T("Today's free First Looks are done. You can still order your film: it's made after you order.", "आज की मुफ़्त पहली झलकें ख़त्म हो गईं। आप फिर भी फ़िल्म ऑर्डर कर सकते हैं।", "Aaj ki free Pehli Jhalak khatam ho gayi. Aap phir bhi film order kar sakte hain."),
     soon: () => T("First Looks open very soon", "पहली झलक बहुत जल्द शुरू होगी", "Pehli Jhalak bahut jald shuru hogi") };
   async function makeJhalak(opts = {}) {
@@ -1340,7 +1341,7 @@
       const c = e.data?.code;
       if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; W.track("movie_photo_check", { bride: e.data.bride, groom: e.data.groom }); }
       else if (c === "redo_failed" || (opts.redo && state.jhalak?.image)) { state.jhalak = { ...state.jhalak, status: "ok", redone: true, fb: "sent" }; toast(T("We couldn't fix it this time, sorry. Your film will follow your notes.", "इस बार ठीक नहीं हो पाया, माफ़ी। आपकी फ़िल्म आपकी बातों के हिसाब से बनेगी।", "Is baar theek nahi ho paya, sorry. Aapki film aapki baaton ke hisaab se banegi.")); }
-      else if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "" }; W.track("movie_jhalak_limited", {}); }
+      else if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "", ...(typeof e.data.redo === "boolean" ? { redone: !e.data.redo } : {}) }; W.track("movie_jhalak_limited", {}); }
       else if (c === "tries") { state.jhalak = { status: "failed", retry: false, used: true }; W.track("movie_jhalak_failed", { final: true }); }
       else if (c === "daily") { state.jhalak = { status: "daily" }; W.track("movie_jhalak_limited", { daily: true }); }
       else if (c === "closed") state.jhalak = { status: "soon" };
@@ -1547,7 +1548,9 @@
     if (jBusy) slot.append(progressView());
     else if (j.status === "check") slot.append(...photoCheckView(j, cont));
     else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), orderNow(), cont);
-    else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? jMsg.limit() : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null, j.image ? share(j.image) : null, orderNow(), cont].filter(Boolean));
+    // Already had one on this email or phone: show it, and the one free fix-up if it's still unused (it follows their new choices)
+    else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? (j.redone === false ? jMsg.limit() : jMsg.limitShown()) : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null,
+      j.image && j.redone === false ? likeAsk(j) : null, j.image ? share(j.image) : null, orderNow(), cont].filter(Boolean));
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), orderNow(), cont);
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, j.retry ? null : orderNow(), cont].filter(Boolean));
@@ -1588,7 +1591,9 @@
   }
   // A "Not quite" also goes into the film: the same notes field as the photos step (max 120 letters each).
   function noteForFilm(fb) {
-    const what = fb.tags.map((t) => FIX_TAGS.find((x) => x[0] === t)?.[1].toLowerCase()).filter(Boolean).join(", ");
+    // "Glasses / beard" means "follow what we picked" when they already said (e.g. "No glasses"), not "same as the photo"
+    const picked = /glasses|beard|shav|moustache/i.test(`${A.brideLooks || ""} ${A.groomLooks || ""}`);
+    const what = fb.tags.filter((t) => !(t === "hair_face" && picked)).map((t) => FIX_TAGS.find((x) => x[0] === t)?.[1].toLowerCase()).filter(Boolean).join(", ");
     const add = [what ? `same ${what} as photo` : "", fb.note].filter(Boolean).join("; ");
     if (!add) return;
     for (const w of fb.whose === "both" ? ["bride", "groom"] : [fb.whose]) {
