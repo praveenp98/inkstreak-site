@@ -807,6 +807,7 @@ window.SM_I18N.ta = {
 "Pay the rest ({0}) and download it clean": "மீதி ({0}) கொடுத்து சுத்தமான படத்தைப் பதிவிறக்குங்கள்",
 "This is your film's preview, with a watermark.": "இது உங்கள் படத்தின் வாட்டர்மார்க்குடன் கூடிய முன்னோட்டம்.",
 "Love it? Pay the other half ({0}) and the clean HD film, without the watermark, is yours to download and share. Want something changed first? Ask below; it's free once.": "பிடித்ததா? மீதி பாதியை ({0}) கொடுங்கள், வாட்டர்மார்க் இல்லாத HD படத்தைப் பதிவிறக்கிப் பகிருங்கள். முதலில் ஏதாவது மாற்ற வேண்டுமா? கீழே சொல்லுங்கள்; ஒருமுறை இலவசம்.",
+"More styles, like these samples": "இன்னும் ஸ்டைல்கள், இந்த மாதிரிகள் போல",
 "today": "இன்னைக்கு",
 "tomorrow": "நாளைக்கு",
 "a day": "ஒரு நாள்",

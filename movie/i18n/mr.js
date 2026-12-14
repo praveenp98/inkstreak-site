@@ -807,6 +807,7 @@ window.SM_I18N.mr = {
 "Pay the rest ({0}) and download it clean": "उरलेले ({0}) देऊन स्वच्छ फिल्म डाउनलोड करा",
 "This is your film's preview, with a watermark.": "हा तुमच्या फिल्मचा वॉटरमार्कसह प्रिव्ह्यू आहे.",
 "Love it? Pay the other half ({0}) and the clean HD film, without the watermark, is yours to download and share. Want something changed first? Ask below; it's free once.": "आवडली? उरलेले अर्धे ({0}) द्या आणि वॉटरमार्कशिवायची HD फिल्म डाउनलोड करून शेअर करा. आधी काही बदलायचं आहे? खाली सांगा; एकदा मोफत.",
+"More styles, like these samples": "आणखी स्टाइल, या नमुन्यांसारख्या",
 "today": "आज",
 "tomorrow": "उद्या",
 "a day": "एक दिवस",

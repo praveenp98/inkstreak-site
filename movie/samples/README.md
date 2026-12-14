@@ -18,3 +18,11 @@ The movie page only shows a sample when it is listed in `manifest.json`. Until t
 
 Encode: `ffmpeg -i in.mp4 -t 7 -an -vf scale=540:960 -c:v libx264 -profile:v baseline -crf 28 -movflags +faststart out.mp4`
 Poster: `ffmpeg -i out.mp4 -frames:v 1 -vf scale=540:960 -q:v 60 out.webp`
+
+## Poster extras samples (made-up AI couple from the 1-minute sample, not customers)
+
+| File | What it is |
+|---|---|
+| `living-royal.mp4` + `.webp` | Real 5 s living poster (₹249 product), made by the same model and prompt as customer orders. 540 wide, no audio |
+| `hdpack-royal.webp`, `hdpack-bollywood.webp`, `hdpack-fairytale.webp` | Real HD poster pack (₹99): the clean First Look plus the 2 extra styles |
+| `firstlook-marked.webp` | The same First Look as the free version, with the shaadimovie.com watermark |

@@ -568,6 +568,9 @@ html{-webkit-tap-highlight-color:transparent}
 /* ---------- after the First Look: HD posters and the living poster ---------- */
 .xcard{display:grid;grid-template-columns:96px 1fr;gap:var(--sp-3);align-items:start;border:1.5px solid var(--c-line);border-radius:var(--r-lg);padding:var(--sp-3);margin-top:var(--sp-3);background:var(--c-bg)}
 .xcard img,.xcard video{width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-md);background:var(--c-paper)}
+.xstyles{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.xcard .xstyles img{width:48px;height:64px;border-radius:var(--r-sm, 6px)}
+.xstyles span{font-size:var(--fs-xs, 12px);color:var(--c-text-2)}
 .xcard-body b{display:block;font-size:var(--fs-md)}
 .xcard-body p{margin:var(--sp-1) 0 var(--sp-3);color:var(--c-text-2);font-size:var(--fs-sm)}
 .xcard-body .btn{min-height:var(--tap)}

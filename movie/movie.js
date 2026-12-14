@@ -1465,14 +1465,14 @@
     catch (e) { if (!e.cancelled) toast(e.message); }
     finally { W.busy(btn, false); }
   }
-  function extraCard(sku, title, line, media, d) {
+  function extraCard(sku, title, line, media, d, more) {
     const btn = el("button", { type: "button", class: "btn block" }, T(`Get it for ₹${extraPrice(sku, d)}`, `₹${extraPrice(sku, d)} में लें`, `₹${extraPrice(sku, d)} mein lo`));
     btn.onclick = () => buyExtra(sku, btn);
-    return el("div", { class: "xcard" }, media, el("div", { class: "xcard-body" }, el("b", {}, title), el("p", {}, line), btn));
+    return el("div", { class: "xcard" }, media, el("div", { class: "xcard-body" }, el("b", {}, title), el("p", {}, line), more || null, btn));
   }
   function extrasSheet(src, shareMarked) {
     W.track("movie_extra_sheet", { gift: gift() });
-    const vid = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", src: "/movie/samples/tclip-royal.mp4", poster: "/movie/samples/tclip-royal.webp" });
+    const vid = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", src: "/movie/samples/living-royal.mp4", poster: "/movie/samples/living-royal.webp" });
     vid.muted = true;
     const { close } = W.sheet(T("Share it without the watermark", "बिना वॉटरमार्क के भेजें", "Bina watermark ke bhejo"),
       el("p", { class: "hint" }, T("Your free First Look is a preview. Share the clean one, in HD. Whatever you pay here comes off your film's price later.",
@@ -1480,7 +1480,10 @@
         "Aapki free Pehli Jhalak ek preview hai. Saaf, HD wali bhejo. Yahan jo bhi doge, woh baad mein aapki film ke daam mein se kam ho jayega.")),
       extraCard("movie_look_hd", T("HD poster pack", "HD पोस्टर पैक", "HD poster pack"),
         T("This First Look in HD with no watermark, plus 2 more posters of the two of them in other styles. Ready in about a minute.", "यही पहली झलक HD में बिना वॉटरमार्क, साथ में दो और स्टाइल के 2 पोस्टर। लगभग एक मिनट में तैयार।", "Yahi Pehli Jhalak HD mein bina watermark, saath mein 2 aur styles ke 2 posters. Lagbhag ek minute mein ready."),
-        el("img", { src, alt: "", class: "xthumb" }), 99),
+        el("img", { src, alt: "", class: "xthumb" }), 99, el("div", { class: "xstyles" },
+          el("img", { src: "/movie/samples/hdpack-bollywood.webp", alt: "", loading: "lazy", width: 48, height: 64 }),
+          el("img", { src: "/movie/samples/hdpack-fairytale.webp", alt: "", loading: "lazy", width: 48, height: 64 }),
+          el("span", {}, T("More styles, like these samples", "और स्टाइल, इन नमूनों जैसे", "Aur styles, in samples jaise")))),
       extraCard("movie_look_live", T("Living poster", "चलता-फिरता पोस्टर", "Living poster"),
         T("This First Look comes alive: a 5-second moving poster for WhatsApp status and Instagram. Ready in a few minutes. (The clip shown is a sample.)", "यही पहली झलक जीवंत: WhatsApp स्टेटस और Instagram के लिए 5 सेकंड का चलता पोस्टर। कुछ मिनट में तैयार। (दिखाई गई क्लिप एक नमूना है।)", "Yahi Pehli Jhalak zinda ho uthegi: WhatsApp status aur Instagram ke liye 5 second ka moving poster. Kuch minute mein ready. (Dikhayi gayi clip ek sample hai.)"),
         vid, 249),

@@ -807,6 +807,7 @@ window.SM_I18N.bn = {
 "Pay the rest ({0}) and download it clean": "বাকি ({0}) দিয়ে পরিষ্কার ফিল্ম ডাউনলোড করুন",
 "This is your film's preview, with a watermark.": "এটি আপনার ফিল্মের ওয়াটারমার্ক সহ প্রিভিউ।",
 "Love it? Pay the other half ({0}) and the clean HD film, without the watermark, is yours to download and share. Want something changed first? Ask below; it's free once.": "ভালো লেগেছে? বাকি অর্ধেক ({0}) দিন, ওয়াটারমার্ক ছাড়া HD ফিল্ম ডাউনলোড করে শেয়ার করুন। আগে কিছু বদলাতে চান? নিচে বলুন; একবার ফ্রি।",
+"More styles, like these samples": "আরও স্টাইল, এই নমুনাগুলোর মতো",
 "today": "আজ",
 "tomorrow": "কাল",
 "a day": "এক দিন",
