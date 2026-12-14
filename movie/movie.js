@@ -33,7 +33,7 @@
   })();
   const LK = "ink-movie-ui";
   // The free AI picture's name, in one place so it can be renamed everywhere.
-  const JHALAK_NAME = { en: "First Look", hg: "Pehli Jhalak", hi: "पहली झलक" };
+  const JHALAK_NAME = { en: "First Look", hg: "Pehli Jhalak", hi: "पहली झलक", mr: "पहिली झलक", bn: "প্রথম ঝলক", ta: "முதல் பார்வை" };
   const SITE_LINK = "shaadimovie.com";
   // The film looks. Only those in LOOK_KEYS are offered; realistic is hidden until its likeness is good enough
   // (add "realistic" back to LOOK_KEYS to offer it again). With one look, the step only picks the film's feel.
@@ -48,10 +48,16 @@
   let samples = { hero: false, styles: [], tiers: [], inputs: [] };
 
   // ---------- language: "en" | "hg" (Hinglish) | "hi" ----------
-  const LANGS = [["en", "English"], ["hg", "Hinglish"], ["hi", "हिंदी"]];
+  // Wedding films also come in Marathi, Bengali and Tamil (site, film words and voices); the anniversary film stays in three.
+  const REG = ANNIV ? [] : [["mr", "मराठी"], ["bn", "বাংলা"], ["ta", "தமிழ்"]];
+  const LANGS = [["en", "English"], ["hg", "Hinglish"], ["hi", "हिंदी"], ...REG];
+  const isReg = (l) => REG.some(([k]) => k === l);
+  // State pages for ads: shaadimovie.com/movie/?s=wb opens in that state's language with its wedding tradition picked.
+  const STATES = { pb: ["hg", "Punjabi"], dl: ["hg", ""], up: ["hi", "Bihari/UP"], mh: ["mr", "Marathi"], wb: ["bn", "Bengali"], tn: ["ta", "Tamil"] };
+  const STATE = ANNIV ? null : STATES[(new URLSearchParams(location.search).get("s") || "").toLowerCase()] || null;
   function firstLang() {
-    const ok = (l) => ["en", "hg", "hi"].includes(l);
-    const q = new URLSearchParams(location.search).get("l");
+    const ok = (l) => ["en", "hg", "hi"].includes(l) || isReg(l);
+    const q = new URLSearchParams(location.search).get("l") || (STATE && STATE[0]);
     if (ok(q)) { localStorage.setItem(LK, q); return q; }
     const saved = localStorage.getItem(LK);
     if (ok(saved)) return saved;
@@ -59,8 +65,9 @@
     return langs.some((l) => /^(hi|mr)\b/i.test(l)) ? "hg" : "en";
   }
   let cur = firstLang();
+  try { localStorage.setItem("ink-wedding-ui", cur === "hi" || isReg(cur) ? cur : "en"); if (isReg(cur)) localStorage.setItem("ink-ui-native", cur); } catch {}
   const lang = () => cur;
-  const T = (en, hi, hg) => (cur === "hi" ? hi || en : cur === "hg" ? hg || en : en);
+  const T = (en, hi, hg) => (cur === "hi" ? hi || en : cur === "hg" ? hg || en : isReg(cur) ? W.lx(en, cur) || en : en);
   const L = (a) => (Array.isArray(a) ? T(...a) : a);
   const J = () => JHALAK_NAME[cur];
   const filmLang = (l) => (l === "hg" ? "hinglish" : l); // what the scriptwriter calls it
@@ -74,6 +81,7 @@
   const A = state.answers;
   if (A.look && !LOOK_KEYS.includes(A.look)) delete A.look; // saved from when other looks were offered
   if (!A.music) A.music = "romantic";
+  if (STATE && STATE[1] && !A.region) A.region = STATE[1]; // a state page picks its wedding tradition (they can change it)
   if (!state.lang || !state.langPicked) state.lang = filmLang(cur);
   // Optional extra photos (up to 8 more), kept apart from the draft so a full phone storage never loses the main two.
   const EXTRA = K("ink-movie-extra", "ink-anniv-extra"), MAX_EXTRA = 8;
@@ -82,10 +90,12 @@
   const saveExtra = () => { try { localStorage.setItem(EXTRA, JSON.stringify(extra)); } catch { try { localStorage.removeItem(EXTRA); } catch {} } };
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; try { localStorage.setItem(DRAFT, JSON.stringify(rest)); } catch {} } };
 
-  function setLang(l) {
+  async function setLang(l) {
+    if (isReg(l)) await W.loadLang(l); // its words load on first use
     cur = l;
     localStorage.setItem(LK, l);
-    localStorage.setItem("ink-wedding-ui", l === "hi" ? "hi" : "en"); // shared helpers (payment sheet, toasts) follow along
+    localStorage.setItem("ink-wedding-ui", l === "hi" || isReg(l) ? l : "en"); // shared helpers (payment sheet, toasts, film page) follow along
+    if (isReg(l)) localStorage.setItem("ink-ui-native", l);
     if (!state.langPicked) state.lang = filmLang(l); // the film's words default to the same language
     save();
     applyLang();
@@ -93,10 +103,15 @@
   }
   function applyLang() {
     W.applyLang();
-    document.documentElement.lang = cur === "hi" ? "hi" : "en";
+    document.documentElement.lang = cur === "hi" || isReg(cur) ? cur : "en";
     if (cur === "hg") document.querySelectorAll("[data-hg]").forEach((n) => { n.textContent = n.dataset.hg; });
-    document.querySelectorAll("[data-lang-switch]").forEach((box) => box.replaceChildren(...LANGS.map(([l, name]) =>
-      el("button", { type: "button", "data-l": l, lang: l === "hi" ? "hi" : "en", "aria-pressed": String(cur === l), onclick: () => setLang(l) }, name))));
+    // Three buttons fit the header: English, Hinglish, हिंदी (or English, हिंदी and the regional language in use);
+    // the 🌐 opens the phone's own list with every language.
+    const shown = isReg(cur) ? ["en", "hi", cur] : ["en", "hg", "hi"];
+    document.querySelectorAll("[data-lang-switch]").forEach((box) => box.replaceChildren(...LANGS.filter(([l]) => shown.includes(l)).map(([l, name]) =>
+      el("button", { type: "button", "data-l": l, lang: l === "hi" || isReg(l) ? l : "en", "aria-pressed": String(cur === l), onclick: () => setLang(l) }, name)),
+      ...(REG.length ? [el("label", { class: "lang-more", title: "More languages" }, el("span", { "aria-hidden": "true" }, "🌐"),
+        el("select", { "aria-label": "Language / भाषा", onchange: (e) => setLang(e.target.value) }, ...LANGS.map(([l, name]) => el("option", { value: l, selected: cur === l }, name))))] : [])));
     helpLinks();
     drawTiers();
     if (!document.getElementById("wizard").hidden) show(at);
@@ -233,7 +248,7 @@
     const h = istHour(ready);
     if (h >= 23 || h < 8) {
       const today = istHour(now) < 8;
-      return T(`in your email by 10 am ${today ? "today" : "tomorrow"}`, `${today ? "आज" : "कल"} सुबह 10 बजे तक आपके ईमेल पर`, `${today ? "aaj" : "kal"} subah 10 baje tak aapke email pe`);
+      return T(`in your email by 10 am ${today ? T("today", "आज", "aaj") : T("tomorrow", "कल", "kal")}`, `${today ? "आज" : "कल"} सुबह 10 बजे तक आपके ईमेल पर`, `${today ? "aaj" : "kal"} subah 10 baje tak aapke email pe`);
     }
     const at = ready.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])m/i, (_, x) => ` ${x.toLowerCase()}m`);
     return T(`in your email within ${hrs} hours (by ${at})`, `${hrs} घंटे में आपके ईमेल पर (${at} तक)`, `${hrs} ghante mein aapke email pe (${at} tak)`);
@@ -247,7 +262,7 @@
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()); // YYYY-MM-DD
     const days = Math.round((Date.parse(raw) - Date.parse(today)) / 864e5);
     if (days < 0 || days > 30) return "";
-    const d = new Date(`${raw}T12:00:00+05:30`).toLocaleDateString(cur === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
+    const d = new Date(`${raw}T12:00:00+05:30`).toLocaleDateString(cur === "hi" || isReg(cur) ? `${cur}-IN` : "en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
     const eta = etaText();
     // The day (India time) the film lands: today, or tomorrow when it lands late at night (by 10 am, as etaText says).
     const hrs = READY_HOURS[state.minutes] || 4, istDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(t));
@@ -257,8 +272,8 @@
     const spare = Math.round((Date.parse(raw) - Date.parse(ready)) / 864e5);
     if (spare < 0) return "";
     if (spare >= 1) return ANNIV
-      ? T(`The anniversary is on ${d}. Order now and you'll have the film ${spare === 1 ? "a day" : `${spare} days`} before it.`, `सालगिरह ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Saalgirah ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`)
-      : T(`Your wedding is on ${d}. Order now and you'll have your film ${spare === 1 ? "a day" : `${spare} days`} before it.`, `आपकी शादी ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Aapki shaadi ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`);
+      ? T(`The anniversary is on ${d}. Order now and you'll have the film ${spare === 1 ? T("a day", "एक दिन", "ek din") : T(`${spare} days`, `${spare} दिन`, `${spare} din`)} before it.`, `सालगिरह ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Saalgirah ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`)
+      : T(`Your wedding is on ${d}. Order now and you'll have your film ${spare === 1 ? T("a day", "एक दिन", "ek din") : T(`${spare} days`, `${spare} दिन`, `${spare} din`)} before it.`, `आपकी शादी ${d} को है। अभी ऑर्डर करें, फ़िल्म ${spare} दिन पहले मिल जाएगी।`, `Aapki shaadi ${d} ko hai. Abhi order karein, film ${spare} din pehle mil jayegi.`);
     if (days === 0) return ANNIV ? T(`The anniversary is today. Order now and it's ${eta}.`, `सालगिरह आज है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Saalgirah aaj hai. Abhi order karein, film ${eta}.`)
       : T(`Your wedding is today. Order now and it's ${eta}.`, `आपकी शादी आज है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Aapki shaadi aaj hai. Abhi order karein, film ${eta}.`);
     return ANNIV ? T(`The anniversary is on ${d}. Order now and it's ${eta}.`, `सालगिरह ${d} को है। अभी ऑर्डर करें, फ़िल्म ${eta}।`, `Saalgirah ${d} ko hai. Abhi order karein, film ${eta}.`)
@@ -1376,7 +1391,7 @@
       g.fillText(names, W0 / 2, ih + 120);
       g.strokeStyle = t.gold; g.lineWidth = 2; g.beginPath(); g.moveTo(W0 / 2 - 90, ih + 158); g.lineTo(W0 / 2 + 90, ih + 158); g.stroke();
       g.fillStyle = t.gold; g.font = "600 46px Mukta, sans-serif";
-      const hi = state.lang === "hi";
+      const hi = /^(hi|mr|bn|ta)$/.test(state.lang); // Indian scripts: no letter spacing
       if ("letterSpacing" in g && !hi) g.letterSpacing = "6px";
       g.fillText(posterTitle(), W0 / 2, ih + 228);
       if ("letterSpacing" in g) g.letterSpacing = "0px";

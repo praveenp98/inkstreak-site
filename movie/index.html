@@ -22,6 +22,8 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 <link rel="preload" href="/movie/samples/hero.webp" as="image" fetchpriority="high">
 <script>/* Hindi readers: start the Hindi font download right away. */
 try{var l=new URLSearchParams(location.search).get("l")||localStorage.getItem("ink-movie-ui");if(l==="hi"){document.documentElement.lang="hi";["400","600"].forEach(function(w){var k=document.createElement("link");k.rel="preload";k.as="font";k.type="font/woff2";k.crossOrigin="";k.href="/movie/fonts/mukta-dev-"+w+".woff2";document.head.appendChild(k)})}}catch(e){}</script>
+<script>/* Marathi, Bengali, Tamil: load that language's words before the page script runs. */
+try{var q=new URLSearchParams(location.search),S={mh:"mr",wb:"bn",tn:"ta"},l=q.get("l")||S[(q.get("s")||"").toLowerCase()]||(q.get("s")?"":localStorage.getItem("ink-movie-ui"));if(/^(mr|bn|ta)$/.test(l||"")){document.documentElement.lang=l;document.write('<script src="/movie/i18n/'+l+'.js"><\/script>')}}catch(e){}</script>
 <link rel="stylesheet" href="/wedding/wedding.css">
 <link rel="stylesheet" href="/movie/movie.css">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9b0f96f4-a4f7-4e36-b983-f07b50092b45"></script>

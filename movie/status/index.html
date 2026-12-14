@@ -16,6 +16,8 @@ if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentEl
 <link rel="preload" href="/movie/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/movie/fonts/mukta-latin-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/movie/fonts/rozha-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* Marathi, Bengali, Tamil: load that language's words before the page script runs. */
+try{var l=localStorage.getItem("ink-wedding-ui");if(/^(mr|bn|ta)$/.test(l||"")){document.documentElement.lang=l;document.write('<script src="/movie/i18n/'+l+'.js"><\/script>')}}catch(e){}</script>
 <link rel="stylesheet" href="/wedding/wedding.css">
 <link rel="stylesheet" href="/movie/movie.css">
 <style>

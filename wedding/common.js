@@ -230,25 +230,63 @@
   }
 
   // ---------- language ----------
-  const LKEY = "ink-wedding-ui";
+  // "en", "hi", or a regional language (Shaadi Movie: "mr" Marathi, "bn" Bengali, "ta" Tamil). Regional words come from
+  // /movie/i18n/<lang>.js, a dictionary keyed by the English text (with {0}, {1} where a value goes in); anything it
+  // lacks stays in English.
+  const LKEY = "ink-wedding-ui", NATIVE = "ink-ui-native";
+  const REGIONAL = { mr: "मराठी", bn: "বাংলা", ta: "தமிழ்" };
+  const I18N = (window.SM_I18N = window.SM_I18N || {});
   function uiLang() { return localStorage.getItem(LKEY) || ((navigator.language || "").startsWith("hi") ? "hi" : "en"); }
-  function tr(en, hi) { return uiLang() === "hi" && hi ? hi : en; }
+  const norm = (x) => String(x).replace(/\s+/g, " ").trim();
+  const patterns = {};
+  function lx(en, lang = uiLang()) {
+    const d = I18N[lang];
+    if (!d || en == null) return null;
+    const k = norm(en);
+    if (Object.prototype.hasOwnProperty.call(d, k)) return d[k];
+    if (!patterns[lang]) patterns[lang] = Object.keys(d).filter((x) => /\{\d\}/.test(x)).map((x) => {
+      const order = [];
+      const re = new RegExp("^" + x.split(/(\{\d\})/).map((p) => { const m = /^\{(\d)\}$/.exec(p); if (m) { order.push(Number(m[1])); return "([\\s\\S]*?)"; } return p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("") + "$");
+      return { re, order, to: d[x] };
+    });
+    for (const p of patterns[lang]) {
+      const m = p.re.exec(k);
+      if (!m) continue;
+      const val = {}; p.order.forEach((n, i) => { val[n] = m[i + 1]; });
+      return p.to.replace(/\{(\d)\}/g, (_, n) => (val[n] !== undefined ? val[n] : ""));
+    }
+    return null;
+  }
+  function loadLang(lang) {
+    if (!REGIONAL[lang] || I18N[lang]) return Promise.resolve();
+    return new Promise((ok) => { const t = document.createElement("script"); t.src = `/movie/i18n/${lang}.js`; t.onload = ok; t.onerror = ok; document.head.append(t); });
+  }
+  function tr(en, hi) {
+    const l = uiLang();
+    if (REGIONAL[l]) return lx(en, l) || en;
+    return l === "hi" && hi ? hi : en;
+  }
   function applyLang(root = document) {
-    const hi = uiLang() === "hi";
-    document.documentElement.lang = hi ? "hi" : "en";
+    const l = uiLang(), hi = l === "hi", reg = Boolean(REGIONAL[l]);
+    document.documentElement.lang = reg || hi ? l : "en";
     root.querySelectorAll("[data-hi]").forEach((el) => {
       if (el.dataset.en === undefined) el.dataset.en = el.textContent;
-      el.textContent = hi ? el.dataset.hi : el.dataset.en;
+      el.textContent = reg ? lx(el.dataset.en, l) || el.dataset.en : hi ? el.dataset.hi : el.dataset.en;
     });
     root.querySelectorAll("[data-hi-ph]").forEach((el) => {
       if (el.dataset.enPh === undefined) el.dataset.enPh = el.placeholder;
-      el.placeholder = hi ? el.dataset.hiPh : el.dataset.enPh;
+      el.placeholder = reg ? lx(el.dataset.enPh, l) || el.dataset.enPh : hi ? el.dataset.hiPh : el.dataset.enPh;
     });
-    document.querySelectorAll(".lang-toggle").forEach((b) => { b.textContent = hi ? "English" : "हिंदी"; });
+    const native = localStorage.getItem(NATIVE);
+    document.querySelectorAll(".lang-toggle").forEach((b) => { b.textContent = l !== "en" ? "English" : REGIONAL[native] || "हिंदी"; });
   }
   function setupLangToggle(onChange) {
-    document.querySelectorAll(".lang-toggle").forEach((b) => b.addEventListener("click", () => {
-      localStorage.setItem(LKEY, uiLang() === "hi" ? "en" : "hi");
+    document.querySelectorAll(".lang-toggle").forEach((b) => b.addEventListener("click", async () => {
+      const l = uiLang(), native = localStorage.getItem(NATIVE);
+      const next = l !== "en" ? "en" : REGIONAL[native] ? native : "hi";
+      if (l !== "en") localStorage.setItem(NATIVE, l);
+      await loadLang(next);
+      localStorage.setItem(LKEY, next);
       applyLang();
       track("wedding_ui_lang", { lang: uiLang() });
       onChange && onChange(uiLang());
@@ -621,7 +659,7 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { source, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  window.Wedding = { source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
