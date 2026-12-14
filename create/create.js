@@ -19,8 +19,8 @@
     const box = $("types");
     box.replaceChildren(...Cards.TYPES.map((t) => W.el("button", { class: "type", type: "button", onclick: () => openEditor(t.id) },
       W.el("span", { class: "ic", "aria-hidden": "true" }, t.icon),
-      W.el("b", {}, W.uiLang() === "hi" ? t.hi : t.en),
-      W.el("span", {}, W.uiLang() === "hi" ? t.en : t.hi))));
+      W.el("b", {}, W.tr(t.en, t.hi)),
+      W.el("span", {}, W.uiLang() === "en" ? t.hi : t.en))));
   }
 
   // ---------- step 2: editor ----------
@@ -32,7 +32,7 @@
     Object.keys(lineIndex).forEach((k) => (lineIndex[k] = 0));
     refreshLines();
     $("picker").hidden = true; $("editor").hidden = false; $("foot").hidden = true;
-    $("type-title").textContent = W.uiLang() === "hi" ? t.hi : t.en;
+    $("type-title").textContent = W.tr(t.en, t.hi);
     const u = new URL(location.href); u.searchParams.set("type", t.id); history.replaceState(null, "", u);
     syncFields(); drawFormats(); drawStyles(); render(); window.scrollTo(0, 0);
     W.track("create_type", { type: t.id });
@@ -72,18 +72,18 @@
     $("styles").replaceChildren(...Object.entries(Cards.STYLES).map(([id, st]) => W.el("button", {
       class: "sw", type: "button", "aria-pressed": String(state.style === id),
       onclick: () => { state.style = id; drawStyles(); render(); W.track("create_style", { style: id }); },
-    }, Object.assign(W.el("i"), { style: `background:linear-gradient(160deg,${st.bg[0]},${st.bg[1]});--a:${st.accent}` }), W.uiLang() === "hi" ? st.hi : st.en)));
+    }, Object.assign(W.el("i"), { style: `background:linear-gradient(160deg,${st.bg[0]},${st.bg[1]});--a:${st.accent}` }), W.tr(st.en, st.hi))));
   }
 
   function drawFormats() {
     $("format").replaceChildren(...Object.entries(Cards.FORMATS).map(([id, f]) => W.el("button", {
       type: "button", "aria-pressed": String(state.format === id),
       onclick: () => { state.format = id; drawFormats(); render(); },
-    }, W.uiLang() === "hi" ? f.hi : f.en)));
+    }, W.tr(f.en, f.hi))));
   }
 
   function drawBlessings() {
-    $("blessing").replaceChildren(...Object.entries(Cards.BLESSINGS).map(([id, b]) => W.el("option", { value: id, selected: state.blessing === id }, (W.uiLang() === "hi" ? b.hi : b.en) + (b.text && b.text !== b.en ? `  ·  ${b.text}` : ""))));
+    $("blessing").replaceChildren(...Object.entries(Cards.BLESSINGS).map(([id, b]) => W.el("option", { value: id, selected: state.blessing === id }, (W.tr(b.en, b.hi)) + (b.text && b.text !== b.en ? `  ·  ${b.text}` : ""))));
   }
 
   // ---------- rendering ----------
@@ -122,7 +122,7 @@
 
   function shareText() {
     const names = [state.bride, state.groom].filter(Boolean).join(" & ");
-    const lead = { en: names ? `${names} 💐` : "", hi: names ? `${names} 💐` : "", hinglish: names ? `${names} 💐` : "" }[state.lang];
+    const lead = names ? `${names} 💐` : "";
     const tail = W.shareMessage("create", state.lang, `${W.SITE}${W.PATHS.create.replace(/^\/movie/, "")}?type=${state.type}`);
     return [lead, tail].filter(Boolean).join("\n\n");
   }
@@ -272,11 +272,11 @@
 
   async function init() {
     W.setupLangToggle(() => { drawTypes(); drawStyles(); drawFormats(); drawBlessings(); if (state.type) { syncFields(); $("type-title").textContent = W.tr(Cards.TYPES.find((t) => t.id === state.type).en, Cards.TYPES.find((t) => t.id === state.type).hi); } });
-    if (W.uiLang() === "hi") state.lang = "hi";
+    if (Cards.LANGS.includes(W.uiLang())) state.lang = W.uiLang(); // the card starts in the language the page is in
     drawTypes(); drawBlessings(); bind();
     const q = new URLSearchParams(location.search);
     if (Cards.STYLES[q.get("style")]) state.style = q.get("style");
-    if (["en", "hi", "hinglish"].includes(q.get("lang"))) state.lang = q.get("lang");
+    if (Cards.LANGS.includes(q.get("lang")) || q.get("lang") === "hinglish") state.lang = q.get("lang");
     if (Cards.FORMATS[q.get("format")]) state.format = q.get("format");
     if (q.get("photo") === "studio") { const p = sessionStorage.getItem("ink-studio-photo"); if (p) setPhoto(p); }
     if (q.get("type")) openEditor(q.get("type"), true);

@@ -393,7 +393,7 @@
   };
   function shareMessage(kind, lang, link) {
     const set = SHARE[kind] || SHARE.collection;
-    return brand((set[lang] || set.en).replace("{link}", link));
+    return brand((set[lang] || (REGIONAL[lang] && lx(set.en, lang)) || set.en).replace("{link}", link));
   }
   function waLink(text) { return `https://wa.me/?text=${encodeURIComponent(text)}`; }
   function openWhatsApp(text) { window.open(waLink(brand(text)), "_blank", "noopener"); }
@@ -461,7 +461,7 @@
     if (!/^\d{2}:\d{2}$/.test(t || "")) return "";
     const [h, m] = t.split(":").map(Number);
     const d = new Date(2000, 0, 1, h, m);
-    return d.toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit" });
+    return d.toLocaleTimeString(({ hi: "hi-IN", mr: "mr-IN", bn: "bn-IN", ta: "ta-IN" })[lang] || "en-IN", { hour: "numeric", minute: "2-digit" });
   }
 
   // ---------- credits & payments (Razorpay pop-up; Dodo Payments or Creem hosted checkout as fallback) ----------

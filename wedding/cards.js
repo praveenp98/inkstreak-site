@@ -94,12 +94,27 @@
     },
   };
 
-  const CONNECTOR = { en: "&", hi: "संग", hinglish: "weds" };
+  // Marathi, Bengali and Tamil: the same cards in each language's own wedding words (written for families
+  // in each language, not word for word). Merged into COPY, CONNECTOR, COUNT_UNIT and FROM below.
+  const REGIONAL = /*REGIONAL*/{"copy":{"invitation":{"title":{"mr":["शुभविवाह","तारीख लक्षात ठेवा!"],"bn":["শুভ বিবাহ","তারিখটা মনে রাখবেন"],"ta":["திருமண அழைப்பிதழ்","தேதியைக் குறித்துக்கொள்ளுங்கள்"]},"kicker":{"mr":["सहकुटुंब सहपरिवार सस्नेह निमंत्रण","मोठ्या आनंदाने आपणास आमंत्रित करीत आहोत"],"bn":["সপরিবারে সাদর আমন্ত্রণ","সানন্দে আপনাকে আমন্ত্রণ জানাই"],"ta":["இரு வீட்டாரும் இணைந்து","மகிழ்ச்சியுடன் தங்களை அழைக்கிறோம்"]},"message":{"mr":["यांच्या शुभविवाहास आपली उपस्थिती प्रार्थनीय आहे.","आपल्या आशीर्वादानेच आमचा दिवस पूर्ण होईल."],"bn":["এর শুভ পরিণয়ে আপনার উপস্থিতি একান্ত কাম্য।","আপনার আশীর্বাদেই আমাদের দিনটি পূর্ণ হবে।"],"ta":["இவர்களின் திருமணத்திற்கு தங்கள் வருகையை அன்புடன் வேண்டுகிறோம்.","தங்கள் ஆசீர்வாதமே எங்கள் நாளை நிறைவாக்கும்."]}},"mubarak":{"title":{"mr":["लग्नाच्या हार्दिक शुभेच्छा!","शुभविवाहाच्या शुभेच्छा!"],"bn":["শুভ বিবাহের অভিনন্দন!","বিয়ের দিনের শুভেচ্ছা!"],"ta":["திருமண வாழ்த்துகள்!","இனிய திருமண நல்வாழ்த்துகள்!"]},"message":{"mr":["आयुष्यभर प्रेम, हास्य आणि सहवास लाभो, हीच सदिच्छा.","तुमचा सहप्रवास आनंदाने आणि आशीर्वादांनी भरलेला असो."],"bn":["সারাজীবন ভালোবাসা, হাসি আর একসাথে থাকার শুভকামনা।","তোমাদের পথচলা আনন্দ আর আশীর্বাদে ভরে উঠুক।"],"ta":["வாழ்நாள் முழுவதும் அன்பும் சிரிப்பும் ஒற்றுமையும் நிறைந்திருக்க வாழ்த்துகள்.","உங்கள் இல்லறப் பயணம் மகிழ்ச்சியும் ஆசீர்வாதமும் நிறைந்ததாக அமையட்டும்."]}},"congrats":{"title":{"mr":["हार्दिक अभिनंदन!","मनःपूर्वक अभिनंदन"],"bn":["অভিনন্দন!","অনেক অনেক অভিনন্দন"],"ta":["வாழ்த்துகள்!","மனமார்ந்த வாழ்த்துகள்"]},"message":{"mr":["दोन सुंदर मनांना लग्नाच्या हार्दिक शुभेच्छा. अशीच साथ कायम राहो.","दोन मनं, एक सुंदर प्रवास. तुम्हा दोघांसाठी खूप आनंद झाला!"],"bn":["দুই চমৎকার মানুষকে বিয়ের শুভেচ্ছা। চিরকাল এভাবেই পাশে থেকো।","দুটি মন, একটি সুন্দর পথচলা। তোমাদের জন্য ভীষণ খুশি!"],"ta":["இரு அழகிய உள்ளங்களுக்கு திருமண வாழ்த்துகள். என்றென்றும் இணைந்திருங்கள்.","இரு மனங்கள், ஒரு அழகான பயணம். உங்கள் இருவருக்காகவும் மிக்க மகிழ்ச்சி!"]}},"announce":{"title":{"mr":["आमचं लग्न ठरलंय!","वधू-वर"],"bn":["আমাদের বিয়ে!","বর-কনে"],"ta":["எங்களுக்குத் திருமணம்!","மணமக்கள்"]},"message":{"mr":["तारीख लक्षात ठेवा आणि आमच्या आनंदात सहभागी व्हा.","आयुष्यभराच्या साथीची उलटगणती सुरू."],"bn":["তারিখটা মনে রাখুন, আমাদের আনন্দে সামিল হোন।","চিরসাথী হওয়ার দিন গোনা শুরু।"],"ta":["தேதியைக் குறித்துக்கொண்டு எங்களுடன் கொண்டாட வாருங்கள்.","என்றென்றும் இணையும் நாளுக்காக நாட்களை எண்ணத் தொடங்கிவிட்டோம்."]}},"countdown":{"title":{"mr":["उलटगणती सुरू झाली","आता फक्त काही दिवस!"],"bn":["দিন গোনা শুরু","আর মাত্র কয়েকটা দিন!"],"ta":["நாட்களை எண்ணத் தொடங்கிவிட்டோம்","இன்னும் சில நாட்களே!"]},"message":{"mr":["शुभविवाहाला","आमच्या खास दिवसाला"],"bn":["শুভ বিবাহের অপেক্ষায়","বিশেষ দিনটির অপেক্ষায়"],"ta":["திருமண நாளுக்கு","எங்கள் சிறப்பு நாளுக்கு"]}},"haldi":{"title":{"mr":["हळदी समारंभ"],"bn":["গায়ে হলুদ"],"ta":["ஹல்தி விழா"]},"kicker":{"mr":["या, हळदीचा रंग उधळूया","हळदी समारंभास आपले सस्नेह निमंत्रण"],"bn":["এসো, হলুদের রঙে রাঙাই","গায়ে হলুদে আপনার সাদর আমন্ত্রণ"],"ta":["வாருங்கள், மஞ்சள் வண்ணம் சேர்ப்போம்","ஹல்தி விழாவிற்கு அன்புடன் அழைக்கிறோம்"]},"message":{"mr":["पिवळे कपडे घाला, हसू घेऊन या!","आपल्या उपस्थितीने सोहळा अधिक रंगतदार होईल."],"bn":["হলুদ পরে আসুন, সঙ্গে আনুন হাসি!","আপনার উপস্থিতিতে অনুষ্ঠান আরও উজ্জ্বল হবে।"],"ta":["மஞ்சள் உடை அணிந்து, புன்னகையுடன் வாருங்கள்!","தங்கள் வருகை விழாவை மேலும் சிறப்பாக்கும்."]}},"mehendi":{"title":{"mr":["मेहंदी सोहळा","मेहंदीची रात्र"],"bn":["মেহেন্দি অনুষ্ঠান","মেহেন্দি সন্ধ্যা"],"ta":["மெஹந்தி விழா","மெஹந்தி இரவு"]},"kicker":{"mr":["मेहंदी, गाणी आणि नाचाची संध्याकाळ","मेहंदी सोहळ्यास आपले सस्नेह निमंत्रण"],"bn":["মেহেন্দি, গান আর নাচের সন্ধ্যা","মেহেন্দি অনুষ্ঠানে আপনার সাদর আমন্ত্রণ"],"ta":["மெஹந்தி, இசை, நடனம் நிறைந்த மாலை","மெஹந்தி விழாவிற்கு அன்புடன் அழைக்கிறோம்"]},"message":{"mr":["नाचायच्या तयारीनेच या!","आपल्या उपस्थितीने संध्याकाळ खास होईल."],"bn":["নাচের জন্য তৈরি হয়ে আসুন!","আপনার উপস্থিতিতে সন্ধ্যাটা বিশেষ হয়ে উঠবে।"],"ta":["ஆடத் தயாராக வாருங்கள்!","தங்கள் வருகை இந்த மாலையைச் சிறப்பாக்கும்."]}},"sangeet":{"title":{"mr":["संगीत संध्या"],"bn":["সংগীত সন্ধ্যা"],"ta":["சங்கீத் இரவு"]},"kicker":{"mr":["गाणी-नाचाची धमाल रात्र","संगीत, नृत्य आणि जल्लोष"],"bn":["গানে-নাচে মাতোয়ারা রাত","গান, নাচ আর উৎসব"],"ta":["ஆடல் பாடலுடன் ஒரு இனிய இரவு","இசை, நடனம், கொண்டாட்டம்"]},"message":{"mr":["ठेका धरायला तयार होऊनच या!","गाणी, संगीत आणि आठवणींची संध्याकाळ."],"bn":["নাচতে তৈরি হয়ে আসুন!","গান আর স্মৃতিতে ভরা এক সন্ধ্যা।"],"ta":["நடனமாடத் தயாராக வாருங்கள்!","இசையும் இனிய நினைவுகளும் நிறைந்த மாலை."]}},"reception":{"title":{"mr":["स्वागत समारंभ"],"bn":["প্রীতিভোজ"],"ta":["திருமண வரவேற்பு"]},"kicker":{"mr":["नवदांपत्याच्या स्वागत समारंभास आपण अवश्य यावे","स्नेहभोजनास आपले सस्नेह निमंत्रण"],"bn":["নবদম্পতিকে আশীর্বাদ জানাতে আসুন","প্রীতিভোজে আপনার সাদর আমন্ত্রণ"],"ta":["மணமக்களை வாழ்த்த வருகை தாருங்கள்","விருந்துடன் கூடிய வரவேற்பு விழா"]},"message":{"mr":["स्नेहभोजन, संगीत आणि शुभाशीर्वाद.","आपली उपस्थिती हाच आमचा आहेर."],"bn":["ভূরিভোজ, গান আর আশীর্বাদ।","আপনার উপস্থিতিই আমাদের শ্রেষ্ঠ উপহার।"],"ta":["விருந்து, இசை, ஆசீர்வாதம்.","தங்கள் வருகையே எங்களுக்குச் சிறந்த பரிசு."]}},"engagement":{"title":{"mr":["साखरपुडा","आमचं ठरलं!"],"bn":["বাগদান","পাকা কথা হয়ে গেল!"],"ta":["நிச்சயதார்த்தம்","நிச்சயம் ஆயிற்று!"]},"kicker":{"mr":["साखरपुड्यास आपले सस्नेह निमंत्रण","दोन कुटुंबे, एक सोहळा"],"bn":["বাগদান অনুষ্ঠানে আপনার সাদর আমন্ত্রণ","দুই পরিবার, এক উৎসব"],"ta":["நிச்சயதார்த்த விழாவிற்கு அன்புடன் அழைக்கிறோம்","இரு குடும்பங்கள், ஒரு கொண்டாட்டம்"]},"message":{"mr":["आपले आशीर्वाद आमच्यासाठी अनमोल आहेत.","आयुष्यभराच्या साथीचं पहिलं पाऊल."],"bn":["আপনার আশীর্বাদ আমাদের কাছে অমূল্য।","চিরদিনের পথে প্রথম পা।"],"ta":["தங்கள் ஆசீர்வாதம் எங்களுக்கு விலைமதிப்பற்றது.","என்றென்றும் இணையும் பயணத்தின் முதல் அடி."]}},"anniversary":{"title":{"mr":["लग्नाच्या वाढदिवसाच्या शुभेच्छा!","{years} वर्षांच्या सहजीवनाच्या शुभेच्छा!"],"bn":["শুভ বিবাহবার্ষিকী!","একসাথে {years} বছর, শুভেচ্ছা!"],"ta":["இனிய திருமண நாள் வாழ்த்துகள்!","இணைந்த {years} ஆண்டுகள், வாழ்த்துகள்!"]},"message":{"mr":["तुमचं प्रेम असंच वाढत राहो, अनेक वर्षे आनंदात जावोत.","दरवर्षी अधिक घट्ट होणाऱ्या नात्याला शुभेच्छा."],"bn":["অফুরন্ত ভালোবাসা আর আরও অনেক সুখের বছরের শুভকামনা।","প্রতি বছর আরও গভীর হোক তোমাদের ভালোবাসা।"],"ta":["முடிவில்லா அன்பும் இன்னும் பல மகிழ்ச்சியான ஆண்டுகளும் அமைய வாழ்த்துகள்.","ஒவ்வொரு ஆண்டும் உங்கள் அன்பு மேலும் வலுப்பெறட்டும்."]}},"family":{"title":{"mr":["शुभविवाह","आमच्याकडे लग्न आहे!"],"bn":["শুভ বিবাহ","আমাদের বাড়িতে বিয়ে"],"ta":["சுப முகூர்த்தம்","எங்கள் இல்லத் திருமணம்"]},"kicker":{"mr":["{from} कुटुंबीय मोठ्या आनंदाने कळवीत आहेत","आमचे कुटुंब मोठ्या आनंदाने कळवीत आहे"],"bn":["পরম আনন্দের সঙ্গে {from} পরিবার জানাচ্ছে","পরম আনন্দের সঙ্গে আমাদের পরিবার জানাচ্ছে"],"ta":["மிக்க மகிழ்ச்சியுடன் {from} குடும்பத்தினர் அறிவிக்கின்றனர்","மிக்க மகிழ்ச்சியுடன் எங்கள் குடும்பம் அறிவிக்கிறது"]},"message":{"mr":["आपली उपस्थिती व आशीर्वाद प्रार्थनीय आहेत.","या, आमच्या आनंदात सहभागी व्हा."],"bn":["আপনার উপস্থিতি ও আশীর্বাদ একান্ত কাম্য।","আসুন, আমাদের আনন্দে সামিল হোন।"],"ta":["தங்கள் வருகையையும் ஆசீர்வாதத்தையும் வேண்டுகிறோம்.","வாருங்கள், எங்கள் மகிழ்ச்சியில் பங்கு கொள்ளுங்கள்."]}},"thankyou":{"title":{"mr":["धन्यवाद!","मनःपूर्वक आभार"],"bn":["ধন্যবাদ!","আন্তরিক কৃতজ্ঞতা"],"ta":["நன்றி!","மனமார்ந்த நன்றி"]},"message":{"mr":["आमच्या खास दिवसात सहभागी होऊन प्रेम व आशीर्वाद दिल्याबद्दल मनःपूर्वक धन्यवाद.","आपल्या उपस्थितीमुळे आमचा दिवस अविस्मरणीय झाला."],"bn":["আমাদের বিশেষ দিনে পাশে থেকে ভালোবাসা ও আশীর্বাদ দেওয়ার জন্য ধন্যবাদ।","আপনার উপস্থিতি আমাদের দিনটাকে অবিস্মরণীয় করে তুলেছে।"],"ta":["எங்கள் சிறப்பு நாளில் பங்கேற்று அன்பும் ஆசீர்வாதமும் வழங்கியதற்கு நன்றி.","தங்கள் வருகை எங்கள் நாளை மறக்க முடியாததாக்கியது."]}},"status":{"title":{"mr":["लग्नाचा आठवडा सुरू!","लगीनघाई सुरू!"],"bn":["বিয়ের সপ্তাহ শুরু!","বিয়েবাড়ি জমজমাট!"],"ta":["திருமண வாரம் வந்தாச்சு!","வீட்டில் கல்யாணக் களை!"]},"message":{"mr":["तुम्हा सगळ्यांसोबत धमाल करायची आतुरता!","नाचायची तयारी करून ठेवा!"],"bn":["সবার সঙ্গে আনন্দ করার অপেক্ষায়!","নাচের জন্য তৈরি থাকুন!"],"ta":["உங்கள் அனைவருடனும் கொண்டாட ஆவலாக இருக்கிறோம்!","ஆடத் தயாராகுங்கள்!"]}}},"connector":{"mr":"आणि","bn":"ও","ta":"&"},"count":{"mr":{"today":"आज शुभविवाह!","days":"दिवस बाकी","day":"दिवस बाकी"},"bn":{"today":"আজ শুভ বিবাহ!","days":"দিন বাকি","day":"দিন বাকি"},"ta":{"today":"இன்று திருமணம்!","days":"நாட்கள் உள்ளன","day":"நாள் உள்ளது"}},"from":{"mr":{"greeting":"शुभेच्छुक: {from}","invite":"निमंत्रक: {from}"},"bn":{"greeting":"শুভেচ্ছাসহ, {from}","invite":"বিনীত: {from}"},"ta":{"greeting":"அன்புடன், {from}","invite":"அன்புடன் அழைக்கும் {from}"}}}/*END*/;
+  for (const [type, slots] of Object.entries(REGIONAL.copy)) for (const [slot, by] of Object.entries(slots)) if (COPY[type]?.[slot]) Object.assign(COPY[type][slot], by);
+  const LANGS = ["en", "hi", "hinglish", "mr", "bn", "ta"];
+
+  const CONNECTOR = { en: "&", hi: "संग", hinglish: "weds", ...REGIONAL.connector };
   const COUNT_UNIT = {
     en: (d) => (d === 0 ? "Today is the day!" : d === 1 ? "day to go" : "days to go"),
     hi: (d) => (d === 0 ? "आज शादी है!" : "दिन बाकी"),
     hinglish: (d) => (d === 0 ? "Aaj shaadi hai!" : "din baaki"),
   };
+  for (const [l, c] of Object.entries(REGIONAL.count)) COUNT_UNIT[l] = (d) => (d === 0 ? c.today : d === 1 ? c.day || c.days : c.days);
+  // The sign-off with the sender's name: "greeting" cards (wishes) and "invite" cards (the inviting family).
+  const FROM = {
+    en: { greeting: "With love, {from}", invite: "With love, {from}" },
+    hi: { greeting: "शुभेच्छु: {from}", invite: "निवेदक: {from}" },
+    hinglish: { greeting: "With love, {from}", invite: "Nivedak: {from}" },
+    ...REGIONAL.from,
+  };
+  const fromLine = (lang, kind, from) => (FROM[lang] || FROM.en)[kind].replace("{from}", from);
 
   // Optional blessing line: the person chooses one that fits their family. Nothing religious by default.
   const BLESSINGS = {
@@ -125,6 +140,9 @@
   };
 
   const DEVANAGARI = /[ऀ-ॿ]/;
+  const BENGALI = /[\u0980-\u09FF]/;
+  const TAMIL = /[\u0B80-\u0BFF]/;
+  const INDIC = /[\u0900-\u0DFF]/; // any Indian script: no capitals, no letter spacing
   const ARABIC = /[؀-ۿ]/;
   const GURMUKHI = /[਀-੿]/;
 
@@ -132,6 +150,8 @@
     if (ARABIC.test(text)) return "Amiri";
     if (GURMUKHI.test(text)) return "Noto Sans Gurmukhi";
     if (DEVANAGARI.test(text)) return role === "body" ? style.hiBody : style.hiDisplay;
+    if (BENGALI.test(text)) return role === "body" ? "Hind Siliguri" : role === "script" ? "Galada" : "Tiro Bangla";
+    if (TAMIL.test(text)) return role === "body" ? "Hind Madurai" : "Tiro Tamil";
     return role === "script" ? style.script : role === "display" ? style.display : style.body;
   }
 
@@ -155,7 +175,7 @@
   }
 
   function dateLine(s) {
-    const lang = s.lang === "hi" ? "hi" : "en";
+    const lang = ["hi", "mr", "bn", "ta"].includes(s.lang) ? s.lang : "en";
     const W = window.Wedding;
     const d = W ? W.formatDate(s.date, lang) : s.date;
     const t = W ? W.formatTime(s.time, lang) : s.time;
@@ -176,12 +196,12 @@
     return lines;
   }
 
-  const SINGLE_WEIGHT = ["Rozha One", "Yatra One", "Tiro Devanagari Hindi", "Great Vibes", "Amiri"];
+  const SINGLE_WEIGHT = ["Rozha One", "Yatra One", "Tiro Devanagari Hindi", "Great Vibes", "Amiri", "Galada", "Tiro Bangla", "Tiro Tamil"];
   function setFont(ctx, b, size) {
     const weight = SINGLE_WEIGHT.includes(b.family) ? 400 : b.weight || 400;
     ctx.font = `${b.italic ? "italic " : ""}${weight} ${size}px "${b.family}", "Mukta", serif`;
     // letter-spacing breaks Devanagari/Gurmukhi/Arabic joins, so it's only used on Latin text
-    const track = b.tracking && !/[\u0600-\u06FF\u0900-\u097F\u0A00-\u0A7F]/.test(b.text || "");
+    const track = b.tracking && !/[\u0600-\u06FF\u0900-\u0DFF]/.test(b.text || "");
     try { ctx.letterSpacing = track ? `${b.tracking * size}px` : "0px"; } catch {}
   }
 
@@ -471,7 +491,7 @@
   // ---------- build the text blocks for a card ----------
   function blocksFor(s, st, W, H) {
     const type = TYPES.find((t) => t.id === s.type) || TYPES[0];
-    const lang = s.lang || "en";
+    const lang = LANGS.includes(s.lang) ? s.lang : "en";
     const b = [];
     const disp = (text, size, extra = {}) => ({ text, family: fontFor(st, "display", text), weight: 700, size, ...extra });
     const body = (text, size, extra = {}) => ({ text, family: fontFor(st, "body", text), weight: 400, size, ...extra });
@@ -487,7 +507,7 @@
 
     if (type.layout === "countdown") {
       const d = Math.max(0, s.days ?? daysUntil(s.date) ?? 0);
-      if (s.title) b.push(body(s.title, 40, { upper: true, tracking: 0.12, color: "accent", weight: 600, after: 30 }));
+      if (s.title) b.push(body(s.title, 40, { upper: !INDIC.test(s.title), tracking: 0.12, color: "accent", weight: 600, after: 30 }));
       if (photo) b.push(photo);
       if (d === 0) b.push(disp(COUNT_UNIT[lang](0), 120, { after: 30 }));
       else {
@@ -507,12 +527,12 @@
       b.push({ kind: "rule", size: 24, after: 26 });
       if (names.length) b.push(script(names.join(` ${CONNECTOR[lang]} `), 104, { after: 30 }));
       if (s.message) b.push(body(s.message, 46, { after: 30, leading: 1.35, maxLines: 5 }));
-      if (s.from) b.push(body(lang === "hi" ? `शुभेच्छु: ${s.from}` : `With love, ${s.from}`, 38, { color: "accent", weight: 600, after: 0 }));
+      if (s.from) b.push(body(fromLine(lang, "greeting", s.from), 38, { color: "accent", weight: 600, after: 0 }));
       return b;
     }
 
     // couple layout
-    if (s.title) b.push(body(s.title, 44, { upper: !DEVANAGARI.test(s.title), tracking: 0.14, color: "accent", weight: 600, after: 26 }));
+    if (s.title) b.push(body(s.title, 44, { upper: !INDIC.test(s.title), tracking: 0.14, color: "accent", weight: 600, after: 26 }));
     if (s.kicker) b.push(body(s.kicker, 38, { after: 30, maxLines: 3 }));
     if (photo) b.push(photo);
     if (names[0]) b.push(script(names[0], 150, { after: 4 }));
@@ -525,7 +545,7 @@
     const dl = dateLine(s);
     if (dl) b.push(body(dl, 46, { weight: 600, after: 14 }));
     if (s.venue) b.push(body(s.venue, 38, { color: "accent", after: 14, maxLines: 2 }));
-    if (s.from) b.push(body(lang === "hi" ? `निवेदक: ${s.from}` : lang === "hinglish" ? `Nivedak: ${s.from}` : `With love, ${s.from}`, 34, { after: 0, maxLines: 2 }));
+    if (s.from) b.push(body(fromLine(lang, "invite", s.from), 34, { after: 0, maxLines: 2 }));
     return b;
   }
 
@@ -571,5 +591,5 @@
     return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
   }
 
-  window.Cards = { FORMATS, TYPES, STYLES, BLESSINGS, COPY, CONNECTOR, options, render, toBlob, daysUntil, fontFor };
+  window.Cards = { FORMATS, TYPES, STYLES, BLESSINGS, COPY, CONNECTOR, LANGS, options, render, toBlob, daysUntil, fontFor };
 })();
