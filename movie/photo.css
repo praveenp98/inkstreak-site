@@ -18,3 +18,5 @@
 body[data-product] .tile{position:relative}
 body[data-product] .tile[aria-pressed=true]{background:#FFF3F4;border-width:2px}
 body[data-product] .tile[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--maroon);color:#fff;font-weight:700;font-size:.85rem;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pp-std{position:absolute;left:0;right:0;top:7%;white-space:nowrap;display:flex;flex-direction:column;align-items:center;font-family:"Rozha One",serif;font-size:15px;line-height:1.15;color:#fff;text-shadow:0 1px 6px rgba(60,20,10,.6)}
+.pp-std small{font-family:inherit;font-size:.62rem;letter-spacing:.12em;margin-top:2px}

@@ -1376,4 +1376,13 @@ window.SM_I18N.mr = {
 "Photo credits on this phone: {0}": "या फोनवर फोटो क्रेडिट: {0}",
 "₹{0} you've paid comes off your film if you order by {1}.": "तुम्ही भरलेले ₹{0} फिल्ममधून कमी होतील, {1} पर्यंत ऑर्डर केल्यास.",
 "₹{0} you've paid comes off your film.": "तुम्ही भरलेले ₹{0} फिल्ममधून कमी होतील.",
+"Goes well with this": "यासोबत छान जमतं",
+"Make your love-story film": "तुमच्या प्रेमकहाणीची फिल्म बनवा",
+"From ₹1,599 · see yourselves free first": "₹1,599 पासून · आधी मोफत पाहा",
+"Make it a 20-second video invite": "याचं 20 सेकंदांचं व्हिडिओ निमंत्रण बनवा",
+"You two, animated, for WhatsApp · ₹999": "तुम्ही दोघं, ॲनिमेटेड, WhatsApp साठी · ₹999",
+"Put it on an invitation card": "हे निमंत्रण कार्डवर लावा",
+"Invites, Haldi, Mehendi for WhatsApp · free": "निमंत्रण, हळद, मेहंदी WhatsApp साठी · मोफत",
+"Add a pre-wedding shoot": "प्री-वेडिंग शूटही बनवा",
+"You two in 6 places, no shoot · ₹199": "तुम्ही दोघं 6 जागी, शूटशिवाय · ₹199",
 };

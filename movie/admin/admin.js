@@ -350,7 +350,7 @@
     const shareTable = (f, rows) => {
       if (!f.shares) return null;
       const cols = [["shown", "Saw their First Look"], ["tap", "Tapped “Send on WhatsApp”"], ["sheet", "Saw HD poster / living poster offer"], ["skip", "Chose free (watermark)"],
-        ["shared", "Shared (picked an app)"], ["saved", "Saved picture to phone"], ["cancelled", "Closed share without sending"], ["failed", "Share error"], ["hd_shared", "Shared bought HD/living"], ["opened", "Opened a shared link"], ["bonus_shown", "Saw 24h free HD offer"], ["bonus_used", "Got 24h free HD (ordered a film)"], ["fc_granted", "Bought something that counts toward a film"], ["fc_shown", "Saw their film credit"], ["fc_used", "Ordered a film with that credit"], ["fup_shown", "Saw the film offer after a small purchase"], ["fup_tap", "Tapped it"]];
+        ["shared", "Shared (picked an app)"], ["saved", "Saved picture to phone"], ["cancelled", "Closed share without sending"], ["failed", "Share error"], ["hd_shared", "Shared bought HD/living"], ["opened", "Opened a shared link"], ["bonus_shown", "Saw 24h free HD offer"], ["bonus_used", "Got 24h free HD (ordered a film)"], ["fc_granted", "Bought something that counts toward a film"], ["fc_shown", "Saw their film credit"], ["fc_used", "Ordered a film with that credit"], ["fup_shown", "Saw the film offer after a small purchase"], ["fup_tap", "Tapped it"], ["xs_shown", "Saw the matching product on a product page"], ["xs_tap", "Tapped it"]];
       const cell = (v, b) => el("td", { style: `padding:2px 10px 2px 0;${b ? "font-weight:600" : ""}` }, v);
       const sum = (k) => f.shares.reduce((a, d) => a + (d[k] || 0), 0);
       const pct = (a, b) => (b ? ` (${Math.round((a / b) * 100)}%)` : "");

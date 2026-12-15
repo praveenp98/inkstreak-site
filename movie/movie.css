@@ -780,3 +780,6 @@ html[lang=ta] .hm h1{font-size:clamp(1rem,4.3vw,1.6rem)}
 .hx-open{display:inline-flex;align-items:center;min-height:40px;padding:8px 18px;border-radius:999px;background:linear-gradient(180deg,#B0283F,#8A1D30);color:#fff;font-weight:600;font-size:var(--fs-sm);white-space:nowrap}
 @media (hover:hover) and (pointer:fine){.hx-head:hover .hx-open,.hx-cta:hover{filter:brightness(1.08)}.hx-tool:hover .hx-ic{border-color:var(--c-accent)}}
 @media (min-width:720px){.hx-tile{flex-basis:30%}}
+
+.hx-tile .hm-std{font-size:15px;white-space:nowrap;top:7%}
+.hx-tile .hm-std small{font-size:9px}

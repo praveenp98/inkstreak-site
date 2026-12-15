@@ -667,6 +667,39 @@
     return box;
   }
 
+  /// Shaadi Movie only: every product page offers the one product that goes with it (shown before buying too).
+  /// The page is found from its address; a page can place the box with <div data-xsell></div>, otherwise it goes at
+  /// the end of <main>. Prices here are the real ones from the price list.
+  const XSELL = {
+    film: { img: "/movie/samples/style-royal.webp", vid: "/movie/samples/style-royal.mp4", href: "/",
+      t: ["Make your love-story film", "अपनी प्रेम कहानी की फ़िल्म बनाइए"], p: ["From ₹1,599 · see yourselves free first", "₹1,599 से · पहले मुफ़्त में देखिए"] },
+    invite: { img: "/movie/samples/tclip-royal.webp", vid: "/movie/samples/tclip-royal.mp4", href: "/?p=invite",
+      t: ["Make it a 20-second video invite", "इसे 20 सेकंड का वीडियो न्योता बनाइए"], p: ["You two, animated, for WhatsApp · ₹999", "आप दोनों, एनिमेटेड, WhatsApp के लिए · ₹999"] },
+    cards: { img: "/movie/home/card-1.webp", href: "/cards/",
+      t: ["Put it on an invitation card", "इसे निमंत्रण कार्ड पर लगाइए"], p: ["Invites, Haldi, Mehendi for WhatsApp · free", "न्योता, हल्दी, मेहंदी, WhatsApp के लिए · मुफ़्त"] },
+    prewedding: { img: "/movie/home/pw-hills.webp", href: "/prewedding/",
+      t: ["Add a pre-wedding shoot", "प्री-वेडिंग शूट भी बनाइए"], p: ["You two in 6 places, no shoot · ₹199", "आप दोनों 6 जगहों पर, बिना शूट · ₹199"] },
+  };
+  const XSELL_FOR = { "/portraits/": "film", "/prewedding/": "invite", "/background/": "cards", "/invite-photo/": "invite", "/cards/": "invite", "/website/": "prewedding" };
+  function crossSell() {
+    if (!SM) return;
+    const page = location.pathname.replace(/^\/movie/, "").replace(/index\.html$/, "");
+    const key = XSELL_FOR[page], x = XSELL[key];
+    if (!x || document.querySelector(".xsell")) return;
+    const where = page.replace(/\//g, "") || "home";
+    const media = x.vid ? el("video", { loop: true, playsinline: true, preload: "none", poster: x.img, "data-src": x.vid, "aria-hidden": "true" }) : el("img", { src: x.img, alt: "", loading: "lazy" });
+    const a = el("a", { class: "xsell", href: `${x.href}${x.href.includes("?") ? "&" : "?"}utm_source=sm&utm_medium=xsell&utm_campaign=${where}`,
+      onclick: () => { track("xsell_tap", { from: where, to: key }); tally("xs_tap"); } },
+      media, el("span", { class: "xsell-t" }, el("small", {}, tr("Goes well with this", "इसके साथ ख़ूब जमता है")), el("b", {}, tr(...x.t)), el("span", {}, tr(...x.p))), el("span", { class: "xsell-go", "aria-hidden": "true" }, "→"));
+    const slot = document.querySelector("[data-xsell]");
+    if (slot) slot.replaceWith(a); else { a.classList.add("xsell-end"); (document.querySelector("main") || document.body).append(a); }
+    if (x.vid && "IntersectionObserver" in window) new IntersectionObserver((es) => es.forEach((e) => {
+      const v = e.target; if (e.isIntersecting) { if (!v.getAttribute("src")) v.src = v.dataset.src; v.muted = true; v.play().catch(() => {}); } else v.pause();
+    }), { threshold: 0.3 }).observe(media);
+    track("xsell_shown", { from: where, to: key }); tally("xs_shown");
+  }
+  if (SM) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", crossSell); else setTimeout(crossSell, 0); }
+
   /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
   async function buySheet(product, title, note) {
     const cfg = await config();

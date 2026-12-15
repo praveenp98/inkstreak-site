@@ -137,3 +137,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .fup p{margin:6px 0 0;color:rgba(255,246,230,.86)}
 .fup .fup-cr{color:#F3D58B;font-weight:600}
 .fup .btn{margin-top:10px;background:linear-gradient(180deg,#F3D58B,#C9A24D);color:#3A0F1A;border:0}
+
+/* one matching product on every Shaadi Movie product page */
+.xsell{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:center;margin:14px 0;padding:12px;border-radius:18px;background:#232F3E;color:#fff;text-decoration:none;box-shadow:0 6px 18px rgba(35,47,62,.18)}
+.xsell img,.xsell video{width:84px;height:104px;object-fit:cover;border-radius:12px;background:#000}
+.xsell-t small{display:block;font-size:.72rem;letter-spacing:.04em;color:#FFD27A;font-weight:700;text-transform:uppercase}
+.xsell-t b{display:block;font-size:1.02rem;line-height:1.25;margin-top:2px}
+.xsell-t span{display:block;font-size:.82rem;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.3}
+.xsell-go{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#FFD27A;color:#232F3E;font-weight:700}
+.xsell-end{max-width:560px;margin:18px auto;width:calc(100% - 32px)}
