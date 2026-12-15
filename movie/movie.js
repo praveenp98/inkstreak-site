@@ -718,10 +718,10 @@
   // The promise in one picture: two photos turn into a film. Full width, the headline under it (never beside it).
   // With no sample yet, the two photo cards are plain illustrations and the film frame says a sample is coming.
   // Anniversary films have their own sample (anniv-hero / anniv-full, listed as "anniv" in the manifest): a made-up couple
-  // made with AI, and the caption says so.
+  // made with AI.
   const HERO = ANNIV
     ? { on: () => samples.anniv, loop: "anniv-hero", full: () => samples.annivFull, fullFile: "anniv-full",
-      cap: () => T("Sample made with AI", "AI से बना सैंपल", "AI se bana sample") }
+      cap: () => T("Sample film", "सैंपल फ़िल्म", "Sample film") }
     : { on: () => samples.hero, loop: "hero", full: () => samples.full, fullFile: "full",
       cap: () => T("Sample film. Photos of Swee and Veen.", "सैंपल फ़िल्म। Swee और Veen की फ़ोटो।", "Sample film. Swee aur Veen ki photos.") };
   /// A whole sample film with its music, in a full-screen player. Nothing is downloaded until this opens.
@@ -1014,13 +1014,12 @@
       ONE_LOOK ? null : guidedCard(() => { show(at); }),
       ONE_LOOK ? null : el("p", { class: "or-line" }, el("span", {}, T("or upload photos you have", "या अपनी मौजूदा फ़ोटो चुनें", "ya apni maujooda photo chunein"))),
       el("div", { class: "photos" }, photoBox("bride", first(A.bride) || ["Bride", "दुल्हन", "Dulhan"], "👰"), photoBox("groom", first(A.groom) || ["Groom", "दूल्हा", "Dulha"], "🤵")),
-      // Which photos work, until both are in. Example photos are AI-made people (not real customers), and the note says so.
+      // Which photos work, until both are in. Example photos are AI-made people.
       hasPhotos() ? null : el("div", { class: "tips" },
         el("figure", { class: "good" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-good.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-good2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("check", 14), T("Good", "अच्छी", "Achhi")), T("Face close up, looking at the camera, daylight", "चेहरा पास से, कैमरे की ओर, दिन की रोशनी में", "Chehra paas se, camera ki taraf, din ki roshni mein"))),
         el("figure", { class: "bad" }, el("div", { class: "tip-ims" }, el("img", { src: "/movie/samples/tip-far.webp", alt: "", width: 72, height: 90, loading: "lazy" }), el("img", { src: "/movie/samples/tip-far2.webp", alt: "", width: 72, height: 90, loading: "lazy" })),
           el("figcaption", {}, el("b", {}, svg("x", 14), T("Avoid", "न भेजें", "Mat bhejo")), T("Far away, dark, sunglasses, groups", "बहुत दूर, अँधेरी, काला चश्मा, ग्रुप", "Bahut door, andheri, kaala chashma, group")))),
-      hasPhotos() ? null : el("p", { class: "tip-note" }, T("Example photos made with AI.", "उदाहरण की फ़ोटो AI से बनी हैं।", "Example photos AI se bani hain.")),
       looksFold(),
       extraBox(),
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),

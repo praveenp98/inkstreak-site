@@ -173,7 +173,7 @@
       fullBtn, halfBtn, famBtn, status,
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
-      el("p", { class: "hint small" }, tr("A sample, made the same way from a made-up couple's photos.", "एक नमूना, एक काल्पनिक जोड़े की फ़ोटो से इसी तरह बना।")),
+      el("p", { class: "hint small" }, tr("A sample film.", "एक नमूना फ़िल्म।")),
       payCard(false));
     W.track("movie_draft_view", { gift, group: testGroup() });
     root.replaceChildren(...parts.filter(Boolean));
