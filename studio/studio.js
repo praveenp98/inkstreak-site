@@ -171,6 +171,7 @@
   let STY = styFor(firstSubject);
   const defPicks = () => new Set(PRODUCT?.multi ? STY.filter((x) => x[0] !== "own").slice(0, PRODUCT.picks || 6).map((x) => x[0]) : []);
 
+  const PICS_KEY = `studio:${location.pathname}`;
   const state = { photo: null, photo2: null, subject: firstSubject, task: PRODUCT ? PRODUCT.task : "portrait", style: STY[0][0], result: null, picks: defPicks(), fields: {} };
   for (const f of APP?.fields || []) state.fields[f.id] = f.type === "multi" ? new Set(f.def || []) : f.def ?? "";
   if (document.body.dataset.product === "portraits") state.subject = "bride";
@@ -257,8 +258,7 @@
           const prev = el("img", { alt: "", style: "max-width:140px;border-radius:10px;display:" + (state.photo2 ? "block" : "none") });
           if (state.photo2) prev.src = state.photo2;
           const inp = el("input", { type: "file", accept: "image/*" });
-          inp.addEventListener("change", async () => { const file = inp.files[0]; if (!file) return;
-            try { state.photo2 = await W.shrinkImage(file, 1024, 0.84); prev.src = state.photo2; prev.style.display = "block"; } catch (e) { toast(e.message); } });
+          W.photoInput(inp, (data) => { state.photo2 = data; prev.src = data; prev.style.display = "block"; W.keepPics.set(PICS_KEY, { photo: state.photo, photo2: state.photo2 }); }, { maxSide: 1024, quality: 0.84 });
           box.append(inp, prev, el("small", { class: "muted", style: "display:block" }, tr("A shop photo or a screenshot of the outfit works.", "दुकान की फ़ोटो या कपड़ों का स्क्रीनशॉट चलेगा।")));
         }
         return box;
@@ -316,10 +316,14 @@
     return r;
   }
 
-  async function pick(file) {
+  // data: the photo, already made small (W.photoInput). Kept for this tab, so it's still here if the phone
+  // reloads the page while the gallery is open.
+  async function pick(data, restored = false) {
     try {
-      state.photo = await W.shrinkImage(file, 1280, 0.86);
+      state.photo = data;
+      if (!restored) W.keepPics.set(PICS_KEY, { photo: state.photo, photo2: state.photo2 });
       $("src-img").src = state.photo; $("src-img").hidden = false; $("drop-hint").hidden = true;
+      if (restored) { if ($("touch")) touchInit(); return; }
       W.track("studio_photo", { product: document.body.dataset.product || "studio" });
       if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: document.body.dataset.product || "studio", content_ids: [document.body.dataset.product || "studio"], content_type: "product", currency: "INR" }); }
       if ($("touch")) touchInit();
@@ -494,7 +498,7 @@
   const touchUrl = () => $("touch-canvas").toDataURL("image/jpeg", 0.9);
 
   function wire() {
-    $("file").addEventListener("change", (e) => e.target.files[0] && pick(e.target.files[0]));
+    W.photoInput($("file"), (data) => pick(data));
     $("go").addEventListener("click", generate);
     $("r-dl").addEventListener("click", async () => { W.download(await dataToBlob(state.result), fileName()); W.track("studio_download"); });
     $("r-share").addEventListener("click", async () => { await W.shareImage(await dataToBlob(state.result), fileName(), msg()); W.track("studio_share"); });
@@ -508,7 +512,9 @@
   }
 
   W.setupLangToggle(() => { drawPickers(); refreshCredits(); showStatus(); });
+  { const kept = W.keepPics.get(PICS_KEY); if (kept?.photo2) state.photo2 = kept.photo2; }
   drawPickers();
   wire();
   showStatus();
+  { const kept = W.keepPics.get(PICS_KEY); if (kept?.photo) pick(kept.photo, true); } // back after the phone reloaded the page
 })();

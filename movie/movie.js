@@ -753,12 +753,10 @@
       if (state.photos[role]) box.append(el("img", { class: "photo", src: state.photos[role], alt: "" }), el("span", { class: "lbl" }, L(label)));
       else box.append(el("div", { class: "add" }, el("span", { class: "arch-ph", "aria-hidden": "true" }, svg("person", 34)), el("b", {}, L(label)), el("br"), el("small", {}, T("Tap to add", "जोड़ने के लिए छुएँ", "Add karne ke liye tap karein"))));
     };
-    input.addEventListener("change", async () => {
-      const f = input.files[0]; if (!f) return;
-      try { state.photos[role] = await W.shrinkImage(f, 1280, 0.88); delete state.crop[role]; state.photosLater = false; save(); draw(); syncFoot();
-        if (hasPhotos() && STEPS[at]?.id === "photos") show(at); } // both in: the photo tips make way
-      catch (e) { toast(e.message); }
-    });
+    W.photoInput(input, (data) => {
+      state.photos[role] = data; delete state.crop[role]; state.photosLater = false; save(); draw(); syncFoot();
+      if (hasPhotos() && STEPS[at]?.id === "photos") show(at); // both in: the photo tips make way
+    }, { maxSide: 1280, quality: 0.88 });
     draw();
     return box;
   }
@@ -818,11 +816,10 @@
       el("summary", {}, T(`More photos (optional, up to ${MAX_EXTRA})`, `और फ़ोटो (वैकल्पिक, ${MAX_EXTRA} तक)`, `Aur photos (optional, ${MAX_EXTRA} tak)`)), box);
     const draw = () => {
       const input = el("input", { type: "file", accept: "image/*", multiple: true, style: "position:absolute;opacity:0;width:1px;height:1px", "aria-label": T("Add more photos", "और फ़ोटो जोड़ें", "Aur photo add karein") });
-      input.addEventListener("change", async () => {
-        const files = [...input.files].slice(0, MAX_EXTRA - extra.length);
-        for (const f of files) { try { extra.push({ src: await W.shrinkImage(f, 1024, 0.82), who: "" }); } catch (e) { toast(e.message); } }
-        saveExtra(); track("movie_extra_photos", { n: extra.length }); draw();
-      });
+      W.photoInput(input, (data) => {
+        if (extra.length >= MAX_EXTRA) return;
+        extra.push({ src: data, who: "" }); saveExtra(); track("movie_extra_photos", { n: extra.length }); draw();
+      }, { maxSide: 1024, quality: 0.82, max: MAX_EXTRA });
       box.replaceChildren(
         ANNIV ? el("small", {}, T(`Up to ${MAX_EXTRA} more recent photos of them: close-ups, together, at home. More photos help the AI get them right.`,
           `उनकी ${MAX_EXTRA} तक और हाल की फ़ोटो: क़रीब से, साथ में, घर पर। ज़्यादा फ़ोटो से AI उन्हें बेहतर बनाता है।`,
@@ -914,6 +911,7 @@
         const input = el("input", { type: "file", accept: "image/*", capture: facing === "user" ? "user" : "environment", style: "position:absolute;opacity:0;width:1px;height:1px" });
         input.addEventListener("change", async () => {
           const f = input.files[0]; if (!f) return;
+          input.value = ""; // the same shot can be taken again
           try {
             const img = await W.loadImage(URL.createObjectURL(f));
             review(toPhoto(img, img.naturalWidth, img.naturalHeight, k === 0 ? 1280 : 1024));

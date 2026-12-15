@@ -106,7 +106,7 @@
       const slot = (role, label) => {
         const box = el("label", { class: "ph-slot" });
         const draw = () => box.replaceChildren(...[
-          el("input", { type: "file", accept: "image/*", hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { photos[role] = await W.shrinkImage(f, 1400, 0.82); draw(); } catch (err) { W.toast(err.message); } } }),
+          el("input", { type: "file", accept: "image/*", hidden: true, onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { photos[role] = await W.shrinkImage(f, 1400, 0.82); draw(); } catch (err) { W.toast(err.message); } } }),
           photos[role] ? el("img", { src: photos[role], alt: "" }) : null,
           photos[role] ? el("button", { type: "button", class: "x", onclick: (e) => { e.preventDefault(); photos[role] = null; draw(); } }, "×") : el("span", {}, el("b", {}, "+"), label)].filter(Boolean));
         draw(); return box;
@@ -114,7 +114,8 @@
       const galRow = el("div", { class: "gal-row" });
       const drawGal = () => galRow.replaceChildren(...photos.gallery.map((src, i) => el("div", { class: "ph-slot" }, el("img", { src, alt: "" }), el("button", { type: "button", class: "x", onclick: () => { photos.gallery.splice(i, 1); drawGal(); } }, "×"))),
         el("label", { class: "ph-slot" }, el("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: async (e) => {
-          for (const f of [...e.target.files].slice(0, 24)) { try { photos.gallery.push(await W.shrinkImage(f, 1400, 0.82)); } catch {} }
+          const picked = [...e.target.files].slice(0, 24); e.target.value = ""; // the same photos can be picked again
+          for (const f of picked) { try { photos.gallery.push(await W.shrinkImage(f, 1400, 0.82)); } catch (err) { W.toast(err.message); } }
           drawGal();
         } }), el("span", {}, el("b", {}, "+"), W.tr("Gallery", "गैलरी"))));
       drawGal();
@@ -283,8 +284,9 @@
         try { photos = (await W.api("photo", { method: "DELETE", body: { slug, key, id: p.id } })).photos; drawPhotos(); } catch (e) { W.toast(e.message); }
       } }, "×"))),
       el("label", { class: "ph-slot" }, el("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: async (e) => {
+        const files = [...e.target.files]; e.target.value = ""; // the same photos can be picked again
+        if (!files.length) return; // picker closed without a photo
         photoStatus.replaceChildren();
-        const files = [...e.target.files];
         for (let i = 0; i < files.length; i++) {
           photoStatus.replaceChildren(el("p", { class: "muted small" }, W.tr(`Uploading ${i + 1} of ${files.length}…`, `${i + 1}/${files.length} अपलोड…`)));
           try {

@@ -67,7 +67,7 @@
   const K = KINDS[KIND];
   if (!K) return;
   const STORE = `sm-make-${KIND}`;
-  const state = { photos: [], who: "couple", choices: {}, id: null, polling: false };
+  const state = { photos: (W.keepPics.get(`make:${KIND}`) || []).slice(0, 3), who: "couple", choices: {}, id: null, polling: false };
   for (const g of K.groups) state.choices[g.id] = g.multi ? new Set(g.def) : g.def;
 
   // ---------- pickers ----------
@@ -77,10 +77,11 @@
       const img = el("img", { alt: "", hidden: !state.photos[i] });
       if (state.photos[i]) img.src = state.photos[i];
       const inp = el("input", { type: "file", accept: "image/*", hidden: true });
-      inp.addEventListener("change", async () => {
-        const f = inp.files[0]; if (!f) return;
-        try { state.photos[i] = await W.shrinkImage(f, 1280, 0.86); img.src = state.photos[i]; img.hidden = false; hint.hidden = true; W.track("make_photo", { kind: KIND }); if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: KIND, content_ids: [KIND], content_type: "product", currency: "INR" }); } }
-        catch (e) { toast(e.message); }
+      W.photoInput(inp, (data) => {
+        state.photos[i] = data; img.src = data; img.hidden = false; hint.hidden = true;
+        W.keepPics.set(`make:${KIND}`, state.photos); // still here if the phone reloads the page while the gallery is open
+        W.track("make_photo", { kind: KIND });
+        if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: KIND, content_ids: [KIND], content_type: "product", currency: "INR" }); }
       });
       const hint = el("span", { hidden: Boolean(state.photos[i]) }, el("b", {}, "📷"), el("br"), tr(en, hi));
       return el("label", { class: "drop mk-drop" }, inp, img, hint);

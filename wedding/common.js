@@ -435,23 +435,66 @@
 
   // ---------- images ----------
   /// Shrinks a photo in the browser (also removes location data, since it's redrawn).
-  function shrinkImage(file, maxSide = 1400, quality = 0.85) {
-    return new Promise((resolve, reject) => {
-      if (!file || !/^image\//.test(file.type)) return reject(new Error(tr("Please choose a photo.", "कृपया फ़ोटो चुनें।")));
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement("canvas");
-        c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        resolve(c.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr("That photo couldn't be opened. Try another.", "यह फ़ोटो नहीं खुली। दूसरी आज़माइए।"))); };
-      img.src = url;
-    });
+  /// Makes a phone photo small enough to send (and strips GPS data on the way). Works for photos with no file type
+  /// (Google Photos, cloud drives often send none) and very large ones (createImageBitmap decodes them smaller,
+  /// which low-memory phones need). HEIC photos only open where the browser can read them (iPhones convert them).
+  async function shrinkImage(file, maxSide = 1400, quality = 0.85) {
+    const bad = () => new Error(/heic|heif/i.test(file?.type || file?.name || "")
+      ? tr("This phone can't open HEIC photos here. Pick a JPG, or take a screenshot of the photo and pick that.", "यह फ़ोन यहाँ HEIC फ़ोटो नहीं खोल पाता। JPG चुनें, या फ़ोटो का स्क्रीनशॉट लेकर वह चुनें।")
+      : tr("That photo couldn't be opened. Try another.", "यह फ़ोटो नहीं खुली। दूसरी आज़माइए।"));
+    if (!file || (file.type && !/^image\//.test(file.type))) throw new Error(tr("Please choose a photo.", "कृपया फ़ोटो चुनें।"));
+    let src = null, w = 0, h = 0, url = "";
+    try {
+      if (window.createImageBitmap) { src = await createImageBitmap(file); w = src.width; h = src.height; }
+    } catch { src = null; }
+    if (!src) {
+      url = URL.createObjectURL(file);
+      src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(bad()); i.src = url; });
+      w = src.naturalWidth; h = src.naturalHeight;
+    }
+    try {
+      if (!w || !h) throw bad();
+      const s = Math.min(1, maxSide / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+      c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+      const out = c.toDataURL("image/jpeg", quality);
+      if (!/^data:image\/jpeg/.test(out)) throw bad();
+      return out;
+    } finally { if (url) URL.revokeObjectURL(url); if (src?.close) src.close(); }
   }
+
+  /// One way to take photos from a file input, for every product: shows it's reading (so nobody taps twice), ignores a
+  /// cancelled picker, keeps only the latest pick if two overlap, and clears the input afterwards so the same photo
+  /// can be picked again. onPhoto(dataUrl, file) gets each photo (several when the input allows it).
+  function photoInput(input, onPhoto, { maxSide = 1280, quality = 0.86, max = 24 } = {}) {
+    let turn = 0;
+    input.addEventListener("change", async () => {
+      const files = [...(input.files || [])].slice(0, input.multiple ? max : 1);
+      if (!files.length) return; // the picker was closed without a photo: keep what was there
+      const mine = ++turn, box = input.closest("label") || input.parentElement;
+      box?.classList.add("ph-busy"); box?.setAttribute("aria-busy", "true");
+      try {
+        for (const f of files) {
+          let data;
+          try { data = await shrinkImage(f, maxSide, quality); } catch (e) { toast(e.message, 5000); continue; }
+          if (mine !== turn) return; // a newer pick replaced this one
+          await onPhoto(data, f);
+        }
+      } finally {
+        if (mine === turn) { box?.classList.remove("ph-busy"); box?.removeAttribute("aria-busy"); }
+        input.value = ""; // the same photo can be picked again
+      }
+    });
+    return input;
+  }
+
+  /// Photos picked on a page survive the page being reloaded (Android often unloads the page while the gallery is
+  /// open). Kept for this tab only, never sent anywhere.
+  const keepPics = {
+    get(key) { try { return JSON.parse(sessionStorage.getItem(`sm-pics:${key}`) || "null"); } catch { return null; } },
+    set(key, v) { try { if (v == null) sessionStorage.removeItem(`sm-pics:${key}`); else sessionStorage.setItem(`sm-pics:${key}`, JSON.stringify(v)); } catch { /* full: the photos just aren't kept */ } },
+  };
   function loadImage(src) {
     return new Promise((resolve, reject) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
   }
@@ -1052,7 +1095,7 @@
     new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1) { if (x.matches?.(ALIVE)) scan(x.parentElement || document); else scan(x); } }))).observe(document.body, { childList: true, subtree: true });
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });

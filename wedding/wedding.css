@@ -192,3 +192,10 @@ body[data-product] .tile[aria-pressed=true]::after{animation:lv-check .3s cubic-
 .pp-links a.pl::after{content:"›";font-size:1.4rem;line-height:1;color:var(--maroon);opacity:.6;transition:transform .2s ease-out}
 .pl-ic{width:44px;height:44px;border-radius:12px;object-fit:cover;box-shadow:0 1px 4px rgba(122,31,43,.14)}
 @media (hover:hover) and (pointer:fine){.pp-links a.pl:hover::after{transform:translateX(3px)}}
+
+/* a photo being read: the box dims with a spinner, so nobody taps it again */
+.ph-busy{position:relative;pointer-events:none}
+.ph-busy::after{content:"";position:absolute;inset:0;margin:auto;width:28px;height:28px;border-radius:50%;border:3px solid rgba(138,29,48,.25);border-top-color:#8A1D30;animation:ph-spin .8s linear infinite;z-index:2}
+.ph-busy>*{opacity:.55}
+@keyframes ph-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ph-busy::after{animation-duration:2.4s}}
