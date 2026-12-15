@@ -79,7 +79,7 @@
       const inp = el("input", { type: "file", accept: "image/*", hidden: true });
       inp.addEventListener("change", async () => {
         const f = inp.files[0]; if (!f) return;
-        try { state.photos[i] = await W.shrinkImage(f, 1280, 0.86); img.src = state.photos[i]; img.hidden = false; hint.hidden = true; W.track("make_photo", { kind: KIND }); }
+        try { state.photos[i] = await W.shrinkImage(f, 1280, 0.86); img.src = state.photos[i]; img.hidden = false; hint.hidden = true; W.track("make_photo", { kind: KIND }); if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: KIND, content_ids: [KIND], content_type: "product", currency: "INR" }); } }
         catch (e) { toast(e.message); }
       });
       const hint = el("span", { hidden: Boolean(state.photos[i]) }, el("b", {}, "📷"), el("br"), tr(en, hi));

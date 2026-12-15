@@ -203,7 +203,7 @@
       ["Ready in a few hours, one round of changes free", "कुछ ही घंटों में तैयार, एक राउंड बदलाव मुफ़्त", "Kuch hi ghanton mein ready, ek round changes free"]] };
   const OFFERS = INVITE ? [...TIERS, INVITE] : TIERS;
   // Ads for the invite land on shaadimovie.com/?p=invite: the invite is picked for them.
-  if (INVITE && new URLSearchParams(location.search).get("p") === "invite" && !state.order) { state.minutes = INVITE.m; save(); }
+  if (INVITE && new URLSearchParams(location.search).get("p") === "invite" && !state.order) { state.minutes = INVITE.m; save(); W.view("invite"); }
   // A length not offered in a saved draft: start them on our pick instead.
   if (!OFFERS.some((t) => t.m === state.minutes)) state.minutes = TIERS.find((t) => t.pick).m;
   /// The pick's honest comparison with the shortest film: how much more film, for how much more money.
@@ -2204,7 +2204,9 @@
     body.replaceChildren(...(s.render ? s.render() : renderPick(s)).filter(Boolean));
     if (s.story) { // each question says what the answer becomes, and how near the free First Look is
       const fl = STEPS.findIndex((x) => x.id === "jhalak");
-      const left = STEPS.slice(at, fl).filter(counted).length;
+      // counted the same way as the "Story 2/4" line above: a follow-up ("where exactly?") is still its question
+      const qs = STEPS.slice(0, fl).filter(counted), cur = FOLLOW_UP[s.id] ? STEPS.find((x) => x.id === FOLLOW_UP[s.id]) : s;
+      const k = qs.indexOf(cur), left = k >= 0 ? qs.length - k : 0;
       const near = fl > at && left > 0 && !state.jhalak?.image;
       const why = storyWhy(s);
       if (why || near) body.prepend(el("div", { class: "fl-near" }, why ? el("span", { class: "fl-why" }, why) : null, near ? el("span", { class: "fl-left" }, storyLeft(left)) : null));
@@ -2323,10 +2325,22 @@
     open("order"); // open() stops at the first step still unanswered
   }));
   document.querySelectorAll("[data-home-film]").forEach((b) => b.addEventListener("click", () => {
-    track("home_pick", { pick: "film", lang: cur, ...adTags() });
+    const k = b.dataset.homeFilm || "film";
+    W.view(k);
+    track("home_pick", { pick: k, lang: cur, ...adTags() });
     history.pushState(null, "", `${location.search}#who`); // the phone's back button returns to the collection
     open("who");
   }));
+  // Real view counts under each product card, from our own server (one per visitor per product per day).
+  // Shown only from 25 views up, so a new product never shows a tiny number; nothing is made up.
+  if (HOME) fetch(`${W.API}/api/wedding/config?views=1`).then((r) => r.json()).then((o) => {
+    HOME.querySelectorAll("[data-views]").forEach((n) => {
+      const v = Number(o[n.dataset.views]) || 0;
+      if (v < 25) return;
+      const s = v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(v);
+      n.textContent = `👁 ${s} ${T("views", "बार देखा गया", "views")}`; n.hidden = false;
+    });
+  }).catch(() => {});
   // The collection's pictures move: sample films play while on screen, photos cross-fade, the website scrolls.
   // Videos load only when their card comes into view; nothing moves for reduced motion or data saver.
   if (HOME) (() => {

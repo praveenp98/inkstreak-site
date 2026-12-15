@@ -32,10 +32,10 @@
     prices: {
       create_10: { product: "create", credits: 10, rupees: 49, label: "10 premium downloads" },
       create_30: { product: "create", credits: 30, rupees: 99, label: "30 premium downloads" },
-      studio_3: { product: "studio", credits: 3, rupees: 99, label: "3 photo transformations" },
-      studio_6: { product: "studio", credits: 6, rupees: 199, label: "6 photo transformations (pre-wedding pack)" },
-      studio_10: { product: "studio", credits: 10, rupees: 299, label: "10 photo transformations" },
-      studio_25: { product: "studio", credits: 25, rupees: 699, label: "25 photo transformations" },
+      studio_3: { product: "studio", credits: 3, rupees: 99, label: "3 photos" },
+      studio_6: { product: "studio", credits: 6, rupees: 199, label: "6 photos (pre-wedding pack)" },
+      studio_10: { product: "studio", credits: 10, rupees: 299, label: "10 photos" },
+      studio_25: { product: "studio", credits: 25, rupees: 699, label: "25 photos" },
       shaadi_premium: { product: "shaadi", tier: "premium", rupees: 499, label: "Premium wedding invitation" },
       shaadi_site: { product: "shaadi", tier: "microsite", rupees: 799, label: "Premium wedding microsite" },
     },
@@ -712,15 +712,58 @@
   if (SM) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", crossSell); else setTimeout(crossSell, 0); }
 
   /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
+  // Shaadi Movie photo packs: pictures fanned out (more photos, more pictures), how many photos, what that is
+  // enough for, the price per photo and the real saving against the smallest pack. Cards pop in one by one.
+  const PACK_PICS = ["/movie/home/pt-royal.webp", "/movie/home/pw-hills.webp", "/movie/home/ap-outfit-1.webp", "/movie/home/x-sty-tanjore.webp", "/movie/home/pt-couple.webp"];
+  const PACK_FOR = {
+    3: ["3 portraits, or 1 sticker pack", "3 पोर्ट्रेट, या 1 स्टिकर पैक"],
+    6: ["A full pre-wedding shoot (6 places)", "पूरा प्री-वेडिंग शूट (6 जगहें)"],
+    10: ["A pre-wedding shoot + 4 portraits", "प्री-वेडिंग शूट + 4 पोर्ट्रेट"],
+    25: ["Try everything: shoot, stickers, comic, outfits and more", "सब आज़माइए: शूट, स्टिकर, कॉमिक, कपड़े और भी"],
+  };
+  function photoPacks(packs, cfg, status, buyIt, s0) {
+    const base = Math.min(...packs.map(([, p]) => p.rupees / (p.credits || 1)).slice(0, 1));
+    const cheapest = Math.min(...packs.map(([, p]) => p.rupees / (p.credits || 1)));
+    return el("div", { class: "ppk-list" }, packs.map(([id, p], i) => {
+      const per = p.rupees / (p.credits || 1), save = Math.round((1 - per / base) * 100);
+      const n = Math.min(4, 1 + i), tag = per === cheapest && i ? tr("Best value", "सबसे किफ़ायती") : p.credits === 6 ? tr("Pre-wedding pack", "प्री-वेडिंग पैक") : "";
+      const forLine = PACK_FOR[p.credits];
+      return el("button", {
+        type: "button", class: `ppk${tag && per === cheapest ? " best" : ""}`, style: `--i:${i}`,
+        disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
+        onclick: async (e) => {
+          const btn = e.currentTarget;
+          status.replaceChildren();
+          btn.classList.add("on");
+          busy(btn, true);
+          try { const r = await buyIt(id); s0.done(r); }
+          catch (err) { btn.classList.remove("on"); status.replaceChildren(el("div", { class: `notice${err.cancelled ? "" : " bad"}` }, err.message)); }
+          finally { busy(btn, false); }
+        },
+      },
+      tag ? el("i", { class: "ppk-tag" }, tag) : null,
+      el("span", { class: "ppk-fan", "aria-hidden": "true" }, PACK_PICS.slice(0, n).map((src, k) => el("img", { src, alt: "", width: 44, height: 56, loading: "lazy", style: `--k:${k - (n - 1) / 2}` }))),
+      el("span", { class: "ppk-mid" },
+        el("strong", {}, `${p.credits} `, tr("photos", "फ़ोटो")),
+        forLine ? el("span", {}, tr(forLine[0], forLine[1])) : null),
+      el("span", { class: "ppk-price" },
+        el("b", {}, `₹${p.rupees}`),
+        el("small", {}, `₹${Math.round(per)}/${tr("photo", "फ़ोटो")}`),
+        save > 0 ? el("em", {}, tr(`Save ${save}%`, `${save}% बचत`)) : null));
+    }));
+  }
+
   async function buySheet(product, title, note) {
     const cfg = await config();
     const packs = Object.entries(cfg.prices).filter(([, p]) => p.product === product);
     return new Promise((resolve) => {
       const status = el("div");
+      const s0 = { done: (r) => { s.close(); resolve(r); } };
       const s = sheet(title,
         note ? el("p", { class: "muted small" }, note) : null,
         SM ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
         !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
+        product === "studio" && SM ? photoPacks(packs, cfg, status, (id) => buy(id), s0) :
         el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
           class: `pack${i === packs.length - 1 ? " best" : ""}`,
           disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
@@ -734,7 +777,7 @@
           },
         }, el("span", {}, el("strong", {}, p.label), el("br"), el("span", { class: "muted small" }, p.credits ? `₹${(p.rupees / p.credits).toFixed(1)} ${tr("each", "प्रति")}` : "")), el("b", {}, `₹${p.rupees}`)))),
         status,
-        el("p", { class: "muted small", style: "margin-top:10px" }, payNote(cfg), " ", tr("Credits are saved on this phone.", "क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
+        el("p", { class: "muted small", style: "margin-top:10px" }, payNote(cfg), " ", product === "studio" && SM ? tr("Your photos are saved on this phone.", "आपकी फ़ोटो इसी फ़ोन पर सेव रहती हैं।") : tr("Credits are saved on this phone.", "क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
       );
     });
   }
@@ -839,8 +882,156 @@
     return box;
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode };
-  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
+
+  // ---------- page measurement on every Shaadi Movie page ----------
+  // The same small set on every page, so funnels compare across products: which page and product this is,
+  // how far people scroll, how long they stay while the page is on screen, which home sections they reach,
+  // sample videos they start themselves, taps on buttons and contact links, and script errors. Labels only
+  // (page keys, button names we wrote, file names of our samples), never typed text, names or photos.
+  // Same switches as everything else: nothing on the owner's devices, guest pages (/w/) or the admin page.
+  const PAGE_KEYS = { "": "home", anniversary: "anniv", website: "website", cards: "cards", status: "status", creators: "creators", unsubscribe: "unsubscribe", legal: "legal", terms: "legal", refunds: "legal", privacy: "legal", contact: "legal", shipping: "legal", look: "look" };
+  const pageKey = () => {
+    const b = document.body?.dataset || {};
+    if (b.product) return b.product;
+    if (b.make) return b.make;
+    const seg = location.pathname.replace(/^\/movie(?=\/|$)/, "").split("/").filter(Boolean)[0] || "";
+    return PAGE_KEYS[seg.replace(/\.html$/, "")] || seg || "home";
+  };
+  /// Counts one real view of a product (shown on the home page once it is big enough). Once per page load.
+  const viewed = new Set();
+  function view(k) {
+    if (!k || viewed.has(k) || noTrack() || !moviePage()) return;
+    viewed.add(k);
+    try { fetch(`${API}/api/wedding/config?view=${encodeURIComponent(k)}`, { method: "POST", keepalive: true }).catch(() => {}); } catch {}
+  }
+  const PRODUCT_PAGES = new Set(["portraits", "prewedding", "background", "invitephoto", "outfits", "styles", "angles", "photofix", "stickers", "comic", "tape", "clip", "reel", "anniv", "website", "cards"]);
+  function measurePage() {
+    if (!moviePage() || noTrack() || /^\/(movie\/)?admin/.test(location.pathname)) return;
+    const page = pageKey(), t0 = Date.now(), q = new URLSearchParams(location.search);
+    const base = { page, lang: uiLang?.() || "", ...(q.get("utm_source") ? { utm_source: q.get("utm_source").slice(0, 40) } : {}), ...(q.get("utm_campaign") ? { utm_campaign: q.get("utm_campaign").slice(0, 60) } : {}), ...(q.get("fbclid") ? { from_ad: true } : {}) };
+    try { if (window.posthog && window.posthog.register) window.posthog.register({ page_key: page, site: "shaadimovie" }); } catch {}
+    track("page_open", { ...base, referrer: (() => { try { const r = new URL(document.referrer); return r.host === location.host ? "internal" : r.host; } catch { return "direct"; } })(), screen: matchMedia("(pointer:coarse)").matches ? "phone" : "computer" });
+    if (PRODUCT_PAGES.has(page)) { view(page); ads.event("ViewContent", { content_name: page, content_ids: [page], content_type: "product", currency: "INR" }); }
+    else if (page === "home") ads.event("ViewContent", { content_name: "collection", content_ids: ["collection"], content_type: "product_group", currency: "INR" });
+    // scroll depth: 25 / 50 / 75 / 100 % of the page, once each
+    let maxDepth = 0;
+    const marks = [25, 50, 75, 100], hit = new Set();
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - innerHeight;
+      const d = h <= 0 ? 100 : Math.min(100, Math.round((scrollY / h) * 100));
+      if (d > maxDepth) maxDepth = d;
+      for (const m of marks) if (d >= m && !hit.has(m)) { hit.add(m); track("scroll_depth", { page, depth: m }); }
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    // time on page while it is on screen: 15 s, 30 s, 1, 2, 5 min
+    let shown = 0, since = document.visibilityState === "visible" ? Date.now() : 0;
+    const secs = () => Math.round((shown + (since ? Date.now() - since : 0)) / 1000);
+    const steps = [15, 30, 60, 120, 300], done = new Set();
+    const tick = setInterval(() => {
+      const s = secs();
+      for (const m of steps) if (s >= m && !done.has(m)) { done.add(m); track("engaged_time", { page, seconds: m }); }
+      if (done.size === steps.length) clearInterval(tick);
+    }, 5000);
+    let left = false;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (since) { shown += Date.now() - since; since = 0; }
+        if (!left) { left = true; track("page_exit", { page, seconds: secs(), depth: maxDepth, loaded_for: Math.round((Date.now() - t0) / 1000) }); }
+      } else { since = Date.now(); left = false; }
+    });
+    // home sections reached (each product's row and card), and swipes through their samples
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        track("section_view", { page, section: e.target.dataset.sec });
+      }), { threshold: 0.5 });
+      document.querySelectorAll("[data-sec]").forEach((n) => {
+        io.observe(n);
+        const row = n.querySelector(".hx-row");
+        if (row) row.addEventListener("scroll", () => { if (row.dataset.swiped) return; row.dataset.swiped = "1"; track("samples_swipe", { page, section: n.dataset.sec }); }, { passive: true });
+      });
+    }
+    // sample videos the person starts (not the muted ones that play by themselves)
+    const played = new Set();
+    document.addEventListener("play", (e) => {
+      const v = e.target;
+      if (!(v instanceof HTMLVideoElement) || (v.muted && !v.controls)) return;
+      const f = (v.currentSrc || v.src || "").split("/").pop().split("?")[0].slice(0, 60);
+      if (!f || played.has(f)) return;
+      played.add(f); track("video_play", { page, video: f });
+    }, true);
+    // taps: buttons and links (by our own names: data-track, id or first class), contact links as Meta "Contact"
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.("a,button,[role=button]");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (/^(https:\/\/(wa\.me|api\.whatsapp\.com)|whatsapp:|mailto:|tel:)/.test(href)) {
+        const via = /whatsapp|wa\.me/.test(href) ? "whatsapp" : href.startsWith("mailto:") ? "email" : "phone";
+        track("contact_click", { page, via });
+        ads.event("Contact", { content_name: via });
+        return;
+      }
+      if (/^https?:\/\//.test(href) && !href.includes(location.host)) { try { track("outbound_click", { page, host: new URL(href).host }); } catch {} return; }
+      const name = (a.dataset.track || a.dataset.homePick || (a.hasAttribute("data-home-film") ? `film:${a.dataset.homeFilm || "film"}` : "") || a.id || (a.className && String(a.className).split(/\s+/)[0]) || a.tagName.toLowerCase()).slice(0, 40);
+      track("tap", { page, el: name, ...(href && href.startsWith("/") ? { to: href.split("?")[0].slice(0, 60) } : {}) });
+    }, true);
+    // script errors, so a broken step shows up in the numbers (at most 5 a page)
+    let errs = 0;
+    addEventListener("error", (e) => {
+      if (errs++ >= 5 || !e.message) return;
+      track("js_error", { page, msg: String(e.message).slice(0, 120), file: String(e.filename || "").split("/").pop().slice(0, 40), line: e.lineno || 0 });
+    });
+    addEventListener("unhandledrejection", (e) => { if (errs++ >= 5) return; track("js_error", { page, msg: String(e.reason?.message || e.reason || "").slice(0, 120), kind: "promise" }); });
+  }
+
+
+  // ---------- motion on every Shaadi Movie page ----------
+  // Blocks rise in as they come on screen (a short stagger among neighbours), so long product pages feel
+  // alive instead of static. Only opacity and transform move (no layout shift), only on our own blocks, and
+  // nothing moves for reduced motion or data saver. Content is never hidden without this script running.
+  const ALIVE = "main .pp-hero > *, main .step-card, .tiles > .tile, .opts .tile, .pp-links > *, .types > *, .sh-intro .wrap > *, .mine > *, .wrap.st > *, .wpage main section, .cr-grid > *, main.legal > *";
+  // "More from Shaadi Movie" links get the product's own picture, so the list reads like an app shelf.
+  const LINK_ICON = { "": "film", prewedding: "prewedding", portraits: "portraits", background: "background", "invite-photo": "invitephoto", outfits: "outfits", styles: "styles", angles: "angles", "photo-fix": "photofix", stickers: "stickers", comic: "comic", tape: "tape", "moving-photo": "clip", "outfit-reel": "reel", website: "website", cards: "cards", anniversary: "anniv" };
+  function picLinks() {
+    document.querySelectorAll(".pp-links a").forEach((a) => {
+      if (a.querySelector(".pl-ic")) return;
+      let seg = ""; try { const u = new URL(a.getAttribute("href"), location.origin); seg = u.pathname.replace(/^\/movie(?=\/|$)/, "").split("/").filter(Boolean)[0] || (u.searchParams.get("p") === "invite" ? "invite" : ""); } catch { return; }
+      const k = seg === "invite" ? "invite" : LINK_ICON[seg];
+      if (!k) return;
+      a.classList.add("pl");
+      // the words move into their own span (with their translations), so a language switch keeps the picture
+      const t = el("span", {});
+      for (const at of [...a.attributes]) if (/^data-(en|hi|hg|mr|bn|ta)$/.test(at.name)) { t.setAttribute(at.name, at.value); a.removeAttribute(at.name); }
+      t.append(...a.childNodes);
+      a.append(t);
+      a.prepend(el("img", { class: "pl-ic", src: `/movie/home/ic-${k}.webp`, alt: "", width: 44, height: 44, loading: "lazy" }));
+    });
+  }
+  function alive() {
+    if (!SM || document.getElementById("home") || matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData || !("IntersectionObserver" in window)) return;
+    const seen = new WeakSet();
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const n = e.target, sib = [...(n.parentElement?.children || [])].filter((x) => x.classList.contains("lv") && !x.classList.contains("lv-in"));
+      n.style.setProperty("--lv-d", `${Math.min(5, Math.max(0, sib.indexOf(n))) * 60}ms`);
+      n.classList.add("lv-in");
+    }), { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
+    const scan = (root) => root.querySelectorAll?.(ALIVE).forEach((n) => {
+      if (seen.has(n) || n.closest(".sheet,.rv,#wizard")) return;
+      seen.add(n);
+      n.classList.add("lv");
+      io.observe(n);
+    });
+    picLinks();
+    scan(document);
+    // tiles and cards drawn later (option lists, results) join in too
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1) { if (x.matches?.(ALIVE)) scan(x.parentElement || document); else scan(x); } }))).observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
   }); };

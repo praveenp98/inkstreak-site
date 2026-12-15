@@ -276,9 +276,9 @@
   function goLabel() {
     const n = PRODUCT?.multi ? state.picks.size : 1, k = cost(), lab = $("go-label");
     if (!lab) return;
-    lab.textContent = APP?.stickers ? tr(`Make 12 stickers (${k} credits)`, `12 स्टिकर बनाएँ (${k} क्रेडिट)`)
-      : APP?.app === "comic" ? tr(`Make our comic (${k} credits)`, `हमारी कॉमिक बनाएँ (${k} क्रेडिट)`)
-      : PRODUCT?.multi ? (n === 1 ? tr("Make 1 photo (1 credit)", "1 फ़ोटो बनाएँ (1 क्रेडिट)") : tr(`Make ${n} photos (${k} credits)`, `${n} फ़ोटो बनाएँ (${k} क्रेडिट)`)) : tr("Generate with AI", "AI से बनाएँ");
+    lab.textContent = APP?.stickers ? tr(`Make 12 stickers (uses ${k} from your pack)`, `12 स्टिकर बनाएँ (पैक की ${k} लगेंगी)`)
+      : APP?.app === "comic" ? tr(`Make our comic (uses ${k} from your pack)`, `हमारी कॉमिक बनाएँ (पैक की ${k} लगेंगी)`)
+      : PRODUCT?.multi ? (n === 1 ? tr("Make 1 photo", "1 फ़ोटो बनाएँ") : tr(`Make ${n} photos`, `${n} फ़ोटो बनाएँ`)) : tr("Generate with AI", "AI से बनाएँ");
     $("go").disabled = Boolean(PRODUCT?.multi && !n) || (cfg && !cfg.features.studio);
   }
 
@@ -299,18 +299,17 @@
     const line = $("credit-line");
     if (!cfg?.features.studio) { line.textContent = ""; return; }
     const c = await W.credits();
-    line.replaceChildren(W.SM ? tr(`Photo credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर फ़ोटो क्रेडिट: ${c.studio || 0}`) : tr(`Studio credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर स्टूडियो क्रेडिट: ${c.studio || 0}`), " · ",
-      el("a", { href: "#", onclick: (e) => { e.preventDefault(); buy(); } }, tr("Get credits", "क्रेडिट लें")));
+    line.replaceChildren(W.SM ? tr(`Photos left on this phone: ${c.studio || 0}`, `इस फ़ोन पर बची फ़ोटो: ${c.studio || 0}`) : tr(`Studio credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर स्टूडियो क्रेडिट: ${c.studio || 0}`), " · ",
+      el("a", { href: "#", onclick: (e) => { e.preventDefault(); buy(); } }, W.SM ? tr("Get more photos", "और फ़ोटो लें") : tr("Get credits", "क्रेडिट लें")));
     // share and earn: once they've bought credits on this phone (the server checks), their own code shows here
     if (W.getPass() && !document.getElementById("studio-share")) { const b = W.shareCard({ kind: "pass", id: W.getPass() }); b.id = "studio-share"; line.after(b); }
     return c;
   }
   async function buy() {
     const r = W.SM
-      ? await W.buySheet("studio", tr("Photo credits", "फ़ोटो क्रेडिट"),
-        PRODUCT?.multi ? tr("Each credit makes one photo in one place. 6 credits make a full 6-place shoot. Credits never expire.", "हर क्रेडिट से एक जगह की एक फ़ोटो बनती है। 6 क्रेडिट से पूरा 6 जगहों का शूट। क्रेडिट कभी ख़त्म नहीं होते।")
-          : APP?.credits > 1 ? tr(`This uses ${APP.credits} credits. Credits work for every photo product (portraits, outfits, styles, stickers, comics and more) and never expire.`, `इसमें ${APP.credits} क्रेडिट लगते हैं। क्रेडिट हर फ़ोटो प्रोडक्ट (पोर्ट्रेट, कपड़े, स्टाइल, स्टिकर, कॉमिक वग़ैरह) में चलते हैं, कभी ख़त्म नहीं होते।`)
-          : tr("Each credit makes one AI photo. They work for every photo product (portraits, outfits, styles, stickers, comics and more) and never expire.", "हर क्रेडिट से एक AI फ़ोटो बनती है। हर फ़ोटो प्रोडक्ट (पोर्ट्रेट, कपड़े, स्टाइल, स्टिकर, कॉमिक वग़ैरह) में चलते हैं, कभी ख़त्म नहीं होते।"))
+      ? await W.buySheet("studio", tr("Pick your photo pack", "अपना फ़ोटो पैक चुनिए"),
+        APP?.credits > 1 ? tr(`This one uses ${APP.credits} photos from your pack. Use the rest on any photo product. They never expire.`, `इसमें आपके पैक की ${APP.credits} फ़ोटो लगती हैं। बाकी किसी भी फ़ोटो प्रोडक्ट में इस्तेमाल करें। कभी ख़त्म नहीं होतीं।`)
+          : tr("Each photo is one AI picture of you. Use them on any photo product, any time: they never expire.", "हर फ़ोटो आपकी एक AI तस्वीर है। किसी भी फ़ोटो प्रोडक्ट में, कभी भी इस्तेमाल करें: कभी ख़त्म नहीं होतीं।"))
       : await W.buySheet("studio", tr("Studio credits", "स्टूडियो क्रेडिट"),
         tr("Each credit makes one AI portrait. Credits never expire.", "हर क्रेडिट से एक AI पोर्ट्रेट बनता है। क्रेडिट कभी ख़त्म नहीं होते।"));
     if (r) { toast(tr("Payment confirmed. Credits added.", "पेमेंट पक्का हुआ। क्रेडिट जुड़ गए।")); await refreshCredits(); }
@@ -321,7 +320,8 @@
     try {
       state.photo = await W.shrinkImage(file, 1280, 0.86);
       $("src-img").src = state.photo; $("src-img").hidden = false; $("drop-hint").hidden = true;
-      W.track("studio_photo");
+      W.track("studio_photo", { product: document.body.dataset.product || "studio" });
+      if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: document.body.dataset.product || "studio", content_ids: [document.body.dataset.product || "studio"], content_type: "product", currency: "INR" }); }
       if ($("touch")) touchInit();
     } catch (e) { toast(e.message); }
   }
@@ -341,7 +341,7 @@
     const each = APP?.credits || 1, need = each * list.length;
     let c = await W.credits();
     if (!((c.studio || 0) >= need)) {
-      if (c.studio > 0 && (PRODUCT?.multi || each > 1)) toast(tr(`You have ${c.studio} credits; this needs ${need}.`, `आपके पास ${c.studio} क्रेडिट हैं; इसमें ${need} लगेंगे।`), 5000);
+      if (c.studio > 0 && (PRODUCT?.multi || each > 1)) toast(tr(`You have ${c.studio} photos left; this needs ${need}.`, `आपके पास ${c.studio} फ़ोटो बची हैं; इसमें ${need} लगेंगी।`), 5000);
       if (!(await buy())) return;
       c = await W.credits();
     }

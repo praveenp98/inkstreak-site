@@ -186,6 +186,7 @@
         const r = await W.api("site", { body: { site: f.data() } });
         remember(r.slug, r.key, `${r.site.bride} & ${r.site.groom}`);
         localStorage.removeItem(DRAFT);
+        W.ads.event("AddToCart", { content_name: "website", content_ids: ["website"], content_type: "product", currency: "INR" });
         W.track("shaadi_created", { events: f.data().events.length, lang: r.site.lang });
         // upload photos one by one, couple first
         const queue = [["couple", f.photos.couple], ["bride", f.photos.bride], ["groom", f.photos.groom], ...f.photos.gallery.map((g) => ["gallery", g])].filter(([, v]) => v);

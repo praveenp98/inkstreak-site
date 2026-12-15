@@ -146,3 +146,43 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .xsell-t span{display:block;font-size:.82rem;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.3}
 .xsell-go{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#FFD27A;color:#232F3E;font-weight:700}
 .xsell-end{max-width:560px;margin:18px auto;width:calc(100% - 32px)}
+
+/* Shaadi Movie photo packs: fanned sample pictures, photo count, what it is enough for, price per photo.
+   Cards pop in one after another; a tap presses in, the chosen one glows while Razorpay opens. */
+.ppk-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.ppk{position:relative;display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:12px;width:100%;padding:14px 14px 14px 10px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;animation:ppk-in .42s cubic-bezier(.2,.9,.3,1.25) backwards;animation-delay:calc(var(--i) * 70ms);transition:transform .14s ease-out,border-color .2s,box-shadow .2s}
+.ppk:active{transform:scale(.97)}
+.ppk.best{border-color:var(--gold);background:linear-gradient(160deg,#FFF6E2,var(--paper) 60%);box-shadow:0 6px 18px rgba(184,137,58,.18)}
+.ppk.on{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(138,29,48,.15)}
+.ppk[disabled]{opacity:.55;cursor:default}
+.ppk-tag{position:absolute;top:-9px;right:14px;font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:#232F3E;color:#FFD27A;letter-spacing:.01em}
+.ppk-fan{position:relative;display:block;height:60px}
+.ppk-fan img{position:absolute;left:50%;top:2px;width:40px;height:54px;object-fit:cover;border-radius:7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transform:translateX(calc(-50% + var(--k) * 13px)) rotate(calc(var(--k) * 8deg));transition:transform .3s cubic-bezier(.2,.9,.3,1.3)}
+@media (hover:hover) and (pointer:fine){.ppk:hover{border-color:var(--gold)}.ppk:hover .ppk-fan img{transform:translateX(calc(-50% + var(--k) * 17px)) rotate(calc(var(--k) * 12deg))}}
+.ppk.on .ppk-fan img{transform:translateX(calc(-50% + var(--k) * 17px)) rotate(calc(var(--k) * 12deg))}
+.ppk-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ppk-mid strong{font-size:1.12rem;line-height:1.2}
+.ppk-mid span{font-size:.84rem;line-height:1.35;color:var(--muted,#7a6a5a)}
+.ppk-price{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.ppk-price b{font-family:var(--serif);font-size:1.4rem;color:var(--maroon);line-height:1}
+.ppk-price small{font-size:.78rem;color:var(--muted,#7a6a5a);font-variant-numeric:tabular-nums}
+.ppk-price em{font-style:normal;font-size:.72rem;font-weight:700;color:#1E6B4A;background:#E9F6EF;border-radius:999px;padding:3px 7px;margin-top:2px}
+@keyframes ppk-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ppk,.ppk-fan img{animation:none;transition:none}}
+
+/* Shaadi Movie: blocks rise in as they come on screen (common.js alive()); choices pop when picked; everything
+   you can tap presses in. Opacity/transform only; nothing moves for reduced motion. */
+.lv{opacity:0;transform:translateY(16px)}
+.lv.lv-in{opacity:1;transform:none;transition:opacity .55s cubic-bezier(.2,.8,.2,1) var(--lv-d,0ms),transform .55s cubic-bezier(.2,.8,.2,1.15) var(--lv-d,0ms)}
+.tile,.chip,.pack,.btn,.seg button,.pp-links a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tile:active,.chip:active,.pack:active,.pp-links a:active{transform:scale(.97);transition:transform .1s ease-out}
+.tile[aria-pressed=true]{animation:lv-pop .34s cubic-bezier(.2,.9,.3,1.4)}
+body[data-product] .tile[aria-pressed=true]::after{animation:lv-check .3s cubic-bezier(.2,.9,.3,1.6) .05s backwards}
+.gal img,.gal video,.mk-result img,.mk-result video{animation:lv-pop .5s cubic-bezier(.2,.9,.3,1.2) backwards}
+@keyframes lv-pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes lv-check{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.lv{opacity:1;transform:none}.tile[aria-pressed=true],body[data-product] .tile[aria-pressed=true]::after,.gal img,.gal video{animation:none}}
+.pp-links a.pl{display:grid;grid-template-columns:44px 1fr 14px;align-items:center;gap:12px;padding:10px 12px}
+.pp-links a.pl::after{content:"›";font-size:1.4rem;line-height:1;color:var(--maroon);opacity:.6;transition:transform .2s ease-out}
+.pl-ic{width:44px;height:44px;border-radius:12px;object-fit:cover;box-shadow:0 1px 4px rgba(122,31,43,.14)}
+@media (hover:hover) and (pointer:fine){.pp-links a.pl:hover::after{transform:translateX(3px)}}
