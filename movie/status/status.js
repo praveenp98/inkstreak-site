@@ -86,6 +86,29 @@
     }).catch(() => {});
     return box;
   }
+  // The 24-hour HD poster bonus (the server keeps the clock, from when their First Look was ready): pay the film in
+  // time and the HD poster pack comes free. Counts down to the server's time; when it ends, the line goes away.
+  let bonusSeen = false;
+  function bonusLine(m, anniv, cfg) {
+    if (!(m.bonusUntil > Date.now()) || m.invite) return null;
+    const box = el("div", { class: "notice bonus-line", role: "note" });
+    const p = rs(cfg?.prices?.movie_look_hd?.rupees || 249);
+    const hi = W.uiLang?.() === "hi";
+    const draw = () => {
+      if (!box.isConnected && box.dataset.on) return clearInterval(t);
+      box.dataset.on = "1";
+      const ms = m.bonusUntil - Date.now();
+      if (ms <= 0) { clearInterval(t); return box.remove(); }
+      const left = hi ? `${Math.floor(ms / 3600000)} घंटे ${Math.floor((ms % 3600000) / 60000)} मिनट` : `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`;
+      box.replaceChildren(el("b", {}, anniv ? tr(`🎁 Order the film in the next ${left} → HD poster pack free (${p})`, `🎁 अगले ${left} में फ़िल्म ऑर्डर करें → HD पोस्टर पैक मुफ़्त (${p})`)
+        : tr(`🎁 Order your film in the next ${left} → HD poster pack free (${p})`, `🎁 अगले ${left} में अपनी फ़िल्म ऑर्डर करें → HD पोस्टर पैक मुफ़्त (${p})`)),
+        el("span", { class: "small" }, " ", tr("No watermark, plus 2 more poster styles, made with your film. Counted from when your First Look was ready.", "बिना वॉटरमार्क, और 2 और पोस्टर स्टाइल, फ़िल्म के साथ। समय आपकी पहली झलक तैयार होने से गिना जाता है।")));
+    };
+    const t = setInterval(draw, 30000);
+    draw();
+    if (!bonusSeen) { bonusSeen = true; W.track("firstlook_bonus_shown", { from: "draft", hoursLeft: Math.floor((m.bonusUntil - Date.now()) / 3600000) }); W.tally?.("bonus_shown"); }
+    return box;
+  }
   async function draftView(m, parts) {
     const anniv = m.kind === "anniversary";
     let draft = {};
@@ -134,7 +157,7 @@
         invite ? null : el("li", {}, tr("You see and approve how the two of them look before the film is made", "फ़िल्म बनने से पहले आप देखकर मंज़ूर करते हैं कि दोनों कैसे दिखेंगे")),
         el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
         invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
-      liveLine(),
+      liveLine(), bonusLine(m, anniv, cfg),
       fullBtn, halfBtn, famBtn, status,
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
@@ -175,13 +198,33 @@
     if (id && payKey && !key) return loadPay();
     if (!id || !key) return root.replaceChildren(el("h2", {}, tr("This link is incomplete", "यह लिंक अधूरा है")), el("p", { class: "hint" }, tr("Open the private link from your order or WhatsApp.", "ऑर्डर या WhatsApp वाला प्राइवेट लिंक खोलें।")));
     let m;
-    try { m = (await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`)).movie; }
+    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`); m = r.movie; if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
     catch (e) { root.replaceChildren(el("div", { class: "notice bad" }, e.message)); timer = setTimeout(load, 30000); return; }
     if (m.paid) rememberPaid(m);
     draw(m);
     if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes", "approval"].includes(m.status) || m.final ? 60000 : 15000);
   }
 
+  // Their free HD poster pack (ordered within 24 hours of the First Look): made from the First Look, shown here.
+  let hdBox = null, hdTimer = 0;
+  function hdPosters(m) {
+    if (!m.bonusLead) return null;
+    if (hdBox) return hdBox;
+    hdBox = el("div", { class: "card xmade" });
+    const get = async () => {
+      clearTimeout(hdTimer);
+      let r; try { r = await W.api("movie-extra", { body: { lead: m.bonusLead } }); } catch { hdTimer = setTimeout(get, 15000); return; }
+      const hd = r?.hd;
+      if (!hd) return hdBox.replaceChildren();
+      const head = el("h3", {}, tr("🎁 Your free HD posters", "🎁 आपके मुफ़्त HD पोस्टर"));
+      if (hd.status === "done") hdBox.replaceChildren(head, el("p", { class: "hint small" }, tr("No watermark. They came free because you ordered within 24 hours of your First Look.", "बिना वॉटरमार्क। पहली झलक के 24 घंटे में ऑर्डर करने पर मुफ़्त।")),
+        el("div", { class: "xgrid" }, ...hd.images.map((u, i) => el("figure", {}, el("img", { src: u, alt: "" }), el("a", { class: "btn ghost block", href: u, download: `shaadi-poster-${i + 1}.jpg`, target: "_blank", rel: "noopener" }, tr("Save", "सेव करें"))))));
+      else if (hd.status === "failed") hdBox.replaceChildren(head, el("div", { class: "notice bad" }, tr("Sorry, your posters couldn't be made. We've been told and will send them by email.", "माफ़ कीजिए, पोस्टर नहीं बन पाए। हमें पता चल गया है, हम ईमेल पर भेजेंगे।")));
+      else { hdBox.replaceChildren(head, el("div", { class: "notice" }, el("span", { class: "spin" }), " ", tr("Making your HD posters… about a minute.", "आपके HD पोस्टर बन रहे हैं… लगभग एक मिनट।"))); hdTimer = setTimeout(get, 8000); }
+    };
+    get();
+    return hdBox;
+  }
   // Share and earn: their own code (made once, kept on the page as it redraws).
   let shareBox = null;
   const shareMine = () => (shareBox ||= W.shareCard({ kind: "film", id, key }));
@@ -218,7 +261,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        shareRow(m, names), shareMine(), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
+        shareRow(m, names), hdPosters(m), shareMine(), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(), refundBox(m));
       W.track("movie_watch");
@@ -253,7 +296,7 @@
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
-    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), shareMine(), adsBox());
+    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), hdPosters(m), shareMine(), adsBox());
     if (m.paid) parts.push(refundBox(m));
     root.replaceChildren(...parts.filter(Boolean));
 

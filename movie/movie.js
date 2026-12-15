@@ -1349,6 +1349,7 @@
     try {
       const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
       state.jhalak = { status: "ok", image: r.image, ...(opts.redo ? { redone: true, firstImage: state.jhalak?.image || "" } : {}) };
+      if (r.bonus) setBonus(r.bonus);
       track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
     } catch (e) {
       const c = e.data?.code;
@@ -1465,9 +1466,36 @@
   // watermarked one can still be shared (a small link). What they pay counts toward their film (server: order.js).
   const extraPrice = (sku, d) => cfg?.prices?.[sku]?.rupees || d;
   let extras = null, extrasTimer = 0;
+  // The 24-hour HD poster bonus: a film ordered within 24 hours of their own First Look comes with the HD poster pack
+  // free. The server keeps the clock (it starts once, when the First Look was ready) and sends {until, now}; this phone
+  // only counts down to it, corrected for its own clock. When it ends, the line simply goes away.
+  const setBonus = (b) => { state.bonusUntil = b?.until && b?.now ? Date.now() + (b.until - b.now) : 0; save(); };
+  let bonusSeen = false;
+  function bonusLine() {
+    if (!(state.bonusUntil > Date.now()) || !cfg?.sellable?.includes?.("movie_look_hd")) return null;
+    const box = el("div", { class: "notice bonus-line", role: "note" });
+    const left = () => {
+      const ms = state.bonusUntil - Date.now(), h = Math.floor(ms / 3600000), m = Math.max(0, Math.floor((ms % 3600000) / 60000));
+      return cur === "hi" ? `${h} घंटे ${m} मिनट` : `${h}h ${m}m`;
+    };
+    const p = rupees(extraPrice("movie_look_hd", 249));
+    const draw = () => {
+      if (!box.isConnected && box.dataset.on) return clearInterval(timer); // left the screen
+      box.dataset.on = "1";
+      if (!(state.bonusUntil > Date.now())) { clearInterval(timer); return box.remove(); }
+      box.replaceChildren(el("b", {}, ANNIV ? T(`🎁 Order the film in the next ${left()} → HD poster pack free (${p})`, `🎁 अगले ${left()} में फ़िल्म ऑर्डर करें → HD पोस्टर पैक मुफ़्त (${p})`, `🎁 Agle ${left()} mein film order karein → HD poster pack free (${p})`)
+          : T(`🎁 Order your film in the next ${left()} → HD poster pack free (${p})`, `🎁 अगले ${left()} में अपनी फ़िल्म ऑर्डर करें → HD पोस्टर पैक मुफ़्त (${p})`, `🎁 Agle ${left()} mein apni film order karein → HD poster pack free (${p})`)),
+        el("span", { class: "small" }, " ", T("No watermark, plus 2 more poster styles, made with your film. Counted from when your First Look was ready.", "बिना वॉटरमार्क, और 2 और पोस्टर स्टाइल, फ़िल्म के साथ। समय आपकी पहली झलक तैयार होने से गिना जाता है।", "Bina watermark, aur 2 aur poster styles, film ke saath. Time aapki Pehli Jhalak ready hone se gina jaata hai.")));
+    };
+    const timer = setInterval(draw, 30000);
+    draw();
+    if (!bonusSeen) { bonusSeen = true; track("firstlook_bonus_shown", { hoursLeft: Math.floor((state.bonusUntil - Date.now()) / 3600000) }); W.tally("bonus_shown"); }
+    return box;
+  }
   async function loadExtras(redraw) {
     if (!state.lead) return;
     try { extras = await W.api("movie-extra", { body: { lead: state.lead } }); } catch { return; }
+    setBonus(extras?.bonus);
     if (redraw) redraw();
     clearTimeout(extrasTimer);
     if (["making"].includes(extras?.hd?.status) || ["making"].includes(extras?.live?.status)) extrasTimer = setTimeout(() => loadExtras(redraw), 6000);
@@ -1492,6 +1520,7 @@
       el("p", { class: "hint" }, T("Your free First Look is a preview. Share the clean one, in HD. Whatever you pay here comes off your film's price later.",
         "आपकी मुफ़्त पहली झलक एक प्रीव्यू है। साफ़, HD वाली भेजिए। यहाँ जो भी देंगे, वह बाद में आपकी फ़िल्म के दाम में से कम हो जाएगा।",
         "Aapki free Pehli Jhalak ek preview hai. Saaf, HD wali bhejo. Yahan jo bhi doge, woh baad mein aapki film ke daam mein se kam ho jayega.")),
+      bonusLine(), // ordering the film in time brings the HD pack free: said here too, so nobody pays for it without knowing
       extraCard("movie_look_hd", T("HD poster pack", "HD पोस्टर पैक", "HD poster pack"),
         T("This First Look in HD with no watermark, plus 2 more posters of the two of them in other styles. Ready in about a minute.", "यही पहली झलक HD में बिना वॉटरमार्क, साथ में दो और स्टाइल के 2 पोस्टर। लगभग एक मिनट में तैयार।", "Yahi Pehli Jhalak HD mein bina watermark, saath mein 2 aur styles ke 2 posters. Lagbhag ek minute mein ready."),
         el("img", { src, alt: "", class: "xthumb" }), 249, el("div", { class: "xstyles" },
@@ -1567,10 +1596,10 @@
     if (!jBusy && j.image && (j.status === "ok" || j.status === "limit") && !seenLooks.has(j.image)) { seenLooks.add(j.image); W.tally("shown"); }
     if (jBusy) slot.append(progressView());
     else if (j.status === "check") slot.append(...photoCheckView(j, cont));
-    else if (j.status === "ok" && j.image) slot.append(jhalakShot(j.image), likeAsk(j), share(j.image), orderNow(), cont);
+    else if (j.status === "ok" && j.image) slot.append(...[jhalakShot(j.image), likeAsk(j), share(j.image), bonusLine(), orderNow(), cont].filter(Boolean));
     // Already had one on this email or phone: show it, and the one free fix-up if it's still unused (it follows their new choices)
     else if (j.status === "limit") slot.append(...[el("div", { class: "notice" }, j.image ? (j.redone === false ? jMsg.limit() : jMsg.limitShown()) : jMsg.limitGone()), j.image ? jhalakShot(j.image) : null,
-      j.image && j.redone === false ? likeAsk(j) : null, j.image ? share(j.image) : null, orderNow(), cont].filter(Boolean));
+      j.image && j.redone === false ? likeAsk(j) : null, j.image ? share(j.image) : null, j.image ? bonusLine() : null, orderNow(), cont].filter(Boolean));
     else if (j.status === "daily" || j.status === "soon") slot.append(el("div", { class: "notice" }, j.status === "daily" ? jMsg.daily() : jMsg.soon()), orderNow(), cont);
     else if (j.status === "failed") slot.append(...[el("div", { class: "notice bad" }, j.used ? jMsg.usedUp() : j.retry ? jMsg.failed() : jMsg.failedFinal()),
       j.retry ? el("button", { type: "button", class: "btn block", onclick: makeJhalak }, T("Try once more", "एक बार और", "Ek baar aur")) : null, j.retry ? null : orderNow(), cont].filter(Boolean));
@@ -1958,10 +1987,17 @@
     const drawTiersSplit = drawTiersHere;
     drawTiersHere = () => { drawTiersSplit(); drawSplit(); };
     drawSplit();
+    // the 24-hour HD poster bonus, while it lasts (films only, not the video invite)
+    const bonusBox = el("div");
+    const drawBonus = () => bonusBox.replaceChildren(...(inviteOn() ? [] : [bonusLine()].filter(Boolean)));
+    if (!extras && state.lead) loadExtras(drawBonus);
+    const drawTiersBonus = drawTiersHere;
+    drawTiersHere = () => { drawTiersBonus(); drawBonus(); };
+    drawBonus();
     stickyPay = [payBtn, payline];
     return [...H(T("Choose your film", "अपनी फ़िल्म चुनें", "Apni film chunein")),
       sumBox, dateBox, liveBox, giftBox,
-      list, splitBox, inviteBox, codeBox, storyHint,
+      list, bonusBox, splitBox, inviteBox, codeBox, storyHint,
       mailBox,
       promiseWrap,
 

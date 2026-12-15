@@ -1252,4 +1252,10 @@ window.SM_I18N.bn = {
 "Your friend's code: ₹{0} off.": "আপনার বন্ধুর কোড: ₹{0} ছাড়।",
 "🎁 Your friend's code {0}: {1}% off anything here. It's added by itself when you pay.": "🎁 আপনার বন্ধুর কোড {0}: এখানে যেকোনো কিছুতে {1}% ছাড়। পেমেন্টের সময় নিজে থেকেই লাগবে।",
 "6 transformations (pre-wedding pack)": "6টি ছবি (প্রি-ওয়েডিং প্যাক)",
+"🎁 Order your film in the next {0} → HD poster pack free ({1})": "🎁 পরের {0}-এর মধ্যে আপনার ফিল্ম অর্ডার করুন → HD পোস্টার প্যাক ফ্রি ({1})",
+"🎁 Order the film in the next {0} → HD poster pack free ({1})": "🎁 পরের {0}-এর মধ্যে ফিল্মটি অর্ডার করুন → HD পোস্টার প্যাক ফ্রি ({1})",
+"No watermark, plus 2 more poster styles, made with your film. Counted from when your First Look was ready.": "ওয়াটারমার্ক ছাড়া, আরও 2টি পোস্টার স্টাইল, ফিল্মের সঙ্গে। সময় গোনা হয় আপনার প্রথম ঝলক তৈরি হওয়ার মুহূর্ত থেকে।",
+"🎁 Your free HD posters": "🎁 আপনার ফ্রি HD পোস্টার",
+"No watermark. They came free because you ordered within 24 hours of your First Look.": "ওয়াটারমার্ক ছাড়া। প্রথম ঝলকের 24 ঘণ্টার মধ্যে অর্ডার করেছেন বলে ফ্রি।",
+"Sorry, your posters couldn't be made. We've been told and will send them by email.": "দুঃখিত, আপনার পোস্টার তৈরি করা যায়নি। আমরা জেনেছি, ইমেলে পাঠিয়ে দেব।",
 };

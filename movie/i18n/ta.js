@@ -1252,4 +1252,10 @@ window.SM_I18N.ta = {
 "Your friend's code: ₹{0} off.": "உங்கள் நண்பரின் குறியீடு: ₹{0} தள்ளுபடி.",
 "🎁 Your friend's code {0}: {1}% off anything here. It's added by itself when you pay.": "🎁 உங்கள் நண்பரின் குறியீடு {0}: இங்கே எதற்கும் {1}% தள்ளுபடி. பணம் செலுத்தும்போது தானாகச் சேரும்.",
 "6 transformations (pre-wedding pack)": "6 புகைப்படங்கள் (திருமணத்திற்கு முந்தைய தொகுப்பு)",
+"🎁 Order your film in the next {0} → HD poster pack free ({1})": "🎁 அடுத்த {0}-க்குள் உங்கள் படத்தை ஆர்டர் செய்யுங்கள் → HD போஸ்டர் பேக் இலவசம் ({1})",
+"🎁 Order the film in the next {0} → HD poster pack free ({1})": "🎁 அடுத்த {0}-க்குள் படத்தை ஆர்டர் செய்யுங்கள் → HD போஸ்டர் பேக் இலவசம் ({1})",
+"No watermark, plus 2 more poster styles, made with your film. Counted from when your First Look was ready.": "வாட்டர்மார்க் இல்லாமல், மேலும் 2 போஸ்டர் ஸ்டைல்கள், படத்துடன். நேரம் உங்கள் முதல் பார்வை தயாரான நேரத்திலிருந்து கணக்கிடப்படுகிறது.",
+"🎁 Your free HD posters": "🎁 உங்கள் இலவச HD போஸ்டர்கள்",
+"No watermark. They came free because you ordered within 24 hours of your First Look.": "வாட்டர்மார்க் இல்லை. முதல் பார்வையின் 24 மணி நேரத்தில் ஆர்டர் செய்ததால் இலவசம்.",
+"Sorry, your posters couldn't be made. We've been told and will send them by email.": "மன்னிக்கவும், உங்கள் போஸ்டர்களை உருவாக்க முடியவில்லை. எங்களுக்குத் தெரியும், மின்னஞ்சலில் அனுப்புவோம்.",
 };
