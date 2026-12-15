@@ -43,7 +43,7 @@
 
   // ---------- the form (used to create and to edit) ----------
   function form(initial, mode, tier = "free") {
-    const d = { bride: "", groom: "", date: "", time: "", venue: "", mapUrl: "", brideFamily: "", groomFamily: "", message: "", lang: PAGE_LANGS.some(([v]) => v === W.uiLang()) ? W.uiLang() : "en", theme: "royal", events: [], ...initial };
+    const d = { bride: "", groom: "", date: "", time: "", venue: "", mapUrl: "", brideFamily: "", groomFamily: "", message: "", lang: PAGE_LANGS.some(([v]) => v === W.uiLang()) ? W.uiLang() : "en", theme: "royal", art: "", story: "", notes: "", events: [], ...initial };
     if (!d.message) d.message = DEFAULT_MSG[d.lang];
     const allowedThemes = () => (tier === "free" ? (cfg?.tiers?.free?.themes || ["royal", "ivory", "marigold"]) : Object.keys(W.THEMES));
     if (!allowedThemes().includes(d.theme) && mode === "create") d.theme = allowedThemes()[0];
@@ -75,6 +75,16 @@
     const presetChips = el("div", { class: "chips", style: "margin-bottom:12px" },
       PRESET_EVENTS.map((p) => el("button", { type: "button", class: "chip", onclick: () => addEvent(eventName(p, d.lang)) }, `+ ${eventName(p, W.uiLang())}`)),
       el("button", { type: "button", class: "chip", onclick: () => addEvent("") }, W.tr("+ Other", "+ अन्य")));
+
+    // painted scene set for the guest page
+    const artNow = () => d.art || (["emerald", "midnight", "rose"].includes(d.theme) ? "bagh" : "mandir");
+    const artBox = el("div", { class: "arts" });
+    function drawArt() {
+      artBox.replaceChildren(...[["mandir", W.tr("Temple & mandap", "मंदिर और मंडप")], ["bagh", W.tr("Palace garden", "महल का बाग़")]].map(([id, label]) =>
+        el("button", { type: "button", class: "art", "aria-pressed": String(artNow() === id), onclick: () => { d.art = id; drawArt(); save(); } },
+          el("img", { src: `/w/art/${id}-hero-p.webp`, alt: "", loading: "lazy" }), el("span", {}, label))));
+    }
+    drawArt();
 
     // themes
     const themeBox = el("div", { class: "themes" });
@@ -137,12 +147,17 @@
         field(W.tr("Short message", "छोटा संदेश"), msg),
         el("details", {}, el("summary", { style: "cursor:pointer;font-weight:600;margin-bottom:10px" }, W.tr("Family names (optional)", "परिवार के नाम (वैकल्पिक)")),
           field(W.tr("Bride's family", "वधू पक्ष"), input("brideFamily", { max: 160, extra: { placeholder: "Mr. & Mrs. Rakesh Sharma" } })),
-          field(W.tr("Groom's family", "वर पक्ष"), input("groomFamily", { max: 160, extra: { placeholder: "Mr. & Mrs. Anil Verma" } })))),
+          field(W.tr("Groom's family", "वर पक्ष"), input("groomFamily", { max: 160, extra: { placeholder: "Mr. & Mrs. Anil Verma" } }))),
+        el("details", {}, el("summary", { style: "cursor:pointer;font-weight:600;margin-bottom:10px" }, W.tr("Your story and things to know (optional)", "आपकी कहानी और ज़रूरी बातें (वैकल्पिक)")),
+          field(W.tr("How you met", "आप कैसे मिले"), input("story", { tag: "textarea", max: 700, extra: { rows: 3, placeholder: W.tr("We met at a friend's Diwali party…", "हम एक दोस्त की दिवाली पार्टी में मिले…") } })),
+          field(W.tr("Things to know (one per line)", "ज़रूरी बातें (हर लाइन में एक)"), input("notes", { tag: "textarea", max: 700, extra: { rows: 3, placeholder: W.tr("Dress code: pastels for mehendi\nParking at the venue", "ड्रेस कोड: मेहंदी में पेस्टल\nपार्किंग वेन्यू पर") } })))),
       el("div", { class: "step" },
         el("h2", {}, el("span", { class: "n" }, mode === "create" ? "5" : "4"), W.tr("Events", "कार्यक्रम"), el("span", { class: "opt" }, W.tr("optional", "वैकल्पिक"))),
         presetChips, evBox),
       el("div", { class: "step" },
-        el("h2", {}, el("span", { class: "n" }, mode === "create" ? "6" : "5"), W.tr("Look", "डिज़ाइन")), themeBox));
+        el("h2", {}, el("span", { class: "n" }, mode === "create" ? "6" : "5"), W.tr("Look", "डिज़ाइन")),
+        el("p", { class: "muted small", style: "margin:0 0 10px" }, W.tr("Painted scenes for your page", "आपके पेज के लिए पेंटेड दृश्य")), artBox,
+        el("p", { class: "muted small", style: "margin:18px 0 10px" }, W.tr("Colours for the invitation card download", "डाउनलोड कार्ड के रंग")), themeBox));
 
     function validate() {
       if (!d.bride.trim() || !d.groom.trim()) return W.tr("Please add both names.", "कृपया दोनों नाम भरें।");

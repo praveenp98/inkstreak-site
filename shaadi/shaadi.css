@@ -42,3 +42,7 @@
 .mine-list{display:flex;flex-direction:column;gap:8px;margin:14px auto 0;max-width:420px}
 .mine-list a{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);text-decoration:none;color:var(--ink)}
 .plan{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.arts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.art{border:2px solid var(--line);border-radius:16px;padding:6px;background:var(--paper);cursor:pointer;font:inherit;font-weight:600;font-size:.9rem;touch-action:manipulation}
+.art img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 70%;border-radius:11px;margin-bottom:6px}
+.art[aria-pressed=true]{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(134,32,47,.15)}
