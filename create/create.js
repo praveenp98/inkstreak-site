@@ -175,7 +175,8 @@
       W.track("create_download", { type: state.type, style: state.style, lang: state.lang, format: state.format, premium: true });
       W.sheet(W.tr("Downloaded without watermark", "बिना निशान के डाउनलोड हो गया"),
         W.el("p", {}, W.tr("It's in your downloads. Send it now:", "डाउनलोड में है। अभी भेजिए:")),
-        W.el("button", { class: "btn wa block", onclick: () => W.shareImage(blob, fileName("png"), shareText()) }, W.tr("Send on WhatsApp", "WhatsApp पर भेजें")));
+        W.el("button", { class: "btn wa block", onclick: () => W.shareImage(blob, fileName("png"), shareText()) }, W.tr("Send on WhatsApp", "WhatsApp पर भेजें")),
+        W.filmUpsell?.("cards"));
       updateCreditLine();
     } catch (e) {
       if (e.status === 402) W.toast(W.tr("No premium downloads left.", "प्रीमियम डाउनलोड ख़त्म हो गए।"));

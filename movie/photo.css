@@ -1,0 +1,20 @@
+/* Shaadi Movie photo product pages (/portraits/, /prewedding/, /background/, /invite-photo/) */
+.pp-hero{padding:18px 0 6px}
+.pp-hero h1{font-size:clamp(1.7rem,6vw,2.8rem);line-height:1.2;margin:6px 0 8px}
+.pp-price{display:inline-block;margin:6px 0 0;padding:6px 14px;border-radius:999px;background:#232F3E;color:#FFD27A;font-weight:700;font-size:.95rem}
+.pp-samples{display:flex;gap:10px;justify-content:center;margin:14px 0 18px}
+.pp-s{position:relative;flex:0 1 48%;max-width:220px;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--ivory-2)}
+.pp-s img{display:block;width:100%;height:100%;object-fit:cover}
+.pp-s i,.pp-s u{position:absolute;z-index:2;font-style:normal;text-decoration:none;font-size:.72rem;line-height:1;padding:4px 8px;border-radius:999px}
+.pp-s i{right:8px;bottom:8px;background:rgba(255,255,255,.88);color:#2a2a2a}
+.pp-s u{left:0;top:0;border-radius:16px 0 10px 0;padding:6px 10px;background:#232F3E;color:#FFD27A;font-weight:700}
+.gal{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x mandatory}
+.gal-i{flex:0 0 31%;max-width:130px;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:none;cursor:pointer;scroll-snap-align:start;font:inherit}
+.gal-i img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.gal-i span{display:block;font-size:.72rem;padding:4px;color:var(--ink-2);text-align:center;line-height:1.2}
+.gal-i.on{border-color:var(--maroon)}
+.pp-links{display:flex;flex-direction:column;gap:8px}
+.pp-links a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-weight:600;background:var(--ivory)}
+body[data-product] .tile{position:relative}
+body[data-product] .tile[aria-pressed=true]{background:#FFF3F4;border-width:2px}
+body[data-product] .tile[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--maroon);color:#fff;font-weight:700;font-size:.85rem;box-shadow:0 1px 4px rgba(0,0,0,.2)}

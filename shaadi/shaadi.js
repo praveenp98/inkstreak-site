@@ -342,7 +342,7 @@
         upgrade("shaadi_site", W.tr(`Premium microsite · ₹${P.shaadi_site.rupees}: everything above + 24-photo gallery + guest-list download`, `प्रीमियम माइक्रोसाइट · ₹${P.shaadi_site.rupees}: ऊपर का सब + 24 फ़ोटो गैलरी + मेहमानों की लिस्ट`))));
     planSec.querySelectorAll("button.gold").forEach((b) => { if (!cfg.features.payments) b.disabled = true; });
     // Shaadi Movie: what they pay for an upgrade counts toward a film (server filmcredit.js); this phone remembers the proof
-    if (W.SM) { W.addFcProof({ kind: "site", id: slug, key }); if (site.tier !== "microsite") planSec.append(el("p", { class: "muted small fc-note" }, "🎬 ", W.fcNote())); }
+    if (W.SM) { W.addFcProof({ kind: "site", id: slug, key }); if (site.tier !== "microsite") planSec.append(el("p", { class: "muted small fc-note" }, "🎬 ", W.fcNote())); if (site.tier && site.tier !== "free") planSec.append(W.filmUpsell("website")); }
 
     // delete
     const delSec = sec(W.tr("Delete", "हटाएँ"),

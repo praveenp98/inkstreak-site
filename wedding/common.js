@@ -643,6 +643,30 @@
       : tr("What you pay here counts toward a Shaadi Movie film ordered within 60 days.", "यहाँ जो देंगे, वह 60 दिन में ऑर्डर की गई Shaadi Movie फ़िल्म में गिना जाएगा।");
   }
 
+  /// Shaadi Movie only: after someone buys a smaller product (portraits, cards, a website upgrade), offer the film.
+  /// Shows what they've already paid that comes off it (server filmcredit.js), never a made-up discount.
+  function filmUpsell(where) {
+    if (!SM) return null;
+    const credit = el("p", { class: "small fup-cr" });
+    const v = el("video", { loop: true, playsinline: true, preload: "metadata", poster: "/movie/samples/style-royal.webp", src: "/movie/samples/style-royal.mp4", "aria-hidden": "true" });
+    v.muted = true; v.autoplay = true; v.play?.().catch(() => {});
+    const box = el("div", { class: "fup" }, v,
+      el("div", { class: "fup-t" },
+        el("b", {}, tr("Now make your love-story film", "अब अपनी प्रेम कहानी की फ़िल्म बनाइए")),
+        el("p", { class: "small" }, tr("You two as a 3D animated film, from 2 photos. See yourselves in it free before you pay anything.", "आप दोनों, 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।")),
+        credit,
+        el("a", { class: "btn block", href: `/?utm_source=sm&utm_medium=upsell&utm_campaign=${encodeURIComponent(where)}`, onclick: () => { track("upsell_film_tap", { where }); tally("fup_tap"); } }, tr("Make our film →", "हमारी फ़िल्म बनाइए →"))));
+    track("upsell_film_shown", { where }); tally("fup_shown");
+    filmCredit().then((r) => {
+      if (!(r.rupees > 0)) { credit.textContent = tr("From ₹1,599. What you paid here comes off it.", "₹1,599 से। यहाँ दिए पैसे उसमें से कम होंगे।"); return; }
+      const until = (r.items || []).map((x) => x.until).filter(Boolean).sort((a, b) => a - b)[0];
+      const d = until ? new Date(until).toLocaleDateString(uiLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" }) : "";
+      credit.textContent = d ? tr(`₹${r.rupees} you've paid comes off your film if you order by ${d}.`, `आपके दिए ₹${r.rupees} फ़िल्म में से कम होंगे, अगर ${d} तक ऑर्डर करें।`)
+        : tr(`₹${r.rupees} you've paid comes off your film.`, `आपके दिए ₹${r.rupees} फ़िल्म में से कम होंगे।`);
+    });
+    return box;
+  }
+
   /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
   async function buySheet(product, title, note) {
     const cfg = await config();
@@ -771,7 +795,7 @@
     return box;
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, filmCredit, addFcProof, fcNote, finishPurchase, ads, shareCard, rememberedCode };
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });

@@ -129,3 +129,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .wbrand{white-space:nowrap;flex:0 1 auto;min-width:0}
+
+/* film offer after a smaller purchase (Shaadi Movie) */
+.fup{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start;margin:16px 0 0;padding:14px;border-radius:18px;background:linear-gradient(160deg,#3A0F1A,#7A1F2B);color:#FFF6E6}
+.fup video{width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#000}
+.fup b{display:block;font-size:1.08rem;line-height:1.3}
+.fup p{margin:6px 0 0;color:rgba(255,246,230,.86)}
+.fup .fup-cr{color:#F3D58B;font-weight:600}
+.fup .btn{margin-top:10px;background:linear-gradient(180deg,#F3D58B,#C9A24D);color:#3A0F1A;border:0}
