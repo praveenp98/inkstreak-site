@@ -103,7 +103,7 @@
             if (s.has(v)) s.delete(v); else if (s.size < g.multi[1]) s.add(v); else { toast(tr(`Up to ${g.multi[1]} looks.`, `ज़्यादा से ज़्यादा ${g.multi[1]} लुक।`)); return; }
           } else state.choices[g.id] = v;
           tiles.querySelectorAll(".tile").forEach((t, i) => t.setAttribute("aria-pressed", String(g.multi ? state.choices[g.id].has(g.options[i][0]) : state.choices[g.id] === g.options[i][0])));
-        } }, el("i", { style: `background:linear-gradient(135deg,${grad})` }), el("b", {}, tr(en, hi)), el("span", {}, tr(d)));
+        } }, el("i", { class: "th", style: `background:linear-gradient(135deg,${grad})` }, el("img", { src: `/movie/opt/${KIND}/${{ place: "place_", look: "look_" }[g.id] || ""}${v}.webp`, alt: "", width: 160, height: 160, loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.remove() })), el("b", {}, tr(en, hi)), el("span", {}, tr(d)));
         return b;
       }));
       return el("div", { class: "mk-g" }, head, tiles);

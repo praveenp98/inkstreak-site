@@ -39,3 +39,7 @@ body[data-product] .tile[aria-pressed=true]::after{content:"✓";position:absolu
 .pp-samples .pp-s.wide img{object-fit:contain;background:#FAF3E8}
 .pp-samples .pp-s.tall{aspect-ratio:9/16;max-width:260px}
 .pp-samples .pp-s.tall img{object-fit:cover;object-position:top}
+
+/* example picture on each choice tile (falls back to the colour if the picture is missing) */
+.tile i.th{height:auto;aspect-ratio:1/1;overflow:hidden;border-radius:10px}
+.tile i.th img{display:block;width:100%;height:100%;object-fit:cover}

@@ -201,7 +201,10 @@
         onclick: (e) => { state.subject = id; subj.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget)));
           if (PRODUCT?.bySubject) { STY = styFor(id); state.style = STY[0][0]; state.picks = defPicks(); drawPickers(); } } }, tr(en, hi))));
     if ($("tasks")) tiles($("tasks"), TASKS, "task", ([, en, hi, den, dhi]) => [el("b", {}, tr(en, hi)), el("span", {}, tr(den, dhi))]);
-    const look = ([, en, hi, d, g]) => [el("i", { style: `background:linear-gradient(135deg,${g})` }), el("b", {}, tr(en, hi)), el("span", {}, tr(d))];
+    // Shaadi Movie pages show an example picture of each choice (/movie/opt/<product>/<id>.webp); the gradient stays behind it, and alone if there is none
+    const look = ([id, en, hi, d, g]) => [PRODUCT && id !== "own"
+      ? el("i", { class: "th", style: `background:linear-gradient(135deg,${g})` }, el("img", { src: `/movie/opt/${document.body.dataset.product}/${id}.webp`, alt: "", width: 160, height: 160, loading: "lazy", decoding: "async", onerror: (e) => e.currentTarget.remove() }))
+      : el("i", { style: `background:linear-gradient(135deg,${g})` }), el("b", {}, tr(en, hi)), el("span", {}, tr(d))];
     if (PRODUCT?.multi) {
       const box = $("styles");
       box.replaceChildren(...STY.map((item) => el("button", { type: "button", class: "tile", "aria-pressed": String(state.picks.has(item[0])),
