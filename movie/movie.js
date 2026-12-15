@@ -2210,7 +2210,15 @@
     document.querySelector(".wfoot").hidden = false;
     window.scrollTo(0, 0);
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-    track("home_view", { lang: cur });
+    track("home_view", { lang: cur, ...adTags() });
+  }
+  // The ad behind this visit (utm_* on the address, else the one saved on this phone), so home_view and home_pick
+  // can be split by campaign and language.
+  function adTags() {
+    const q = new URLSearchParams(location.search), out = {};
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem("ink-src") || "null") || {}; } catch {}
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "s"]) { const v = q.get(k) || saved[k]; if (v) out[k] = String(v).slice(0, 120); }
+    return out;
   }
   function open(stepId) {
     if (HOME) HOME.hidden = true;
@@ -2254,9 +2262,15 @@
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
   document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(true); }));
   document.querySelectorAll("[data-home]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); HOME ? showHome() : close(true); }));
-  document.querySelectorAll("[data-home-pick]").forEach((a) => a.addEventListener("click", () => track("home_pick", { pick: a.dataset.homePick, lang: cur })));
+  // Product links carry the ad tags, language and state on (not ?home), so each product page keeps them.
+  document.querySelectorAll("[data-home-pick]").forEach((a) => {
+    const q = new URLSearchParams(location.search), u = new URL(a.getAttribute("href"), location.origin);
+    for (const [k, v] of q) if (/^utm_/.test(k) || ["fbclid", "gclid", "s", "ref", "code"].includes(k)) u.searchParams.set(k, v);
+    a.href = u.pathname + u.search;
+    a.addEventListener("click", () => { u.searchParams.set("l", cur); a.href = u.pathname + u.search; track("home_pick", { pick: a.dataset.homePick, lang: cur, ...adTags() }); });
+  });
   document.querySelectorAll("[data-home-film]").forEach((b) => b.addEventListener("click", () => {
-    track("home_pick", { pick: "film", lang: cur });
+    track("home_pick", { pick: "film", lang: cur, ...adTags() });
     history.pushState(null, "", `${location.search}#who`); // the phone's back button returns to the collection
     open("who");
   }));
@@ -2302,7 +2316,9 @@
   // question, as do visitors who already started a film here. Everyone else lands on the collection.
   const deepLink = [...urlQ.keys()].some((k) => /^utm_/.test(k) || ["fbclid", "gclid", "for", "p", "s", "l", "ref", "code"].includes(k));
   const begun = Boolean(state.picks.who || A.bride?.trim() || A.groom?.trim() || Object.keys(state.photos || {}).length || state.order);
-  if (HOME && !startStep && !deepLink && !forStart && !begun) showHome();
+  // ?home=1 always opens the collection (ads that land on every product, e.g. /?home=1&l=mr&utm_...).
+  if (HOME && urlQ.get("home") === "1") showHome();
+  else if (HOME && !startStep && !deepLink && !forStart && !begun) showHome();
   else open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : forStart || "who");
   fetch("/movie/samples/manifest.json").then((r) => (r.ok ? r.json() : {})).then((m) => {
     samples = Object.assign(samples, m || {});
