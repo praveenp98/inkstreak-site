@@ -2212,7 +2212,7 @@
     window.scrollTo(0, 0);
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     const cont = HOME.querySelector("[data-home-continue]");
-    if (cont) cont.hidden = !begun();
+    if (cont) cont.hidden = !begun() || Boolean(document.querySelector(".mine-bar")); // a paid film has its own bar
     track("home_view", { lang: cur, ...adTags(), begun: begun() });
   }
   // The ad behind this visit (utm_* on the address, else the one saved on this phone), so home_view and home_pick
@@ -2282,6 +2282,30 @@
     history.pushState(null, "", `${location.search}#who`); // the phone's back button returns to the collection
     open("who");
   }));
+  // The collection's pictures move: sample films play while on screen, photos cross-fade, the website scrolls.
+  // Videos load only when their card comes into view; nothing moves for reduced motion or data saver.
+  if (HOME) (() => {
+    const fades = [...HOME.querySelectorAll("[data-fade]")], vids = [...HOME.querySelectorAll("video[data-src]")];
+    fades.forEach((f) => f.querySelector(".hm-sl")?.classList.add("on"));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData || !("IntersectionObserver" in window)) return;
+    HOME.classList.add("moving");
+    const seen = new Set();
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const n = e.target;
+      if (e.isIntersecting) seen.add(n); else seen.delete(n);
+      if (n.tagName !== "VIDEO") return;
+      if (e.isIntersecting) { if (!n.getAttribute("src")) n.src = n.dataset.src; n.play().catch(() => {}); } else n.pause();
+    }), { threshold: 0.25 });
+    [...vids, ...fades].forEach((n) => io.observe(n));
+    setInterval(() => {
+      if (HOME.hidden || document.hidden) return;
+      fades.forEach((f) => {
+        if (!seen.has(f)) return;
+        const s = [...f.querySelectorAll(".hm-sl")], k = s.findIndex((x) => x.classList.contains("on"));
+        s[k]?.classList.remove("on"); s[(k + 1) % s.length].classList.add("on");
+      });
+    }, 2800);
+  })();
   // Back from the wizard to the collection (the wizard keeps its step in the address with replaceState).
   if (HOME) window.addEventListener("popstate", () => { if (!location.hash && HOME.hidden) showHome(); });
 

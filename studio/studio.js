@@ -24,6 +24,11 @@
   ];
 
   const state = { photo: null, subject: "couple", task: "portrait", style: "royal", result: null };
+  // Links from the home page pick the choices: /portraits/?task=background&subject=bride&style=cinematic
+  try {
+    const q = new URLSearchParams(location.search), pick = (k, list) => { const v = q.get(k); if (list.some((x) => x[0] === v)) state[k] = v; };
+    pick("task", TASKS); pick("subject", SUBJECTS); pick("style", STYLES);
+  } catch {}
   let cfg;
 
   function tiles(box, list, key, render) {

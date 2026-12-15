@@ -1229,4 +1229,12 @@ window.SM_I18N.mr = {
 "How the film works, prices and questions": "फिल्म कशी बनते, किंमत आणि प्रश्न",
 "Your film is waiting": "तुमची फिल्म वाट पाहतेय",
 "Continue where you left off →": "जिथे थांबलात, तिथून पुढे →",
+"Bridal & couple portraits": "नववधू आणि जोडप्याचे पोर्ट्रेट",
+"Real-looking portraits from your own photo. Your face stays yours.": "तुमच्या स्वतःच्या फोटोवरून खरेखुरे वाटणारे पोर्ट्रेट. चेहरा तुमचाच राहतो.",
+"3 photos ₹49": "3 फोटो ₹49",
+"Pre-wedding shoot": "प्री-वेडिंग शूट",
+"Your couple photo by a lake, a palace or the hills, with no shoot.": "तुमचा जोडप्याचा फोटो तलावाकाठी, महालात किंवा डोंगरात, शूटशिवाय.",
+"Keep you, change the place: palace, garden, beach.": "तुम्ही तेच, जागा नवी: महाल, बाग, समुद्रकिनारा.",
+"Before": "आधी",
+"After": "नंतर",
 };

@@ -1229,4 +1229,12 @@ window.SM_I18N.bn = {
 "How the film works, prices and questions": "ফিল্ম কীভাবে তৈরি হয়, দাম আর প্রশ্ন",
 "Your film is waiting": "আপনার ফিল্ম অপেক্ষা করছে",
 "Continue where you left off →": "যেখানে থেমেছিলেন, সেখান থেকে →",
+"Bridal & couple portraits": "কনে ও দম্পতির পোর্ট্রেট",
+"Real-looking portraits from your own photo. Your face stays yours.": "আপনার নিজের ছবি থেকে আসলের মতো পোর্ট্রেট। মুখ আপনারই থাকে।",
+"3 photos ₹49": "3টি ছবি ₹49",
+"Pre-wedding shoot": "প্রি-ওয়েডিং শুট",
+"Your couple photo by a lake, a palace or the hills, with no shoot.": "আপনাদের ছবি লেকের ধারে, রাজপ্রাসাদে বা পাহাড়ে, শুট ছাড়াই।",
+"Keep you, change the place: palace, garden, beach.": "আপনি একই, জায়গা নতুন: প্রাসাদ, বাগান, সমুদ্রতট।",
+"Before": "আগে",
+"After": "পরে",
 };

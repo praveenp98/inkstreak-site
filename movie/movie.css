@@ -690,7 +690,7 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .hm>.muted{margin:0 0 var(--sp-4)}
 .hm-img{position:relative;display:block;overflow:hidden;border-radius:var(--r-md);background:var(--c-soft)}
 .hm-img img{display:block;width:100%;height:100%;object-fit:cover}
-.hm-img i{position:absolute;left:8px;top:8px;font-style:normal;font-size:var(--fs-xs);line-height:1;padding:4px 8px;border-radius:var(--r-pill);background:rgba(0,0,0,.55);color:var(--c-on-accent)}
+.hm-img i{position:absolute;z-index:2;left:8px;top:8px;font-style:normal;font-size:var(--fs-xs);line-height:1;padding:4px 8px;border-radius:var(--r-pill);background:rgba(0,0,0,.55);color:var(--c-on-accent)}
 .hm-film{display:grid;grid-template-columns:min(42%,240px) 1fr;gap:var(--sp-4);align-items:center;width:100%;padding:var(--sp-3);margin:0 0 var(--sp-4);border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-soft);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .hm-film .hm-img{aspect-ratio:9/14}
 .hm-txt{display:flex;flex-direction:column;gap:var(--sp-2)}
@@ -719,3 +719,16 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .hm-cont span{font-size:var(--fs-sm);opacity:.9}
 .hm-cont b{font-size:var(--fs-md)}
 .hm-cont:active{transform:scale(.98)}
+/* Moving pictures on the collection */
+.hm-img video{display:block;width:100%;height:100%;object-fit:cover}
+.hm-fade .hm-sl{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+.hm-fade .hm-sl:first-child{position:relative;display:block;height:100%}
+.hm-fade .hm-sl.on{opacity:1}
+.hm-sl img{display:block;width:100%;height:100%;object-fit:cover}
+.moving .hm-sl.on img{animation:hm-kb 6s ease-out both}
+@keyframes hm-kb{from{transform:scale(1)}to{transform:scale(1.07)}}
+.hm-sl u{position:absolute;right:8px;bottom:8px;text-decoration:none;font-size:var(--fs-xs);line-height:1;padding:4px 8px;border-radius:var(--r-pill);background:rgba(255,255,255,.88);color:var(--c-text);font-weight:600}
+.hm-scroll{container-type:size}
+.hm-scroll img{height:auto;object-fit:initial}
+.moving .hm-scroll img{animation:hm-scroll 18s ease-in-out infinite alternate}
+@keyframes hm-scroll{0%,8%{transform:translateY(0)}92%,100%{transform:translateY(calc(-100% + 100cqh))}}

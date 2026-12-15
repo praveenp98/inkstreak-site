@@ -1229,4 +1229,12 @@ window.SM_I18N.ta = {
 "How the film works, prices and questions": "படம் எப்படி உருவாகிறது, விலை மற்றும் கேள்விகள்",
 "Your film is waiting": "உங்கள் படம் காத்திருக்கிறது",
 "Continue where you left off →": "நிறுத்திய இடத்திலிருந்து தொடருங்கள் →",
+"Bridal & couple portraits": "மணப்பெண் மற்றும் தம்பதி உருவப்படங்கள்",
+"Real-looking portraits from your own photo. Your face stays yours.": "உங்கள் சொந்த புகைப்படத்திலிருந்து நிஜம் போன்ற உருவப்படங்கள். முகம் உங்களுடையதாகவே இருக்கும்.",
+"3 photos ₹49": "3 புகைப்படங்கள் ₹49",
+"Pre-wedding shoot": "திருமணத்துக்கு முந்தைய போட்டோ ஷூட்",
+"Your couple photo by a lake, a palace or the hills, with no shoot.": "ஏரிக்கரை, அரண்மனை அல்லது மலைகளில் உங்கள் தம்பதி புகைப்படம், ஷூட் இல்லாமல்.",
+"Keep you, change the place: palace, garden, beach.": "நீங்கள் அதே, இடம் புதியது: அரண்மனை, தோட்டம், கடற்கரை.",
+"Before": "முன்",
+"After": "பின்",
 };
