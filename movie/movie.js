@@ -319,6 +319,15 @@
   const halfAllowed = () => testGroup === "a" && !inviteOn() && cfg?.paymentProvider === "razorpay";
   const halfOn = () => halfAllowed() && Boolean(state.half);
   const halfOf = (r) => Math.ceil((Number(r) || 0) / 2);
+  // Film credit (server filmcredit.js): what they paid before for anything else (posters, portraits, cards, a website
+  // upgrade, half a video invite) comes off a film, never below ₹999. The server works it out again when they pay.
+  let fcInfo = null;
+  const fcOff = (sku) => {
+    const p = Number(price(sku)) || 0;
+    if (!fcInfo?.rupees || !p || cfg?.prices?.[sku]?.invite || sku === INVITE?.sku || (state.code && codePrices?.[sku])) return 0;
+    return Math.max(0, Math.min(fcInfo.rupees, p - Math.min(p, fcInfo.floor || 999)));
+  };
+  const payPrice = (sku) => (Number(price(sku)) || 0) - fcOff(sku);
   // A gift: who it's for, in a line on the order screen
   function giftLine() {
     const w = state.picks.who;
@@ -1751,8 +1760,8 @@
     const list = el("div", { class: "tiers", role: "group", "aria-label": T("Film length", "फ़िल्म की लंबाई", "Film ki length") });
     if ((gift() || married()) && inviteOn()) { state.minutes = TIERS.find((t) => t.pick).m; save(); } // gifts and married couples get films, not the invite
     const payLabel = () => {
-      if (halfOn()) { const h = rupees(halfOf(price(tierOf(state.minutes).sku))); return T(`Pay half now: ${h}`, `अभी आधा दें: ${h}`, `Abhi aadha do: ${h}`); }
-      const p = rupees(price(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`);
+      if (halfOn()) { const h = rupees(halfOf(payPrice(tierOf(state.minutes).sku))); return T(`Pay half now: ${h}`, `अभी आधा दें: ${h}`, `Abhi aadha do: ${h}`); }
+      const p = rupees(payPrice(tierOf(state.minutes).sku)); return T(`Pay ${p} with UPI or card`, `${p} UPI या कार्ड से दें`, `${p} UPI ya card se pay karein`);
     };
     // "Have a code?": a small link that opens a box. While a code is on, it says so and can be removed.
     const codeBox = el("div", { class: "codebox" });
@@ -1808,7 +1817,8 @@
     const drawInvite = () => inviteBox.replaceChildren(...(inviteOn() ? [el("div", { class: "notice invite-need" },
       el("p", {}, T("Your invite shows your names, the wedding date and the place. Check them:", "आपके निमंत्रण पर आपके नाम, शादी की तारीख़ और जगह होगी। देख लीजिए:", "Aapke invite pe aapke naam, shaadi ki date aur jagah hogi. Dekh lijiye:")),
       el("div", { class: "grid2" }, field(["Wedding date", "शादी की तारीख़", "Shaadi ki date"], "weddingDate", { type: "date" }), field(["City", "शहर", "Shehar"], "weddingCity", { ph: ["Udaipur", "उदयपुर", "Udaipur"] })),
-      field(["Venue (optional)", "जगह (वैकल्पिक)", "Venue (optional)"], "venue", { ph: ["Hotel Rajmahal", "होटल राजमहल", "Hotel Rajmahal"], max: 80 }))] : []));
+      field(["Venue (optional)", "जगह (वैकल्पिक)", "Venue (optional)"], "venue", { ph: ["Hotel Rajmahal", "होटल राजमहल", "Hotel Rajmahal"], max: 80 }),
+      el("p", { class: "hint small fc-note" }, "🎬 ", T("Half of what you pay for the invite counts toward your film if you order it within 60 days.", "निमंत्रण के लिए दिए पैसों का आधा, 60 दिन में फ़िल्म ऑर्डर करने पर उसमें गिना जाएगा।", "Invite ke liye diye paison ka aadha, 60 din mein film order karne pe usmein gina jayega.")))] : []));
     const drawTiersAll = drawTiersHere;
     drawTiersHere = () => { drawTiersAll(); drawStoryHint(); drawInvite(); };
     drawTiersHere();
@@ -1941,7 +1951,7 @@
     const drawSplit = () => {
       drawPayline(); payBtn.textContent = payLabel();
       if (!halfAllowed()) return splitBox.replaceChildren();
-      const full = price(tierOf(state.minutes).sku), half = halfOf(full);
+      const full = payPrice(tierOf(state.minutes).sku), half = halfOf(full);
       const opt = (on, title, line) => el("button", { type: "button", class: "split-opt", "aria-pressed": String(Boolean(state.half) === on), onclick: () => { state.half = on; save(); track("movie_split_pick", { half: on }); drawSplit(); } },
         el("span", { class: "tick", "aria-hidden": "true" }, "✓"), el("span", {}, el("b", {}, title), el("span", {}, line)));
       splitBox.replaceChildren(el("div", { class: "split", role: "group", "aria-label": T("How to pay", "कैसे पेमेंट करें", "Kaise payment karein") },
@@ -1968,7 +1978,17 @@
     drawSplit();
     // the 24-hour HD poster bonus, while it lasts (films only, not the video invite)
     const bonusBox = el("div");
-    const drawBonus = () => bonusBox.replaceChildren(...(inviteOn() ? [] : [bonusLine()].filter(Boolean)));
+    let fcSeen = false;
+    const fcLine = () => {
+      const sku = tierOf(state.minutes).sku, off = fcOff(sku);
+      if (!off || inviteOn()) return null;
+      if (!fcSeen) { fcSeen = true; track("movie_fc_shown", { rupees: off }); W.tally("fc_shown"); }
+      return el("div", { class: "notice fc-line", role: "note" }, el("b", {}, T(`🎟️ ${rupees(off)} you paid before comes off your film`, `🎟️ पहले दिए ${rupees(off)} आपकी फ़िल्म में से कम होंगे`, `🎟️ Pehle diye ${rupees(off)} aapki film mein se kam honge`)),
+        el("span", {}, T(`You pay ${rupees(payPrice(sku))} instead of ${rupees(price(sku))}.`, `आप ${rupees(price(sku))} की जगह ${rupees(payPrice(sku))} देंगे।`, `Aap ${rupees(price(sku))} ki jagah ${rupees(payPrice(sku))} denge.`)));
+    };
+    const drawBonus = () => { bonusBox.replaceChildren(...(inviteOn() ? [] : [fcLine(), bonusLine()].filter(Boolean))); drawSplit(); };
+    W.filmCredit({ lead: state.lead || undefined, ...(state.order?.id && state.order?.key ? { film: { id: state.order.id, key: state.order.key } } : {}) })
+      .then((r) => { fcInfo = r?.rupees ? r : null; drawBonus(); });
     if (!extras && state.lead) loadExtras(drawBonus);
     const drawTiersBonus = drawTiersHere;
     drawTiersHere = () => { drawTiersBonus(); drawBonus(); };

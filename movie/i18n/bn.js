@@ -1268,4 +1268,12 @@ window.SM_I18N.bn = {
 "For WhatsApp": "WhatsApp-এর জন্য",
 "Before → After": "আগে → পরে",
 "Make it free →": "ফ্রিতে বানান →",
+"Half of what you pay for the invite counts toward your film if you order it within 60 days.": "নিমন্ত্রণের জন্য দেওয়া টাকার অর্ধেক, 60 দিনের মধ্যে ফিল্ম অর্ডার করলে তাতে ধরা হবে।",
+"🎟️ {0} you paid before comes off your film": "🎟️ আগে দেওয়া {0} আপনার ফিল্ম থেকে বাদ যাবে",
+"🎟️ {0} you paid before comes off this film": "🎟️ আগে দেওয়া {0} এই ফিল্ম থেকে বাদ যাবে",
+"You pay {0} instead of {1}.": "আপনি {1}-এর বদলে {0} দেবেন।",
+"{0} from your invite comes off your film if you order by {1}.": "{1}-এর মধ্যে অর্ডার করলে আপনার নিমন্ত্রণের {0} ফিল্ম থেকে বাদ যাবে।",
+"What you pay here counts toward a Shaadi Movie film ordered within 60 days.": "এখানে যা দেবেন, 60 দিনের মধ্যে অর্ডার করা Shaadi Movie ফিল্মে তা ধরা হবে।",
+"Half of what you pay for the invite counts toward a Shaadi Movie film ordered within 60 days.": "নিমন্ত্রণের জন্য দেওয়া টাকার অর্ধেক, 60 দিনের মধ্যে অর্ডার করা Shaadi Movie ফিল্মে ধরা হবে।",
+"₹{0} you paid before comes off this film.": "আগে দেওয়া ₹{0} এই ফিল্ম থেকে বাদ গেল।",
 };

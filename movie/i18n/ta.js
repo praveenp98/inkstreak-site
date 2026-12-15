@@ -1268,4 +1268,12 @@ window.SM_I18N.ta = {
 "For WhatsApp": "WhatsApp-க்கு",
 "Before → After": "முன் → பின்",
 "Make it free →": "இலவசமாக →",
+"Half of what you pay for the invite counts toward your film if you order it within 60 days.": "அழைப்பிதழுக்கு செலுத்தியதில் பாதி, 60 நாட்களுக்குள் படம் ஆர்டர் செய்தால் அதில் கழிக்கப்படும்.",
+"🎟️ {0} you paid before comes off your film": "🎟️ முன்பு செலுத்திய {0} உங்கள் படத்திலிருந்து குறையும்",
+"🎟️ {0} you paid before comes off this film": "🎟️ முன்பு செலுத்திய {0} இந்தப் படத்திலிருந்து குறையும்",
+"You pay {0} instead of {1}.": "{1}-க்கு பதிலாக {0} செலுத்துவீர்கள்.",
+"{0} from your invite comes off your film if you order by {1}.": "{1}-க்குள் ஆர்டர் செய்தால், உங்கள் அழைப்பிதழின் {0} படத்திலிருந்து குறையும்.",
+"What you pay here counts toward a Shaadi Movie film ordered within 60 days.": "இங்கே செலுத்துவது, 60 நாட்களுக்குள் ஆர்டர் செய்யும் Shaadi Movie படத்தில் கழிக்கப்படும்.",
+"Half of what you pay for the invite counts toward a Shaadi Movie film ordered within 60 days.": "அழைப்பிதழுக்கு செலுத்தியதில் பாதி, 60 நாட்களுக்குள் ஆர்டர் செய்யும் Shaadi Movie படத்தில் கழிக்கப்படும்.",
+"₹{0} you paid before comes off this film.": "முன்பு செலுத்திய ₹{0} இந்தப் படத்திலிருந்து குறைந்தது.",
 };

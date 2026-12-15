@@ -144,6 +144,18 @@
       } catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
       finally { W.busy(famBtn, false); }
     };
+    // Film credit (server filmcredit.js): what they paid before for anything else comes off the film, never below ₹999.
+    const fcBox = el("div");
+    if (!invite && full) W.filmCredit({ film: { id, key } }).then((r) => {
+      const off = Math.max(0, Math.min(r?.rupees || 0, full - Math.min(full, r?.floor || 999)));
+      if (!off) return;
+      const now = full - off;
+      fcBox.replaceChildren(el("div", { class: "notice fc-line", role: "note" }, el("b", {}, tr(`🎟️ ${rs(off)} you paid before comes off this film`, `🎟️ पहले दिए ${rs(off)} इस फ़िल्म में से कम होंगे`)),
+        el("span", {}, tr(`You pay ${rs(now)} instead of ${rs(full)}.`, `आप ${rs(full)} की जगह ${rs(now)} देंगे।`))));
+      fullBtn.textContent = tr(`Pay ${rs(now)} and start my film`, `${rs(now)} देकर मेरी फ़िल्म शुरू करें`);
+      if (halfBtn) halfBtn.textContent = tr(`Pay half now (${rs(Math.ceil(now / 2))}), the rest after you watch`, `अभी आधा (${rs(Math.ceil(now / 2))}), बाकी देखने के बाद`);
+      W.track("movie_fc_shown", { from: "draft", rupees: off }); W.tally?.("fc_shown");
+    });
     const hrs = READY_HOURS[m.minutes] || 4;
     const sample = el("video", { muted: true, playsinline: true, loop: true, autoplay: true, preload: "metadata", poster: "/movie/samples/tclip-royal.webp", src: "/movie/samples/tclip-royal.mp4", class: "draft-sample" });
     sample.muted = true;
@@ -157,7 +169,7 @@
         invite ? null : el("li", {}, tr("You see and approve how the two of them look before the film is made", "फ़िल्म बनने से पहले आप देखकर मंज़ूर करते हैं कि दोनों कैसे दिखेंगे")),
         el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
         invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
-      liveLine(), bonusLine(m, anniv, cfg),
+      liveLine(), fcBox, bonusLine(m, anniv, cfg),
       fullBtn, halfBtn, famBtn, status,
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
@@ -323,10 +335,18 @@
 
   // ---------- an extra they can add before the film is made: an original song sung about them ----------
   // ---------- a video invite's page: the full film, with what they paid for the invite taken off ----------
-  // A paid video invite's page: the full film, offered (at its normal price; the invite doesn't count toward it).
+  // A paid video invite's page: the full film, offered. Half of what they paid for the invite comes off it if they order
+  // within 60 days (server filmcredit.js); this phone remembers the invite's key as the proof.
   function filmOffer(m) {
     if (!m.invite || !m.paid) return null;
     const box = el("div", { class: "extra film-offer" });
+    if (key) W.addFcProof({ kind: "film", id, key });
+    W.filmCredit({}).then((r) => {
+      const c = (r?.items || []).find((x) => x.sku === "movie_invite");
+      if (!c) return;
+      const until = new Date(c.until).toLocaleDateString(W.uiLang?.() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" });
+      box.querySelector(".fo-fc")?.replaceChildren("🎟️ ", W.tr(`${rs(c.rupees)} from your invite comes off your film if you order by ${until}.`, `${until} तक ऑर्डर करें तो आपके निमंत्रण के ${rs(c.rupees)} फ़िल्म में से कम होंगे।`));
+    });
     const go = () => { W.track("movie_invite_upsell", {}); location.href = `${W.MOVIE_BASE}/#order`; };
     W.config().then((cfg) => {
       const p = cfg.prices?.movie_30s?.rupees;
@@ -334,6 +354,7 @@
     }).catch(() => {});
     box.append(el("h3", {}, W.tr("Now make your full love-story film 🎬", "अब अपनी पूरी प्रेम कहानी की फ़िल्म बनवाइए 🎬")),
       el("p", { class: "hint small" }, W.tr("Same photos, your story, for the sangeet screen or the family group.", "वही फ़ोटो, आपकी कहानी, संगीत की स्क्रीन या फ़ैमिली ग्रुप के लिए।"), " ", el("span", { class: "fo-eg" })),
+      el("p", { class: "fo-fc fc-note" }),
       el("button", { class: "btn block", type: "button", onclick: go }, W.tr("Make our film", "हमारी फ़िल्म बनवाइए")));
     return box;
   }

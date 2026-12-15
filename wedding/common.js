@@ -504,7 +504,12 @@
     // it doesn't apply), and the buyer's own credit is used when nothing else lowers the price.
     const mine = myShare(), friend = rememberedCode();
     const share = "code" in extra || extra.credit ? {} : { ...(friend && friend !== mine?.code ? { code: friend, autoCode: true } : {}), ...(mine ? { reward: { code: mine.code, key: mine.key } } : {}) };
-    const order = await api("order", { body: { sku, pass: getPass(), ...share, ...extra, back, ads: ads.payload() } });
+    // Film credit (server filmcredit.js): what they bought here counts toward a Shaadi Movie film. The proof is the
+    // private thing they already hold (the pass, the website's edit key, the invite's key), remembered on this phone.
+    if (extra.slug && extra.key) addFcProof({ kind: "site", id: extra.slug, key: extra.key });
+    if (sku === "movie_invite" && extra.movie && extra.key) addFcProof({ kind: "film", id: extra.movie, key: extra.key });
+    const order = await api("order", { body: { sku, pass: getPass(), fc: fcProofs(), ...share, ...extra, back, ads: ads.payload() } });
+    if (order.filmCredit) toast(tr(`₹${order.filmCredit} you paid before comes off this film.`, `पहले दिए ₹${order.filmCredit} इस फ़िल्म में से कम हो गए।`), 5000);
     if (order.rewardUsed) toast(tr(`₹${order.rewardUsed} of your share credit is used on this.`, `इस पर आपके शेयर क्रेडिट के ₹${order.rewardUsed} लग गए।`), 5000);
     else if (order.shared && order.was > order.amount) toast(tr(`Your friend's code: ₹${order.was - order.amount} off.`, `आपके दोस्त का कोड: ₹${order.was - order.amount} की छूट।`), 5000);
     ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(order.amount || (cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
@@ -619,6 +624,25 @@
     return null;
   }
 
+  // ---------- film credit (api/wedding/credit.js) ----------
+  const FC_KEY = "sm-fc";
+  function fcList() { try { const l = JSON.parse(localStorage.getItem(FC_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch { return []; } }
+  function addFcProof(p) {
+    if (!p?.kind || !p.id) return;
+    try { localStorage.setItem(FC_KEY, JSON.stringify([p, ...fcList().filter((x) => !(x.kind === p.kind && x.id === p.id))].slice(0, 6))); } catch {}
+  }
+  function fcProofs() { const pass = getPass(); return [...(pass ? [{ kind: "pass", id: pass }] : []), ...fcList()].slice(0, 8); }
+  /// What this phone's earlier purchases take off a film: { rupees, items, days, floor, invitePct }.
+  async function filmCredit(extra = {}) {
+    try { return await api("credit", { body: { fc: fcProofs(), ...extra } }); } catch { return { rupees: 0, items: [] }; }
+  }
+  /// The line on product pages (Shaadi Movie only): what they pay counts toward a film.
+  function fcNote(half = false) {
+    return half
+      ? tr("Half of what you pay for the invite counts toward a Shaadi Movie film ordered within 60 days.", "निमंत्रण के लिए दिए पैसों का आधा, 60 दिन में ऑर्डर की गई Shaadi Movie फ़िल्म में गिना जाता है।")
+      : tr("What you pay here counts toward a Shaadi Movie film ordered within 60 days.", "यहाँ जो देंगे, वह 60 दिन में ऑर्डर की गई Shaadi Movie फ़िल्म में गिना जाएगा।");
+  }
+
   /// Bottom sheet with the packs for one product. Resolves with the verify result after a real payment.
   async function buySheet(product, title, note) {
     const cfg = await config();
@@ -627,6 +651,7 @@
       const status = el("div");
       const s = sheet(title,
         note ? el("p", { class: "muted small" }, note) : null,
+        SM ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
         !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
         el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
           class: `pack${i === packs.length - 1 ? " best" : ""}`,
@@ -746,7 +771,7 @@
     return box;
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads, shareCard, rememberedCode };
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, filmCredit, addFcProof, fcNote, finishPurchase, ads, shareCard, rememberedCode };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
