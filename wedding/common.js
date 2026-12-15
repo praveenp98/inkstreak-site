@@ -679,8 +679,19 @@
       t: ["Put it on an invitation card", "इसे निमंत्रण कार्ड पर लगाइए"], p: ["Invites, Haldi, Mehendi for WhatsApp · free", "न्योता, हल्दी, मेहंदी, WhatsApp के लिए · मुफ़्त"] },
     prewedding: { img: "/movie/home/pw-hills.webp", href: "/prewedding/",
       t: ["Add a pre-wedding shoot", "प्री-वेडिंग शूट भी बनाइए"], p: ["You two in 6 places, no shoot · ₹199", "आप दोनों 6 जगहों पर, बिना शूट · ₹199"] },
+    reel: { img: "/movie/samples/mk-reel.webp", vid: "/movie/samples/mk-reel.mp4", href: "/outfit-reel/",
+      t: ["Make an outfit-change reel", "आउटफ़िट बदलने वाली रील बनाइए"], p: ["Haldi to reception on the beat · ₹499", "हल्दी से रिसेप्शन तक, बीट पर · ₹499"] },
+    stickers: { img: "/movie/home/ap-stickers.webp", href: "/stickers/",
+      t: ["Make WhatsApp stickers of you two", "आप दोनों के WhatsApp स्टिकर बनाइए"], p: ["12 stickers for the wedding group · ₹99", "शादी वाले ग्रुप के लिए 12 स्टिकर · ₹99"] },
+    clip: { img: "/movie/samples/mk-clip.webp", vid: "/movie/samples/mk-clip.mp4", href: "/moving-photo/",
+      t: ["Make this photo move", "इस फ़ोटो को चलाइए"], p: ["Flower shower, 360° freeze, fireworks · ₹199", "फूलों की बारिश, 360° फ़्रीज़, आतिशबाज़ी · ₹199"] },
+    comic: { img: "/movie/home/ap-comic.webp", href: "/comic/",
+      t: ["Tell your love story as a comic", "अपनी प्रेम कहानी कॉमिक में"], p: ["Starring you two, in English or Hindi · ₹99", "आप दोनों के साथ, अंग्रेज़ी या हिंदी में · ₹99"] },
+    tape: { img: "/movie/samples/mk-tape.webp", vid: "/movie/samples/mk-tape.mp4", href: "/tape/",
+      t: ["Make a 90s Shaadi Tape", "90s शादी टेप बनाइए"], p: ["You two on an old camcorder tape · ₹599", "पुराने कैमकॉर्डर टेप पर आप दोनों · ₹599"] },
   };
-  const XSELL_FOR = { "/portraits/": "film", "/prewedding/": "invite", "/background/": "cards", "/invite-photo/": "invite", "/cards/": "invite", "/website/": "prewedding" };
+  const XSELL_FOR = { "/portraits/": "film", "/prewedding/": "invite", "/background/": "cards", "/invite-photo/": "invite", "/cards/": "invite", "/website/": "prewedding",
+    "/outfits/": "reel", "/styles/": "stickers", "/angles/": "clip", "/photo-fix/": "clip", "/stickers/": "comic", "/comic/": "film", "/tape/": "film", "/moving-photo/": "tape", "/outfit-reel/": "invite" };
   function crossSell() {
     if (!SM) return;
     const page = location.pathname.replace(/^\/movie/, "").replace(/index\.html$/, "");

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-brand="sm">
+<head>
+<!-- Shaadi Movie photo product page, made by a script from the Studio copy (studio.js reads data-product) -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fix your wedding photo: light, skin, sharpness, size and colour | Shaadi Movie</title>
+<meta name="description" content="Relight a dull photo with golden-hour or diya light, gentle skin retouch, sharpen a blurry shot, make it 9:16 for status, or give it a film look. 3 fixes ₹99.">
+<link rel="canonical" href="https://shaadimovie.com/photo-fix/">
+<meta name="theme-color" content="#7A1F2B">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Shaadi Movie">
+<meta property="og:title" content="Fix your wedding photo: light, skin, sharpness, size and colour | Shaadi Movie">
+<meta property="og:description" content="Relight a dull photo with golden-hour or diya light, gentle skin retouch, sharpen a blurry shot, make it 9:16 for status, or give it a film look. 3 fixes ₹99.">
+<meta property="og:url" content="https://shaadimovie.com/photo-fix/"><meta property="og:image" content="https://shaadimovie.com/movie/home/ap-fix-after.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Mukta:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/studio/studio.css">
+<link rel="stylesheet" href="/movie/photo.css">
+</head>
+<body data-product="photofix">
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/"><span class="mark">✦</span><span>Shaadi Movie <small data-hi="फ़ोटो सुधार">Photo fixes</small></span></a>
+  <nav class="wnav" aria-label="Shaadi Movie"><a href="/" data-hi="फ़िल्म">Film</a><a href="/website/" data-hi="वेबसाइट">Website</a><a href="/cards/" data-hi="कार्ड">Cards</a><a href="/portraits/" data-hi="पोर्ट्रेट">Portraits</a></nav>
+  <select class="lang-pick" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option></select>
+</div></header>
+
+<main class="wrap narrow st-main">
+  <div class="center pp-hero">
+    <span class="eyebrow" data-hi="फ़ोटो सुधार">Photo fixes</span>
+    <h1 data-hi="जो फ़ोटो पसंद है, उसे ठीक कीजिए">Fix the photo you love</h1>
+    <p class="muted" data-hi="ख़राब रोशनी, थोड़ा धुंधलापन, स्टेटस के लिए ग़लत साइज़? रोशनी, स्किन, शार्पनेस, साइज़ और रंग ठीक कीजिए। चेहरे बिल्कुल आपके रहते हैं।">Bad light, a little blur, the wrong size for status? Fix light, skin, sharpness, size and colour. Faces stay exactly yours.</p>
+    <p class="pp-price" data-hi="3 सुधार ₹99">3 fixes ₹99</p>
+  </div>
+  <div class="pp-samples"><span class="pp-s"><img src="/movie/home/ap-fix-before.webp" alt="" width="360" height="450" loading="eager"><u data-hi="पहले">Before</u></span><span class="pp-s"><img src="/movie/home/ap-fix-after.webp" alt="" width="360" height="450" loading="eager"><u data-hi="बाद में">After</u></span></div>
+  <p class="pp-note" data-hi="सैंपल AI से बने हैं, काल्पनिक लोगों के साथ।">Samples made with AI, using made-up people.</p>
+
+  <div id="status"></div>
+
+  <section class="step-card" id="s-upload">
+    <h2><span class="n">1</span> <span data-hi="फ़ोटो चुनें">Choose a photo</span></h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <img id="src-img" alt="" hidden>
+      <span id="drop-hint"><b>📷</b><br><span data-hi="फ़ोटो चुनने के लिए छुएँ">Tap to choose a photo</span><br><small class="muted" data-hi="कोई भी फ़ोटो जिसे ठीक करना है।">Any photo you want to fix.</small></span>
+    </label>
+    <div class="chips" id="subject" role="group" aria-label="Who's in the photo" style="margin-top:12px"></div>
+  </section>
+
+
+  <section class="step-card">
+    <h2><span class="n">2</span> <span data-hi="सुधार चुनें">Pick the fixes</span></h2>
+    <div class="tiles styles" id="styles"></div>
+  </section>
+
+  <section class="step-card" id="s-go">
+    <label class="check"><input type="checkbox" id="consent"> <span data-hi="इस फ़ोटो में जो लोग हैं, उनकी अनुमति मेरे पास है।">I have permission from everyone in this photo to use it.</span></label>
+    <div id="credit-line" class="small muted" style="margin:12px 0 0"></div>
+    <button class="btn block" id="go" type="button" style="margin-top:12px">✨ <span id="go-label">Generate with AI</span></button>
+    <p class="muted small center" style="margin:10px 0 0" data-hi="हर फ़ोटो में 1 क्रेडिट लगता है। न बन पाए तो क्रेडिट वापस।">Each photo uses 1 credit. If one fails, its credit comes back.</p>
+  </section>
+
+  <section class="step-card" id="result" hidden>
+    <h2 data-hi="आपकी सुधरी फ़ोटो">Your fixed photo</h2>
+    <div class="ba-wrap" id="ba"><img id="after" alt="Result"><div class="ba-before" id="ba-before"><img id="before" alt="Original"></div><input type="range" id="ba-range" min="0" max="100" value="50" aria-label="Compare before and after"></div>
+    <p class="muted small" id="result-label"></p>
+    <div class="gal" id="gallery" hidden></div>
+    <div class="stack">
+      <button class="btn wa block" id="r-share" type="button" data-hi="WhatsApp पर भेजें">Send on WhatsApp</button>
+      <div class="grid2"><button class="btn ghost" id="r-dl" type="button" data-hi="डाउनलोड">Download</button><button class="btn ghost" id="r-card" type="button" data-hi="कार्ड में लगाएँ">Use in a card</button></div>
+    </div>
+  </section>
+
+  <section class="step-card" id="touch">
+    <h2 data-hi="मुफ़्त टच-अप (AI नहीं)">Free quick touch-up <small class="muted" style="font-family:var(--sans);font-size:.85rem">(not AI)</small></h2>
+    <p class="muted small" data-hi="रोशनी और रंग ठीक करने के लिए साधारण फ़िल्टर। आपके फ़ोन पर ही बनता है।">Simple light and colour filters, made on your phone. Nothing is uploaded.</p>
+    <canvas id="touch-canvas" hidden></canvas>
+    <div id="touch-ctl" hidden>
+      <label class="field"><span data-hi="रोशनी">Brightness</span><input type="range" id="t-b" min="70" max="140" value="106"></label>
+      <label class="field"><span data-hi="कंट्रास्ट">Contrast</span><input type="range" id="t-c" min="70" max="140" value="108"></label>
+      <label class="field"><span data-hi="रंग">Colour</span><input type="range" id="t-s" min="50" max="160" value="112"></label>
+      <label class="field"><span data-hi="गर्माहट">Warmth</span><input type="range" id="t-w" min="0" max="40" value="12"></label>
+      <label class="check"><input type="checkbox" id="t-frame" checked> <span data-hi="सुनहरा फ़्रेम">Gold frame</span></label>
+      <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="t-dl" type="button" data-hi="डाउनलोड">Download</button><button class="btn wa" id="t-share" type="button" data-hi="WhatsApp">WhatsApp</button></div>
+      <button class="btn ghost block" id="t-card" type="button" style="margin-top:8px" data-hi="कार्ड में लगाएँ">Use in a card</button>
+    </div>
+    <p class="muted small" id="touch-empty" data-hi="ऊपर फ़ोटो चुनिए।">Choose a photo above first.</p>
+  </section>
+
+  <div data-xsell></div>
+
+  <section class="step-card pp-more">
+    <h2 style="font-size:1.2rem" data-hi="और फ़ोटो प्रोडक्ट">More photo products</h2>
+    <div class="pp-links"><a href="/portraits/" data-hi="दुल्हन और कपल पोर्ट्रेट · 3 फ़ोटो ₹99">Bridal & couple portraits · 3 photos ₹99</a><a href="/prewedding/" data-hi="प्री-वेडिंग शूट · 6 जगह ₹199">Pre-wedding shoot · 6 places ₹199</a><a href="/background/" data-hi="नया बैकग्राउंड · 3 फ़ोटो ₹99">New background · 3 photos ₹99</a><a href="/invite-photo/" data-hi="निमंत्रण फ़ोटो · 3 फ़ोटो ₹99">Invitation photo · 3 photos ₹99</a><a href="/outfits/" data-hi="शादी के कपड़े पहनकर देखें · 3 लुक ₹99">Try wedding outfits · 3 looks ₹99</a><a href="/styles/" data-hi="मज़ेदार स्टाइल · 3 स्टाइल ₹99">Fun styles · 3 styles ₹99</a><a href="/angles/" data-hi="और एंगल · 3 एंगल ₹99 · 10 के ₹299">More angles · 3 angles ₹99 · 10 for ₹299</a><a href="/stickers/" data-hi="WhatsApp स्टिकर पैक · 12 स्टिकर ₹99">WhatsApp sticker pack · 12 stickers ₹99</a><a href="/comic/" data-hi="प्रेम कहानी कॉमिक · 1 कॉमिक ₹99">Love-story comic · 1 comic ₹99</a><a href="/" data-hi="शादी की फ़िल्म · ₹1,599 से">Wedding film · from ₹1,599</a></div>
+  </section>
+
+  <section class="step-card privacy">
+    <h2 style="font-size:1.3rem">🔒 <span data-hi="आपकी फ़ोटो सुरक्षित है">Your photo is safe</span></h2>
+    <ul class="small" style="margin:0;padding-left:1.1em;color:var(--ink-2)">
+      <li data-hi="फ़ोटो फ़ोन पर ही छोटी की जाती है और उसकी लोकेशन जानकारी हट जाती है।">Your photo is shrunk on your phone first, which also removes location data.</li>
+      <li data-hi="AI बनाने के लिए फ़ोटो एक बार हमारे AI पार्टनर को सुरक्षित तरीके से भेजी जाती है। हम उसे सेव नहीं करते।">For AI, it is sent once, encrypted, to our AI image provider to make your portrait. We don't store it on our servers.</li>
+      <li data-hi="नतीजा सीधे आपके फ़ोन पर आता है।">The result comes straight back to your phone.</li>
+      <li data-hi="टच-अप फ़िल्टर पूरी तरह फ़ोन पर चलता है।">The touch-up filter never leaves your phone.</li>
+    </ul>
+    <p class="small" style="margin:8px 0 0"><a href="/privacy/" data-hi="पूरी गोपनीयता नीति">Full privacy details</a></p>
+  </section>
+</main>
+
+<footer class="wfoot"><div class="wrap row">
+  <span>© Shaadi Movie</span>
+  <nav><a href="/" data-hi="फ़िल्म">Film</a><a href="/website/" data-hi="शादी की वेबसाइट">Wedding website</a><a href="/cards/" data-hi="कार्ड">Cards</a><a href="/portraits/" data-hi="पोर्ट्रेट">Portraits</a><a href="/terms/" data-hi="शर्तें">Terms</a><a href="/refunds/" data-hi="रिफ़ंड">Refunds</a><a href="/privacy/" data-hi="प्राइवेसी">Privacy</a><a href="mailto:shaadimovieai@gmail.com" data-hi="मदद">Help</a><a href="https://www.instagram.com/shaadimovie/" rel="me noopener" target="_blank">Instagram</a></nav>
+</div></footer>
+
+<script>(function(){try{var q=new URLSearchParams(location.search),S={mh:"mr",wb:"bn",tn:"ta",up:"hi"},l=q.get("l")||S[(q.get("s")||"").toLowerCase()]||localStorage.getItem("ink-wedding-ui");if(/^(mr|bn|ta)$/.test(l||""))document.write('<script src="/movie/i18n/'+l+'.js"><\/script>')}catch(e){}})()</script>
+<script src="/wedding/common.js"></script>
+<script src="/studio/studio.js"></script>
+</body>
+</html>

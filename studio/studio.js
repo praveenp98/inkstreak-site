@@ -54,6 +54,109 @@
         ["floral", "Soft florals", "हल्के फूल", "Pastel roses at the edges", "#E7B7C3,#F7EDE4"],
         ["luxury", "Minimal ivory", "सादा आइवरी", "Clean, elegant, light", "#F4EADB,#CDB58A"],
         ["festive", "Festive", "उत्सव", "Fairy lights and diyas", "#5A1A0F,#F6B23C"]] },
+    // ---- the photo apps (server recipes in print api/_wedding/apps.js; each tile id is a key there) ----
+    outfits: { app: "outfits", key: "outfit", subjects: ["bride", "groom"], multi: true, picks: 3, credits: 1, compare: true, file: "wedding-outfit",
+      bySubject: {
+        bride: [["w_red_lehenga", "Red bridal lehenga", "लाल दुल्हन लहंगा", "Gold zari, kundan jewellery", "#B3202A,#E9B949"],
+          ["w_pastel_lehenga", "Pastel lehenga", "पेस्टल लहंगा", "Pink with pearl work", "#E7B7C3,#F7EDE4"],
+          ["w_kanjeevaram", "Kanjeevaram silk saree", "कांजीवरम साड़ी", "Temple jewellery, jasmine", "#8E1B1B,#D9A426"],
+          ["w_kasavu", "Kerala kasavu saree", "केरल कसावु साड़ी", "Off-white with gold border", "#F4EADB,#C9A24D"],
+          ["w_bengali", "Bengali Banarasi", "बंगाली बनारसी", "Red saree, sandalwood dots", "#A3161C,#F0C24B"],
+          ["w_nauvari", "Maharashtrian nauvari", "महाराष्ट्रीयन नौवारी", "Green silk, nath", "#2F6B3A,#E2B93B"],
+          ["w_panetar", "Gujarati panetar", "गुजराती पानेतर", "White and red, gharchola", "#F2E8E0,#B3202A"],
+          ["w_gharara", "Gharara", "ग़रारा", "Green with gota work", "#1F5B45,#D9B45A"],
+          ["w_gown", "White gown", "सफ़ेद गाउन", "Lace sleeves, long veil", "#FFFFFF,#D8D2C8"],
+          ["w_haldi", "Haldi yellow", "हल्दी पीला", "Flower jewellery", "#F2C230,#FFE79A"],
+          ["w_mehendi", "Mehendi green", "मेहंदी हरा", "Mirror work", "#4E8B3A,#E78FB3"],
+          ["w_sangeet", "Sangeet sparkle", "संगीत चमक", "Sequinned midnight blue", "#1C2140,#7E8CE0"],
+          ["own", "Your own outfit photo", "अपने कपड़ों की फ़ोटो", "Add a photo of any outfit", "#6F6A66,#D9D3CC"]],
+        groom: [["m_ivory_sherwani", "Ivory sherwani", "आइवरी शेरवानी", "Gold work, safa, pearls", "#F4EADB,#C9A24D"],
+          ["m_maroon_sherwani", "Maroon velvet sherwani", "मैरून शेरवानी", "Gold buttons, stole", "#6B1022,#C9A24D"],
+          ["m_bandhgala", "Navy bandhgala", "नेवी बंदगला", "Sharp and modern", "#1B2A4A,#8FA9BF"],
+          ["m_veshti", "Silk veshti", "सिल्क वेष्टि", "South Indian, angavastram", "#F2E6C8,#C9A24D"],
+          ["m_mundu", "Kerala mundu", "केरल मुंडु", "Kasavu border", "#F7F1E3,#D9A426"],
+          ["m_dhoti_panjabi", "Bengali dhoti-panjabi", "बंगाली धोती-पंजाबी", "With topor", "#F2E8D5,#B3202A"],
+          ["m_pheta", "Pheta and kurta", "फेटा और कुर्ता", "Saffron Maharashtrian pheta", "#E8892B,#F7E0B5"],
+          ["m_pagg", "Sherwani and pagg", "शेरवानी और पग", "Light gold, pink pagg", "#E8C58A,#E78FB3"],
+          ["m_achkan", "Black achkan", "काला अचकन", "Classic, graceful", "#151515,#8A8A8A"],
+          ["m_tux", "Tuxedo", "टक्सीडो", "Black tie", "#0E0E10,#5A5A66"],
+          ["m_haldi", "Haldi kurta", "हल्दी कुर्ता", "Yellow and white", "#F2C230,#FFFFFF"],
+          ["m_sangeet", "Sangeet jacket", "संगीत जैकेट", "Indo-western blue", "#1C2140,#3B4B8A"],
+          ["own", "Your own outfit photo", "अपने कपड़ों की फ़ोटो", "Add a photo of any outfit", "#6F6A66,#D9D3CC"]],
+      },
+      fields: [{ id: "scene", type: "chips", label: ["Where", "कहाँ"], def: "keep",
+        options: [["keep", "Same place", "वही जगह"], ["studio", "Studio", "स्टूडियो"], ["palace", "Palace", "महल"], ["garden", "Garden", "बाग़"]] },
+        { id: "image2", type: "photo", when: "own", label: ["Photo of the outfit you want to try", "जो कपड़े पहनकर देखने हैं, उनकी फ़ोटो"] }] },
+    styles: { app: "styles", key: "style", subjects: ["couple", "bride", "groom"], multi: true, picks: 3, credits: 1, file: "fun-style",
+      styles: [["figurine", "3D figurine", "3D मूर्ति", "Collectible toy on a desk", "#3A3A44,#C9C2B8"],
+        ["bricks", "Toy bricks", "टॉय ब्रिक्स", "Building-brick figures", "#D62E2E,#2E6ED6"],
+        ["knit", "Knitted dolls", "ऊन की गुड़िया", "Soft crochet wool", "#E7B7C3,#F7EDE4"],
+        ["ravivarma", "Ravi Varma painting", "रवि वर्मा पेंटिंग", "Classic Indian oil painting", "#6B2A10,#E3A35B"],
+        ["miniature", "Miniature painting", "मिनिएचर पेंटिंग", "Mughal and Rajput style", "#B3202A,#2E6E8E"],
+        ["tanjore", "Tanjore painting", "तंजौर पेंटिंग", "Gold leaf, jewel colours", "#8E1B1B,#D9A426"],
+        ["madhubani", "Madhubani art", "मधुबनी कला", "Bold folk patterns", "#D9531E,#1F6B4A"],
+        ["retro", "1960s studio photo", "1960 का स्टूडियो फ़ोटो", "Hand-tinted black and white", "#6F6A66,#E8D9C0"],
+        ["poster", "Retro movie poster", "पुराना फ़िल्म पोस्टर", "Painted, with your names", "#C2412D,#F2B66D"],
+        ["magazine", "Magazine cover", "मैगज़ीन कवर", "Glossy, with your names", "#111111,#C9A24D"],
+        ["booth_bw", "Photobooth: black and white", "फ़ोटोबूथ: ब्लैक एंड व्हाइट", "4-frame strip", "#111111,#EEEEEE"],
+        ["booth_sepia", "Photobooth: vintage", "फ़ोटोबूथ: विंटेज", "Sepia strip", "#6B4A2A,#E8D3B0"],
+        ["booth_neon", "Photobooth: neon", "फ़ोटोबूथ: नियॉन", "Pink and blue lights", "#D6338C,#2E7BD6"],
+        ["booth_party", "Photobooth: shaadi party", "फ़ोटोबूथ: शादी पार्टी", "Marigolds and props", "#F28C28,#E9B949"]],
+      fields: [{ id: "names", type: "text", label: ["Your names (for the poster and the magazine cover)", "आपके नाम (पोस्टर और मैगज़ीन कवर के लिए)"], ph: "Riya & Kabir", max: 40 }] },
+    angles: { app: "angles", key: "angle", subjects: ["couple", "bride", "groom"], multi: true, picks: 4, credits: 1, file: "new-angle", all: true,
+      styles: [["front_close", "Close-up", "क्लोज़-अप", "Chest up, to camera", "#86202F,#C9A24D"],
+        ["three_left", "Three-quarter left", "तीन-चौथाई बायाँ", "Turned a little", "#2B2F44,#E3A35B"],
+        ["three_right", "Three-quarter right", "तीन-चौथाई दायाँ", "Turned a little", "#2B2F44,#E3A35B"],
+        ["profile_left", "Side profile left", "साइड प्रोफ़ाइल बायाँ", "Clean profile", "#3F7A4A,#CFE3A8"],
+        ["profile_right", "Side profile right", "साइड प्रोफ़ाइल दायाँ", "Clean profile", "#3F7A4A,#CFE3A8"],
+        ["low", "From below", "नीचे से", "Grand and dramatic", "#5A1A0F,#F6B23C"],
+        ["high", "From above", "ऊपर से", "Looking down", "#2E6E8E,#F4C27A"],
+        ["wide", "Wide shot", "वाइड शॉट", "The whole place", "#4E7A5A,#BFD8C2"],
+        ["behind", "Walking away", "जाते हुए", "Looking back over the shoulder", "#C9637A,#F2B66D"],
+        ["over_shoulder", "Over the shoulder", "कंधे के ऊपर से", "Focus on one face", "#6F6A66,#D9D3CC"],
+        ["top", "Top-down", "ठीक ऊपर से", "Straight from above", "#1C2140,#E7A25A"],
+        ["details", "Hands and rings", "हाथ और अंगूठियाँ", "Mehendi, bangles close-up", "#B3202A,#E9B949"]] },
+    photofix: { app: "photofix", key: "fix", subjects: ["couple", "bride", "groom", "family"], multi: true, picks: 1, credits: 1, compare: true, file: "photo-fix",
+      styles: [["light_golden", "Golden-hour light", "सुनहरी रोशनी", "Warm side sun", "#E3A35B,#F7D9A0"],
+        ["light_window", "Soft window light", "खिड़की की रोशनी", "Gentle and flattering", "#C9D6DF,#F4F1EA"],
+        ["light_studio", "Studio light", "स्टूडियो लाइट", "Key, fill and rim light", "#2B2F44,#D9D3CC"],
+        ["light_diya", "Diya glow", "दीयों की रोशनी", "Warm festive evening", "#5A1A0F,#F6B23C"],
+        ["light_blue", "Blue hour", "ब्लू आवर", "Cool sky, warm lamps", "#1C2140,#E7A25A"],
+        ["skin", "Gentle skin retouch", "हल्का स्किन रीटच", "Real texture kept", "#E8C3A8,#F7E6DA"],
+        ["sharpen", "Sharpen and restore", "साफ़ और शार्प", "Fix blur and noise", "#4E4E58,#BFC3CC"],
+        ["tall", "Make it tall (9:16)", "लंबी बनाएँ (9:16)", "For status and stories", "#86202F,#E9B949"],
+        ["square", "Make it square (1:1)", "चौकोर बनाएँ (1:1)", "For Instagram posts", "#3F7A4A,#CFE3A8"],
+        ["wide", "Make it wide (16:9)", "चौड़ी बनाएँ (16:9)", "For TV and laptop", "#2E6E8E,#F4C27A"],
+        ["look_film", "Film look", "फ़िल्म लुक", "Soft warm tones, grain", "#8C6A4A,#E8D3B0"],
+        ["look_bw", "Black and white", "ब्लैक एंड व्हाइट", "Rich and timeless", "#111111,#EEEEEE"],
+        ["look_vintage", "Vintage album", "पुराना एल्बम", "Faded cream colours", "#B89A6A,#F2E8D5"],
+        ["look_vivid", "Bright and vivid", "चमकीले रंग", "Richer reds and golds", "#C2142D,#F2B020"]] },
+    stickers: { app: "stickers", key: "style", subjects: ["couple", "bride", "groom"], credits: 3, file: "stickers", stickers: true,
+      styles: [["chibi", "Chibi", "चिबी", "Big head, cute", "#F28CB1,#FCE1EC"], ["kawaii", "Kawaii pastel", "कवाई पेस्टल", "Soft and round", "#BFD8F2,#FCE1EC"],
+        ["toon3d", "3D cartoon", "3D कार्टून", "Like an animated film", "#2E7BD6,#F2C230"], ["watercolor", "Watercolour", "वॉटरकलर", "Soft painted", "#9CCB8A,#E7B7C3"],
+        ["popart", "Pop art", "पॉप आर्ट", "Bold comic dots", "#D62E2E,#F2C230"], ["pixel", "Pixel art", "पिक्सेल आर्ट", "Retro game", "#3B4B8A,#7ED6A5"],
+        ["plush", "Plush toy", "सॉफ़्ट टॉय", "Fuzzy and cuddly", "#C89A7A,#F2E0D0"], ["clay", "Clay", "क्ले", "Handmade claymation", "#D98A5A,#F2C7A0"],
+        ["flat", "Flat vector", "फ़्लैट", "Clean shapes", "#1F6B4A,#F28C28"], ["anime", "Anime", "एनीमे", "Expressive eyes", "#6A4AD6,#F28CB1"],
+        ["truckart", "Truck art", "ट्रक आर्ट", "Indian truck painting", "#D9531E,#2E6ED6"], ["bollywood", "Retro Bollywood", "रेट्रो बॉलीवुड", "Hand-painted poster", "#C2412D,#F2B66D"]],
+      fields: [{ id: "emotions", type: "multi", max: 12, label: ["Pick up to 12 moods (we fill the rest)", "12 तक मूड चुनें (बाक़ी हम चुन लेंगे)"],
+        def: ["namaste", "love", "haha", "shy", "thanks", "yay", "dance", "omg", "waiting", "hug", "thumbs", "bye"],
+        options: [["namaste", "Namaste", "नमस्ते"], ["love", "Love you", "लव यू"], ["haha", "Haha", "हाहा"], ["shy", "Shy", "शर्मीले"], ["thanks", "Thank you", "थैंक यू"],
+          ["yay", "Yay!", "येय!"], ["party", "Party!", "पार्टी!"], ["dance", "Let's dance", "चलो नाचें"], ["bless", "Blessings", "आशीर्वाद"], ["omg", "OMG", "OMG"],
+          ["waiting", "Waiting…", "इंतज़ार…"], ["sleepy", "Sleepy", "नींद"], ["angry", "Hmph!", "हुंह!"], ["cry", "Happy tears", "ख़ुशी के आँसू"], ["wink", "Wink", "आँख मारना"],
+          ["thumbs", "Done!", "हो गया!"], ["hug", "Hugs", "झप्पी"], ["congrats", "Congrats!", "बधाई!"], ["cool", "Cool", "कूल"], ["think", "Hmm…", "हम्म…"],
+          ["facepalm", "Oh no", "अरे नहीं"], ["hi", "Hi!", "हाय!"], ["bye", "Bye!", "बाय!"], ["food", "Yum", "यम"]] },
+        { id: "words", type: "toggle", def: true, label: ["Add the words on the stickers (in English)", "स्टिकर पर शब्द भी लिखें (अंग्रेज़ी में)"] }] },
+    comic: { app: "comic", key: "style", subjects: null, credits: 3, file: "love-story-comic",
+      styles: [["classic", "Classic Indian comic", "क्लासिक इंडियन कॉमिक", "1980s painted comic book", "#C2412D,#F2C230"],
+        ["manga", "Manga", "मंगा", "Black and white, speed lines", "#111111,#DDDDDD"], ["popart", "Pop art", "पॉप आर्ट", "Bright, halftone dots", "#D62E2E,#2E6ED6"],
+        ["storybook", "Storybook", "स्टोरीबुक", "Soft watercolour", "#9CCB8A,#E7B7C3"], ["toon3d", "3D film", "3D फ़िल्म", "Animated movie stills", "#2E7BD6,#F2C230"],
+        ["webtoon", "Webtoon", "वेबटून", "Soft digital colour", "#6A4AD6,#F28CB1"]],
+      fields: [{ id: "story", type: "textarea", max: 700, label: ["Your story in a few lines: how you met, the first date, the proposal", "कुछ लाइनों में आपकी कहानी: कैसे मिले, पहली डेट, प्रपोज़ल"],
+        ph: "We met at a friend's Diwali party. He spilled chai on my dupatta and spent the night apologising…" },
+        { id: "names", type: "text", max: 40, label: ["Your names", "आपके नाम"], ph: "Riya & Kabir" },
+        { id: "panels", type: "chips", def: "6", label: ["Panels", "पैनल"], options: [["4", "4", "4"], ["6", "6", "6"], ["8", "8", "8"]] },
+        { id: "layout", type: "chips", def: "tall", label: ["Shape", "आकार"], options: [["tall", "Tall, for the phone", "लंबा, फ़ोन के लिए"], ["page", "Comic book page", "कॉमिक बुक पेज"]] },
+        { id: "lang", type: "chips", def: "en", label: ["Speech bubbles in", "बातचीत की भाषा"], options: [["en", "English", "अंग्रेज़ी"], ["hi", "Hindi", "हिंदी"]] }] },
   };
   const PRODUCT = PRODUCTS[document.body.dataset.product] || null;
   // old home-page links (/portraits/?task=background...) go to the page that sells that
@@ -61,18 +164,26 @@
     const t = new URLSearchParams(location.search).get("task"), to = { background: "/background/", invite: "/invite-photo/", prewedding: "/prewedding/" }[t];
     if (to) { location.replace(to + location.search); return; }
   }
-  const STY = PRODUCT ? PRODUCT.styles : STYLES;
   const SUBJ = PRODUCT ? SUBJECTS.filter((x) => (PRODUCT.subjects || ["couple"]).includes(x[0])) : SUBJECTS.slice(0, 3);
+  const APP = PRODUCT?.app ? PRODUCT : null; // one of the photo apps
+  const styFor = (subj) => (PRODUCT ? (PRODUCT.bySubject ? PRODUCT.bySubject[subj] : PRODUCT.styles) : STYLES);
+  const firstSubject = PRODUCT && !PRODUCT.subjects ? "couple" : (PRODUCT?.subjects?.[0] || "couple");
+  let STY = styFor(firstSubject);
+  const defPicks = () => new Set(PRODUCT?.multi ? STY.filter((x) => x[0] !== "own").slice(0, PRODUCT.picks || 6).map((x) => x[0]) : []);
 
-  const state = { photo: null, subject: PRODUCT && !PRODUCT.subjects ? "couple" : (PRODUCT?.subjects?.[0] || "couple"), task: PRODUCT ? PRODUCT.task : "portrait", style: STY[0][0], result: null,
-    picks: new Set(PRODUCT?.multi ? STY.slice(0, 6).map((x) => x[0]) : []) };
+  const state = { photo: null, photo2: null, subject: firstSubject, task: PRODUCT ? PRODUCT.task : "portrait", style: STY[0][0], result: null, picks: defPicks(), fields: {} };
+  for (const f of APP?.fields || []) state.fields[f.id] = f.type === "multi" ? new Set(f.def || []) : f.def ?? "";
   if (document.body.dataset.product === "portraits") state.subject = "bride";
   // Links pick the choices: /portraits/?subject=groom&style=festive
   try {
     const q = new URLSearchParams(location.search), pick = (k, list) => { const v = q.get(k); if (list.some((x) => x[0] === v)) state[k] = v; };
     if (!PRODUCT) pick("task", TASKS);
-    pick("subject", SUBJ); pick("style", STY);
+    pick("subject", SUBJ);
+    if (PRODUCT?.bySubject) { STY = styFor(state.subject); state.style = STY[0][0]; state.picks = defPicks(); }
+    pick("style", STY);
+    if (PRODUCT?.multi && q.get("style") === state.style) state.picks = new Set([state.style]);
   } catch {}
+  const cost = () => (APP?.credits || 1) * (PRODUCT?.multi ? state.picks.size : 1);
   let cfg;
 
   function tiles(box, list, key, render) {
@@ -87,21 +198,84 @@
     if (PRODUCT && !PRODUCT.subjects) { subj.replaceChildren(); subj.hidden = true; } // the photo box already says "you two together"
     else subj.replaceChildren(el("span", { class: "small muted", style: "align-self:center" }, tr("Who's in it?", "फ़ोटो में कौन?")),
       ...SUBJ.map(([id, en, hi]) => el("button", { type: "button", class: "chip", "aria-pressed": String(state.subject === id),
-        onclick: (e) => { state.subject = id; subj.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, tr(en, hi))));
+        onclick: (e) => { state.subject = id; subj.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget)));
+          if (PRODUCT?.bySubject) { STY = styFor(id); state.style = STY[0][0]; state.picks = defPicks(); drawPickers(); } } }, tr(en, hi))));
     if ($("tasks")) tiles($("tasks"), TASKS, "task", ([, en, hi, den, dhi]) => [el("b", {}, tr(en, hi)), el("span", {}, tr(den, dhi))]);
     const look = ([, en, hi, d, g]) => [el("i", { style: `background:linear-gradient(135deg,${g})` }), el("b", {}, tr(en, hi)), el("span", {}, tr(d))];
     if (PRODUCT?.multi) {
       const box = $("styles");
       box.replaceChildren(...STY.map((item) => el("button", { type: "button", class: "tile", "aria-pressed": String(state.picks.has(item[0])),
-        onclick: (e) => { const b = e.currentTarget; state.picks.has(item[0]) ? state.picks.delete(item[0]) : state.picks.add(item[0]); b.setAttribute("aria-pressed", String(state.picks.has(item[0]))); goLabel(); } }, ...look(item))));
-    } else tiles($("styles"), STY, "style", look);
+        onclick: (e) => { const b = e.currentTarget; state.picks.has(item[0]) ? state.picks.delete(item[0]) : state.picks.add(item[0]); b.setAttribute("aria-pressed", String(state.picks.has(item[0]))); goLabel(); syncFields(); } }, ...look(item))));
+      if (PRODUCT.all) box.append(el("button", { type: "button", class: "btn ghost", style: "grid-column:1/-1", onclick: () => {
+        state.picks = state.picks.size === STY.length ? defPicks() : new Set(STY.map((x) => x[0])); drawPickers(); } },
+        state.picks.size === STY.length ? tr("Back to 4 angles", "वापस 4 एंगल") : tr(`All ${STY.length} angles`, `सभी ${STY.length} एंगल`)));
+    } else {
+      tiles($("styles"), STY, "style", look);
+      $("styles").onclick = syncFields;
+    }
+    drawFields();
     goLabel();
+  }
+
+  // ---------- the app's extra choices (names, story, moods, the outfit photo...) ----------
+  function drawFields() {
+    if (!APP?.fields) return;
+    let sec = $("s-fields");
+    if (!sec) {
+      sec = el("section", { class: "step-card", id: "s-fields" });
+      $("styles").closest(".step-card").after(sec);
+    }
+    const chosen = (fid, v) => state.fields[fid] === v;
+    sec.replaceChildren(el("h2", {}, el("span", { class: "n" }, "3"), " ", el("span", {}, tr("A few details", "कुछ बातें"))),
+      ...APP.fields.map((f) => {
+        const lab = el("span", { class: "small", style: "display:block;font-weight:600;margin:0 0 6px" }, tr(...f.label));
+        const box = el("div", { class: "field app-f", "data-f": f.id, style: "margin:0 0 14px" }, lab);
+        if (f.type === "chips") box.append(el("div", { class: "chips" }, ...f.options.map(([v, en, hi]) => el("button", { type: "button", class: "chip", "aria-pressed": String(chosen(f.id, v)),
+          onclick: (e) => { state.fields[f.id] = v; e.currentTarget.parentNode.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, tr(en, hi)))));
+        if (f.type === "multi") {
+          const count = el("small", { class: "muted" });
+          const set = state.fields[f.id], upd = () => { count.textContent = tr(`${set.size} of ${f.max} picked`, `${f.max} में से ${set.size} चुने`); };
+          box.append(el("div", { class: "chips" }, ...f.options.map(([v, en, hi]) => el("button", { type: "button", class: "chip", "aria-pressed": String(set.has(v)),
+            onclick: (e) => { if (set.has(v)) set.delete(v); else if (set.size < f.max) set.add(v); else { toast(tr(`Up to ${f.max}.`, `ज़्यादा से ज़्यादा ${f.max}।`)); return; }
+              e.currentTarget.setAttribute("aria-pressed", String(set.has(v))); upd(); } }, tr(en, hi)))), count);
+          upd();
+        }
+        if (f.type === "text" || f.type === "textarea") {
+          const inp = el(f.type === "text" ? "input" : "textarea", { maxlength: String(f.max), placeholder: f.ph || "", rows: "4", style: "width:100%;font-size:16px" });
+          inp.value = state.fields[f.id] || ""; inp.addEventListener("input", () => { state.fields[f.id] = inp.value; });
+          box.append(inp);
+        }
+        if (f.type === "toggle") {
+          const cb = el("input", { type: "checkbox" }); cb.checked = state.fields[f.id] !== false;
+          cb.addEventListener("change", () => { state.fields[f.id] = cb.checked; });
+          box.replaceChildren(el("label", { class: "check" }, cb, " ", el("span", {}, tr(...f.label))));
+        }
+        if (f.type === "photo") {
+          const prev = el("img", { alt: "", style: "max-width:140px;border-radius:10px;display:" + (state.photo2 ? "block" : "none") });
+          if (state.photo2) prev.src = state.photo2;
+          const inp = el("input", { type: "file", accept: "image/*" });
+          inp.addEventListener("change", async () => { const file = inp.files[0]; if (!file) return;
+            try { state.photo2 = await W.shrinkImage(file, 1024, 0.84); prev.src = state.photo2; prev.style.display = "block"; } catch (e) { toast(e.message); } });
+          box.append(inp, prev, el("small", { class: "muted", style: "display:block" }, tr("A shop photo or a screenshot of the outfit works.", "दुकान की फ़ोटो या कपड़ों का स्क्रीनशॉट चलेगा।")));
+        }
+        return box;
+      }));
+    syncFields();
+  }
+  // a field with "when" only shows while that tile is picked (the outfit photo for "your own outfit")
+  function syncFields() {
+    for (const f of APP?.fields || []) if (f.when) {
+      const box = document.querySelector(`.app-f[data-f="${f.id}"]`);
+      if (box) box.hidden = !(PRODUCT.multi ? state.picks.has(f.when) : state.style === f.when);
+    }
   }
   // the button says how many photos (and credits) this will make
   function goLabel() {
-    const n = PRODUCT?.multi ? state.picks.size : 1, lab = $("go-label");
+    const n = PRODUCT?.multi ? state.picks.size : 1, k = cost(), lab = $("go-label");
     if (!lab) return;
-    lab.textContent = PRODUCT?.multi ? tr(`Make ${n} photos (${n} credits)`, `${n} फ़ोटो बनाएँ (${n} क्रेडिट)`) : tr("Generate with AI", "AI से बनाएँ");
+    lab.textContent = APP?.stickers ? tr(`Make 12 stickers (${k} credits)`, `12 स्टिकर बनाएँ (${k} क्रेडिट)`)
+      : APP?.app === "comic" ? tr(`Make our comic (${k} credits)`, `हमारी कॉमिक बनाएँ (${k} क्रेडिट)`)
+      : PRODUCT?.multi ? (n === 1 ? tr("Make 1 photo (1 credit)", "1 फ़ोटो बनाएँ (1 क्रेडिट)") : tr(`Make ${n} photos (${k} credits)`, `${n} फ़ोटो बनाएँ (${k} क्रेडिट)`)) : tr("Generate with AI", "AI से बनाएँ");
     $("go").disabled = Boolean(PRODUCT?.multi && !n) || (cfg && !cfg.features.studio);
   }
 
@@ -132,7 +306,8 @@
     const r = W.SM
       ? await W.buySheet("studio", tr("Photo credits", "फ़ोटो क्रेडिट"),
         PRODUCT?.multi ? tr("Each credit makes one photo in one place. 6 credits make a full 6-place shoot. Credits never expire.", "हर क्रेडिट से एक जगह की एक फ़ोटो बनती है। 6 क्रेडिट से पूरा 6 जगहों का शूट। क्रेडिट कभी ख़त्म नहीं होते।")
-          : tr("Each credit makes one AI photo. They work for portraits, pre-wedding, new backgrounds and invitation photos, and never expire.", "हर क्रेडिट से एक AI फ़ोटो बनती है। पोर्ट्रेट, प्री-वेडिंग, नया बैकग्राउंड और निमंत्रण फ़ोटो, सब में चलते हैं, कभी ख़त्म नहीं होते।"))
+          : APP?.credits > 1 ? tr(`This uses ${APP.credits} credits. Credits work for every photo product (portraits, outfits, styles, stickers, comics and more) and never expire.`, `इसमें ${APP.credits} क्रेडिट लगते हैं। क्रेडिट हर फ़ोटो प्रोडक्ट (पोर्ट्रेट, कपड़े, स्टाइल, स्टिकर, कॉमिक वग़ैरह) में चलते हैं, कभी ख़त्म नहीं होते।`)
+          : tr("Each credit makes one AI photo. They work for every photo product (portraits, outfits, styles, stickers, comics and more) and never expire.", "हर क्रेडिट से एक AI फ़ोटो बनती है। हर फ़ोटो प्रोडक्ट (पोर्ट्रेट, कपड़े, स्टाइल, स्टिकर, कॉमिक वग़ैरह) में चलते हैं, कभी ख़त्म नहीं होते।"))
       : await W.buySheet("studio", tr("Studio credits", "स्टूडियो क्रेडिट"),
         tr("Each credit makes one AI portrait. Credits never expire.", "हर क्रेडिट से एक AI पोर्ट्रेट बनता है। क्रेडिट कभी ख़त्म नहीं होते।"));
     if (r) { toast(tr("Payment confirmed. Credits added.", "पेमेंट पक्का हुआ। क्रेडिट जुड़ गए।")); await refreshCredits(); }
@@ -153,23 +328,32 @@
     if (!state.photo) { toast(tr("Choose a photo first.", "पहले फ़ोटो चुनें।")); $("s-upload").scrollIntoView({ behavior: "smooth" }); return; }
     if (!$("consent").checked) { toast(tr("Please tick the permission box.", "कृपया अनुमति वाला बॉक्स चुनें।")); return; }
     const list = PRODUCT?.multi ? STY.map((x) => x[0]).filter((id) => state.picks.has(id)) : [state.style];
-    if (!list.length) { toast(tr("Pick at least one place.", "कम से कम एक जगह चुनें।")); return; }
+    if (!list.length) { toast(APP ? tr("Pick at least one.", "कम से कम एक चुनें।") : tr("Pick at least one place.", "कम से कम एक जगह चुनें।")); return; }
+    if (APP) {
+      const F = state.fields, nm = String(F.names || "").trim();
+      if (list.includes("own") && !state.photo2) { toast(tr("Add the photo of the outfit first.", "पहले कपड़ों की फ़ोटो जोड़ें।")); return; }
+      if (APP.app === "styles" && list.some((x) => x === "poster" || x === "magazine") && !nm) { toast(tr("Add your names: they go on the poster and the cover.", "अपने नाम लिखें: वे पोस्टर और कवर पर जाते हैं।")); $("s-fields")?.scrollIntoView({ behavior: "smooth" }); return; }
+      if (APP.app === "comic" && String(F.story || "").trim().length < 20) { toast(tr("Write a few lines of your story first.", "पहले अपनी कहानी की कुछ लाइनें लिखें।")); $("s-fields")?.scrollIntoView({ behavior: "smooth" }); return; }
+    }
+    const each = APP?.credits || 1, need = each * list.length;
     let c = await W.credits();
-    if (!((c.studio || 0) >= list.length)) {
-      if (c.studio > 0 && PRODUCT?.multi) toast(tr(`You have ${c.studio} credits; this needs ${list.length}.`, `आपके पास ${c.studio} क्रेडिट हैं; इसमें ${list.length} लगेंगे।`), 5000);
+    if (!((c.studio || 0) >= need)) {
+      if (c.studio > 0 && (PRODUCT?.multi || each > 1)) toast(tr(`You have ${c.studio} credits; this needs ${need}.`, `आपके पास ${c.studio} क्रेडिट हैं; इसमें ${need} लगेंगे।`), 5000);
       if (!(await buy())) return;
       c = await W.credits();
     }
-    const todo = list.slice(0, Math.max(1, c.studio || 0));
+    const todo = list.slice(0, Math.max(1, Math.floor((c.studio || 0) / each)));
     let done = 0;
     for (const style of todo) {
-      const label = todo.length > 1 ? tr(`Making photo ${done + 1} of ${todo.length}… up to a minute each`, `फ़ोटो ${done + 1} / ${todo.length} बन रही है… हर एक में एक मिनट तक`) : tr("Creating your photo… up to a minute", "फ़ोटो बन रही है… एक मिनट तक");
+      const label = each > 1 ? (APP.stickers ? tr("Drawing your 12 stickers… up to 2 minutes", "आपके 12 स्टिकर बन रहे हैं… 2 मिनट तक") : tr("Drawing your comic… up to 2 minutes", "आपकी कॉमिक बन रही है… 2 मिनट तक")) : todo.length > 1 ? tr(`Making photo ${done + 1} of ${todo.length}… up to a minute each`, `फ़ोटो ${done + 1} / ${todo.length} बन रही है… हर एक में एक मिनट तक`) : tr("Creating your photo… up to a minute", "फ़ोटो बन रही है… एक मिनट तक");
       if (btn.disabled && btn.querySelector(".spin")) btn.lastChild.textContent = label; else W.busy(btn, true, label);
       try {
-        const r = await W.api("studio", { body: { pass: W.getPass(), image: state.photo, task: state.task, style, subject: state.subject, consent: true } });
+        const body = APP ? { pass: W.getPass(), app: APP.app, image: state.photo, consent: true, choices: appChoices(style), ...(style === "own" ? { image2: state.photo2 } : {}) }
+          : { pass: W.getPass(), image: state.photo, task: state.task, style, subject: state.subject, consent: true };
+        const r = await W.api("studio", { body });
         state.result = r.image; done++;
         showResult(r, style);
-        W.track("studio_generated", { task: state.task, style, product: document.body.dataset.product || "studio" });
+        W.track("studio_generated", { task: APP ? APP.app : state.task, style, product: document.body.dataset.product || "studio" });
       } catch (e) {
         W.busy(btn, false);
         if (e.data?.needCredits) { await buy(); break; }
@@ -180,11 +364,20 @@
     W.busy(btn, false); goLabel(); refreshCredits();
   }
 
+  function appChoices(style) {
+    const ch = { [APP.key]: style, who: state.subject };
+    for (const f of APP.fields || []) if (f.type !== "photo") ch[f.id] = f.type === "multi" ? [...state.fields[f.id]] : state.fields[f.id];
+    return ch;
+  }
+
   function showResult(r, style) {
     $("after").src = r.image; $("before").src = state.photo;
+    const cmp = !APP || APP.compare; // before/after only where the frame stays the same
+    $("ba-before").hidden = !cmp; $("ba-range").hidden = !cmp;
+    if (r.grid && APP?.stickers) cutStickers(r.image, r.grid).catch(() => toast(tr("Couldn't cut the stickers. Download the sheet instead.", "स्टिकर काट नहीं पाए। पूरी शीट डाउनलोड करें।")));
     const sync = () => { $("ba-before").style.width = $("ba-range").value + "%"; $("before").style.height = $("after").clientHeight + "px"; $("before").style.width = $("after").clientWidth + "px"; };
     $("after").onload = sync; $("ba-range").oninput = sync; window.addEventListener("resize", sync);
-    const by = r.provider === "gemini" ? "Google Gemini" : r.provider === "openai" ? "OpenAI" : "an AI image model";
+    const by = r.provider === "gemini" ? "Google Gemini" : r.provider === "openai" ? "OpenAI" : r.provider === "fal" ? "Google Nano Banana Pro" : "an AI image model";
     $("result-label").textContent = tr(`AI-generated with ${by}. Slide to compare with your original.`, `${by} से AI द्वारा बनाया गया। असली फ़ोटो से तुलना के लिए स्लाइड करें।`);
     $("result").hidden = false;
     const gal = $("gallery");
@@ -197,6 +390,73 @@
     }
     if (W.SM && !$("fup")) { const u = W.filmUpsell(document.body.dataset.product || "portraits"); if (u) { u.id = "fup"; $("result").append(u); } }
     $("result").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // ---------- stickers: the AI draws 12 on one green sheet; the phone cuts them out (green made see-through,
+  // each one trimmed and centred on a 512 x 512 square, WhatsApp's sticker size) ----------
+  async function cutStickers(src, [cols, rows]) {
+    const img = await W.loadImage(src);
+    const cw = img.width / cols, ch = img.height / rows, out = [];
+    const webp = document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp");
+    for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) {
+      const c = document.createElement("canvas"), w = Math.round(cw), h = Math.round(ch);
+      c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.drawImage(img, Math.round(cI * cw), Math.round(rI * ch), w, h, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), p = d.data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let i = 0; i < p.length; i += 4) {
+        const R = p[i], G = p[i + 1], B = p[i + 2], m = Math.max(R, B);
+        const green = G - m; // how much greener than it is red or blue
+        if (green > 60) p[i + 3] = 0;
+        else if (green > 25) { p[i + 3] = Math.round(255 * (60 - green) / 35); p[i + 1] = m; }
+        else if (green > 0) p[i + 1] = m; // take the green tint off the edges
+        if (p[i + 3] > 24) { const px = (i / 4) % w, py = (i / 4 / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      }
+      if (x1 < 0) continue;
+      x.putImageData(d, 0, 0);
+      const S = 512, pad = 16, bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min((S - pad * 2) / bw, (S - pad * 2) / bh);
+      const o = document.createElement("canvas"); o.width = S; o.height = S;
+      o.getContext("2d").drawImage(c, x0, y0, bw, bh, (S - bw * k) / 2, (S - bh * k) / 2, bw * k, bh * k);
+      out.push(await new Promise((res) => o.toBlob(res, webp ? "image/webp" : "image/png", 0.86)));
+    }
+    showStickers(out, webp ? "webp" : "png");
+  }
+  function showStickers(blobs, ext) {
+    let box = $("stickers");
+    if (!box) { box = el("div", { id: "stickers" }); $("result-label").after(box); }
+    const urls = blobs.map((b) => URL.createObjectURL(b));
+    const name = (i) => `shaadimovie-sticker-${String(i + 1).padStart(2, "0")}.${ext}`;
+    box.replaceChildren(
+      el("div", { class: "stk-grid" }, ...urls.map((u, i) => el("button", { type: "button", class: "stk", "aria-label": tr(`Sticker ${i + 1}`, `स्टिकर ${i + 1}`),
+        onclick: async () => { await W.shareImage(blobs[i], name(i), ""); } }, el("img", { src: u, alt: "" })))),
+      el("p", { class: "small muted" }, tr("Tap a sticker to save or send it.", "किसी स्टिकर को सेव करने या भेजने के लिए छुएँ।")),
+      el("button", { type: "button", class: "btn block", onclick: async () => {
+        W.download(new Blob([zip(await Promise.all(blobs.map(async (b, i) => [name(i), new Uint8Array(await b.arrayBuffer())])))], { type: "application/zip" }), "shaadimovie-stickers.zip");
+        W.track("studio_stickers_zip"); } }, tr(`Download all ${blobs.length} (ZIP)`, `सभी ${blobs.length} डाउनलोड करें (ZIP)`)),
+      el("details", { class: "small", style: "margin-top:10px" }, el("summary", {}, tr("How to use them on WhatsApp", "WhatsApp पर कैसे लगाएँ")),
+        el("ol", { style: "padding-left:1.2em;margin:8px 0 0" },
+          el("li", {}, tr("Save the stickers to your phone (tap one, or download all).", "स्टिकर फ़ोन में सेव करें (एक पर छुएँ, या सब डाउनलोड करें)।")),
+          el("li", {}, tr("In WhatsApp, open a chat, tap the sticker icon, then tap Create (+) and pick a sticker image. It's added to your stickers.", "WhatsApp में चैट खोलें, स्टिकर वाले आइकन पर छुएँ, फिर Create (+) दबाकर स्टिकर की फ़ोटो चुनें। वह आपके स्टिकर में जुड़ जाएगा।")),
+          el("li", {}, tr("To add all of them at once as a pack, use any sticker-maker app from the Play Store or App Store and import the photos.", "सब एक साथ पैक की तरह जोड़ने के लिए Play Store या App Store से कोई भी स्टिकर-मेकर ऐप लें और फ़ोटो जोड़ें।")))));
+    box.hidden = false; $("ba").hidden = true;
+  }
+  // the smallest ZIP that works: files stored as they are (stickers are already compressed)
+  function zip(files) {
+    const T = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+    const parts = [], dir = []; let off = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const [nm, data] of files) {
+      const n = new TextEncoder().encode(nm), c = crc(data);
+      const common = [...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(n.length), ...u16(0)];
+      const head = new Uint8Array([...u32(0x04034b50), ...common, ...n]);
+      parts.push(head, data);
+      dir.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off), ...n]));
+      off += head.length + data.length;
+    }
+    const size = dir.reduce((a, d) => a + d.length, 0);
+    return new Blob([...parts, ...dir, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(off), ...u16(0)])]);
   }
   const fileName = () => `${W.SM ? "shaadimovie" : "inkstreak"}-${PRODUCT?.file || "studio-portrait"}.jpg`;
   async function dataToBlob(url) { return (await fetch(url)).blob(); }

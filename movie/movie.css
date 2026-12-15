@@ -783,3 +783,6 @@ html[lang=ta] .hm h1{font-size:clamp(1rem,4.3vw,1.6rem)}
 
 .hx-tile .hm-std{font-size:15px;white-space:nowrap;top:7%}
 .hx-tile .hm-std small{font-size:9px}
+.hx-tile.w{flex-basis:84%;max-width:440px;aspect-ratio:4/3}
+.hx-tile.w img{object-fit:contain;background:#FAF3E8}
+.hm-note{text-align:center;font-size:var(--fs-xs);color:var(--c-ink-3,#777);margin:var(--sp-4) 0 0}
