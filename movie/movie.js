@@ -2342,10 +2342,21 @@
   // How each product arrives, next to its price (true for each: photos are made on screen in about a minute and
   // emailed via the order page; the video apps take minutes and are emailed when ready; see receipts.js).
   if (HOME) {
-    const DL = { instant: ["⚡ Instant Download | Photo Frame Ready", "⚡ तुरंत डाउनलोड | फ़्रेम करने लायक़", "⚡ Instant Download | Frame karne laayak"], card: ["⚡ Instant Download", "⚡ तुरंत डाउनलोड", "⚡ Instant Download"], minutes: ["⏱ Ready in minutes · email when done", "⏱ कुछ मिनट में · बनते ही ईमेल", "⏱ Kuch minute mein · bante hi email"] };
-    const KIND = { prewedding: "instant", portraits: "instant", stickers: "instant", comic: "instant", outfits: "instant", styles: "instant", angles: "instant", background: "instant", invitephoto: "instant", photofix: "instant", cards: "card", reel: "minutes", clip: "minutes", tape: "minutes" };
+    const I = (en, hi, hg) => [`⚡ Instant Download | ${en}`, `⚡ तुरंत डाउनलोड | ${hi}`, `⚡ Instant Download | ${hg}`];
+    const frame = I("Photo Frame Ready", "फ़्रेम करने लायक़", "Frame karne laayak");
+    const minutes = ["⏱ Ready in minutes · email when done", "⏱ कुछ मिनट में · बनते ही ईमेल", "⏱ Kuch minute mein · bante hi email"];
+    const DL = {
+      prewedding: frame, portraits: frame, styles: frame, background: frame,
+      stickers: I("WhatsApp Sticker Ready", "WhatsApp स्टिकर तैयार", "WhatsApp sticker ready"),
+      comic: I("Share & Print Ready", "शेयर और प्रिंट के लिए तैयार", "Share aur print ke liye ready"),
+      outfits: I("See It Before You Buy", "ख़रीदने से पहले देखें", "Khareedne se pehle dekhein"),
+      angles: I("Album Ready", "एल्बम के लिए तैयार", "Album ke liye ready"),
+      invitephoto: I("Invite Ready", "निमंत्रण के लिए तैयार", "Invite ke liye ready"),
+      photofix: I("Status & Print Ready", "स्टेटस और प्रिंट के लिए तैयार", "Status aur print ke liye ready"),
+      cards: ["⚡ Instant Download", "⚡ तुरंत डाउनलोड", "⚡ Instant Download"], reel: minutes, clip: minutes, tape: minutes,
+    };
     HOME.querySelectorAll(".hx-meta [data-views]").forEach((n) => {
-      const d = DL[KIND[n.dataset.views]];
+      const d = DL[n.dataset.views];
       if (d) n.parentElement.after(el("small", { class: "hx-dl", "data-hi": d[1], "data-hg": d[2] }, T(d[0], d[1], d[2])));
     });
   }

@@ -810,9 +810,17 @@
     return box;
   }
 
+  // What each photo page's results are good for, said next to "Instant Download" in the pack sheet.
+  const READY = {
+    stickers: ["WhatsApp Sticker Ready", "WhatsApp स्टिकर तैयार"], comic: ["Share & Print Ready", "शेयर और प्रिंट के लिए तैयार"],
+    outfits: ["See It Before You Buy", "ख़रीदने से पहले देखें"], angles: ["Album Ready", "एल्बम के लिए तैयार"],
+    "invite-photo": ["Invite Ready", "निमंत्रण के लिए तैयार"], "photo-fix": ["Status & Print Ready", "स्टेटस और प्रिंट के लिए तैयार"],
+  };
+  const readyFor = () => READY[(location.pathname.match(/^\/(?:movie\/)?([a-z-]+)/) || [])[1]] || ["Photo Frame Ready", "फ़्रेम करने लायक़"];
   function payHow(delivery) {
+    const r = readyFor();
     return el("div", { class: "pay-how" },
-      el("p", {}, el("b", {}, "⚡ ", tr("Instant Download | Photo Frame Ready", "तुरंत डाउनलोड | फ़्रेम करने लायक़")), " ", delivery),
+      el("p", {}, el("b", {}, "⚡ ", tr(`Instant Download | ${r[0]}`, `तुरंत डाउनलोड | ${r[1]}`)), " ", delivery),
       el("p", {}, el("b", {}, "🔒 ", tr("Pay with Razorpay", "Razorpay से पेमेंट")), " ", tr("Tap a pack and Razorpay's secure payment window opens right here (UPI, card or netbanking). Once paid, you're back on this page with your photos unlocked.", "पैक पर टैप करते ही Razorpay की सुरक्षित पेमेंट विंडो यहीं खुलती है (UPI, कार्ड या नेटबैंकिंग)। पेमेंट होते ही आप इसी पेज पर लौटेंगे और फ़ोटो खुल जाएँगी।")));
   }
 
@@ -826,7 +834,7 @@
         note ? el("p", { class: "muted small" }, note) : null,
         SM ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
         !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
-        product === "studio" && SM ? payHow(tr("Each photo appears on screen in about a minute, in high resolution (2K) for printing and framing. It's saved to your order page, and we email you the receipt and the link.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, प्रिंट और फ़्रेम करने लायक़ हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।")) : null,
+        product === "studio" && SM ? payHow(readyFor()[0] === "Photo Frame Ready" ? tr("Each photo appears on screen in about a minute, in high resolution (2K) for printing and framing. It's saved to your order page, and we email you the receipt and the link.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, प्रिंट और फ़्रेम करने लायक़ हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।") : tr("Each one appears on screen in about a minute, in high resolution (2K). It's saved to your order page, and we email you the receipt and the link.", "हर एक लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।")) : null,
         product === "studio" && SM ? mail : null,
         product === "studio" && SM ? photoPacks(packs, cfg, status, (id) => buy(id, mail.value()), s0) :
         el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
