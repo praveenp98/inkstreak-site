@@ -104,7 +104,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .sheet .close{float:right;border:0;background:var(--ivory-2);width:36px;height:36px;border-radius:50%;font-size:1.2rem;cursor:pointer}
 .pack{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);margin:0 0 10px;font:inherit;cursor:pointer}
 .pack:hover{border-color:var(--gold)}
-.pack b{font-size:1.25rem;color:var(--maroon);font-family:var(--serif)}
+.pack b{font-size:1.3rem;color:var(--maroon);font-family:"Mukta",system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
 .pack.best{border-color:var(--gold);background:linear-gradient(180deg,var(--pack-best),var(--paper))}
 .notice{background:var(--notice-bg);border:1px solid var(--gold-soft);border-radius:12px;padding:12px 14px;font-size:.92rem;color:var(--ink-2)}
 .notice.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
@@ -150,23 +150,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 /* Shaadi Movie photo packs: fanned sample pictures, photo count, what it is enough for, price per photo.
    Cards pop in one after another; a tap presses in, the chosen one glows while Razorpay opens. */
 .ppk-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.ppk{position:relative;display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:12px;width:100%;padding:14px 14px 14px 10px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;animation:ppk-in .42s cubic-bezier(.2,.9,.3,1.25) backwards;animation-delay:calc(var(--i) * 70ms);transition:transform .14s ease-out,border-color .2s,box-shadow .2s}
+.ppk{position:relative;display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px;width:100%;padding:14px 14px 14px 10px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;animation:ppk-in .42s cubic-bezier(.2,.9,.3,1.25) backwards;animation-delay:calc(var(--i) * 70ms);transition:transform .14s ease-out,border-color .2s,box-shadow .2s}
 .ppk:active{transform:scale(.97)}
 .ppk.best{border-color:var(--gold);background:linear-gradient(160deg,#FFF6E2,var(--paper) 60%);box-shadow:0 6px 18px rgba(184,137,58,.18)}
 .ppk.on{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(138,29,48,.15)}
 .ppk[disabled]{opacity:.55;cursor:default}
 .ppk-tag{position:absolute;top:-9px;right:14px;font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:#232F3E;color:#FFD27A;letter-spacing:.01em}
 .ppk-fan{position:relative;display:block;height:60px}
-.ppk-fan img{position:absolute;left:50%;top:2px;width:40px;height:54px;object-fit:cover;border-radius:7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transform:translateX(calc(-50% + var(--k) * 13px)) rotate(calc(var(--k) * 8deg));transition:transform .3s cubic-bezier(.2,.9,.3,1.3)}
-@media (hover:hover) and (pointer:fine){.ppk:hover{border-color:var(--gold)}.ppk:hover .ppk-fan img{transform:translateX(calc(-50% + var(--k) * 17px)) rotate(calc(var(--k) * 12deg))}}
-.ppk.on .ppk-fan img{transform:translateX(calc(-50% + var(--k) * 17px)) rotate(calc(var(--k) * 12deg))}
+.ppk-fan img{position:absolute;left:50%;top:2px;width:40px;height:54px;object-fit:cover;border-radius:7px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transform:translateX(calc(-50% + var(--k) * var(--step,13px))) rotate(calc(var(--k) * var(--tilt,8deg)));transition:transform .3s cubic-bezier(.2,.9,.3,1.3)}
+@media (hover:hover) and (pointer:fine){.ppk:hover{border-color:var(--gold)}.ppk:hover .ppk-fan img{transform:translateX(calc(-50% + var(--k) * var(--step,13px) * 1.3)) rotate(calc(var(--k) * var(--tilt,8deg) * 1.4))}}
+.ppk.on .ppk-fan img{transform:translateX(calc(-50% + var(--k) * var(--step,13px) * 1.3)) rotate(calc(var(--k) * var(--tilt,8deg) * 1.4))}
 .ppk-mid{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ppk-mid strong{font-size:1.12rem;line-height:1.2}
 .ppk-mid span{font-size:.84rem;line-height:1.35;color:var(--muted,#7a6a5a)}
 .ppk-price{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
-.ppk-price b{font-family:var(--serif);font-size:1.4rem;color:var(--maroon);line-height:1}
+.ppk-price b{font-family:"Mukta",system-ui,sans-serif;font-weight:600;font-size:1.45rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--maroon);line-height:1}
 .ppk-price small{font-size:.78rem;color:var(--muted,#7a6a5a);font-variant-numeric:tabular-nums}
 .ppk-price em{font-style:normal;font-size:.72rem;font-weight:700;color:#1E6B4A;background:#E9F6EF;border-radius:999px;padding:3px 7px;margin-top:2px}
+.pay-how{margin:10px 0 2px;padding:12px 14px;border-radius:14px;background:#F6F1E6;border:1px solid var(--line);font-size:.88rem;line-height:1.45}
+.pay-how p{margin:0}.pay-how p+p{margin-top:8px}
+.pay-how b{color:var(--ink)}
+.pay-mail{display:block;margin:10px 0 0;font-size:.86rem;color:var(--ink)}
+.pay-mail span{display:block;margin-bottom:4px;font-weight:600}
+.pay-mail input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
 @keyframes ppk-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ppk,.ppk-fan img{animation:none;transition:none}}
 

@@ -2341,6 +2341,16 @@
       n.textContent = `👁 ${s} ${T("views", "बार देखा गया", "views")}`; n.hidden = false;
     });
   }).catch(() => {});
+  // How each product arrives, next to its price (true for each: photos are made on screen in about a minute and
+  // emailed via the order page; the video apps take minutes and are emailed when ready; see receipts.js).
+  if (HOME) {
+    const DL = { instant: ["⚡ Instant · on screen + email", "⚡ तुरंत · स्क्रीन पर + ईमेल", "⚡ Turant · screen par + email"], minutes: ["⏱ Ready in minutes · email when done", "⏱ कुछ मिनट में · बनते ही ईमेल", "⏱ Kuch minute mein · bante hi email"] };
+    const KIND = { prewedding: "instant", portraits: "instant", stickers: "instant", comic: "instant", outfits: "instant", styles: "instant", angles: "instant", background: "instant", invitephoto: "instant", photofix: "instant", cards: "instant", reel: "minutes", clip: "minutes", tape: "minutes" };
+    HOME.querySelectorAll(".hx-meta [data-views]").forEach((n) => {
+      const d = DL[KIND[n.dataset.views]];
+      if (d) n.parentElement.after(el("small", { class: "hx-dl", "data-hi": d[1], "data-hg": d[2] }, T(d[0], d[1], d[2])));
+    });
+  }
   // The collection's pictures move: sample films play while on screen, photos cross-fade, the website scrolls.
   // Videos load only when their card comes into view; nothing moves for reduced motion or data saver.
   if (HOME) (() => {

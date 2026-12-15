@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* The movie lives at shaadimovie.com; old inkstreak.app/movie links forward there, but only once
+   shaadimovie.com is really serving this site (checked with one tiny image), so nobody lands on a parking page. */
+if(/^(www\.)?inkstreak\.app$/.test(location.hostname)){var d=document.documentElement,show=function(){d.style.visibility=""};d.style.visibility="hidden";var i=new Image();i.onload=function(){location.replace("https://shaadimovie.com"+location.pathname.replace(/^\/movie(\/|$)/,"/")+location.search+location.hash)};i.onerror=show;setTimeout(show,2500);i.src="https://shaadimovie.com/movie/emoji/1f3ac.webp"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My orders | Shaadi Movie</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FBF6EC">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Shaadi Movie">
+<meta property="og:title" content="My orders | Shaadi Movie"><meta property="og:description" content="Your photos and orders on Shaadi Movie.">
+<meta property="og:image" content="https://shaadimovie.com/movie/brand/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="/movie/brand/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/movie/brand/favicon-192.png">
+<link rel="preload" href="/movie/fonts/mukta-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/movie/fonts/mukta-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/movie/fonts/rozha-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* Marathi, Bengali, Tamil: load that language's words before the page script runs. */
+try{var l=localStorage.getItem("ink-wedding-ui");if(/^(mr|bn|ta)$/.test(l||"")){document.documentElement.lang=l;document.write('<script src="/movie/i18n/'+l+'.js"><\/script>')}}catch(e){}</script>
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/movie/movie.css">
+<style>
+.st{padding:26px 20px 60px}
+.st h1{font-size:clamp(2rem,8vw,3rem);margin:6px 0 6px;font-family:var(--font-display);font-weight:400;line-height:1.3;color:var(--c-text)}
+.st h2{font-size:1.2rem;margin:26px 0 10px}
+.shimmer{background:linear-gradient(90deg,var(--c-text-2) 0%,var(--c-text-2) 40%,var(--c-gold-deep) 50%,var(--c-text-2) 60%,var(--c-text-2) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 2.2s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.shimmer{animation:none;color:var(--c-text-2);background:none}}
+.loading-film{margin:40px 0;font-size:1.15rem;font-weight:600;text-align:center}
+.or-left{display:flex;gap:14px;align-items:center;padding:16px;border-radius:16px;border:1px solid var(--c-line);background:var(--c-soft);margin:16px 0}
+.or-left b{font-size:2.2rem;line-height:1;font-family:var(--font-display);font-weight:400;color:var(--c-accent)}
+.or-left span{color:var(--c-text-2)}
+.or-left .btn{margin-left:auto;white-space:nowrap}
+.or-pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.or-pics a{display:block;border-radius:10px;overflow:hidden;background:var(--c-soft);aspect-ratio:3/4}
+.or-pics img{width:100%;height:100%;object-fit:cover;display:block}
+.or-list{list-style:none;padding:0;margin:0}
+.or-list li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--c-line);font-size:.98rem}
+.or-list li small{display:block;color:var(--c-text-2)}
+.or-list a{color:var(--c-accent);font-weight:600}
+</style>
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="9b0f96f4-a4f7-4e36-b983-f07b50092b45"></script>
+</head>
+<body class="cine">
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/"><svg class="lic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/><path d="M10.5 11.5v5l4-2.5z"/></svg><span>Shaadi Movie</span></a>
+  <button class="lang-toggle" type="button">हिंदी</button>
+  <a class="wa-help" aria-label="Email us" data-mail-help href="mailto:shaadimovieai@gmail.com?subject=Shaadi%20Movie%20question"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Email us</span></a>
+</div></header>
+<main class="wrap narrow st" id="ord"><p class="loading-film" role="status"><span class="shimmer">Loading your orders…</span></p></main>
+<footer class="wfoot"><div class="wrap row"><span>© Shaadi Movie</span><nav><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a href="/shipping/">Delivery</a><a href="/contact/">Contact</a><a href="https://www.instagram.com/shaadimovie/" rel="me noopener" target="_blank">Instagram</a><a class="wa-help" aria-label="Email us" data-mail-help href="mailto:shaadimovieai@gmail.com?subject=Shaadi%20Movie%20question"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Email us</span></a></nav></div></footer>
+<script src="/wedding/common.js"></script>
+<script src="/movie/orders/orders.js"></script>
+</body>
+</html>
