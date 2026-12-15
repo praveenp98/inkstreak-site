@@ -692,7 +692,7 @@
     if (s.write) out.push(list._write = writeBox(s, state.picks[s.id] === OTHER));
     if (s.top) out.push(el("p", { class: "top-links" },
       HERO.on() && HERO.full() ? el("button", { type: "button", class: "linkish", onclick: () => { track("movie_sample_play", { from: "first" }); playSample(HERO.fullFile, HERO.loop, HERO.cap()); } }, T("▶ Watch a sample film", "▶ सैंपल फ़िल्म देखें", "▶ Sample film dekhein")) : null,
-      el("button", { type: "button", class: "linkish", onclick: () => close() }, T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai"))));
+      el("button", { type: "button", class: "linkish", onclick: () => close() }, HOME ? T("← See everything we make", "← हमारी सारी चीज़ें देखें", "← Hamari saari cheezein dekhein") : T("Prices and how it works", "कीमत और कैसे बनती है", "Price aur kaise banti hai"))));
     return out;
   }
   function chips(key, list, onPick, label) {

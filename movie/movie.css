@@ -713,8 +713,6 @@ html[lang=ta] .hm h1{font-size:clamp(1rem,4.3vw,1.6rem)}
 .hm-card b{font-size:var(--fs-md);line-height:var(--lh-tight)}
 .hm-card>span:not(.hm-img):not(.btn){color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.35}
 .hm-card:active,.hm-film:active{transform:scale(.98)}
-.hm-more{text-align:center;margin:var(--sp-5) 0 0}
-.hm-more a{color:var(--c-accent)}
 @media (min-width:720px){.hm-grid{grid-template-columns:repeat(3,1fr)}}
 @media (hover:hover) and (pointer:fine){.hm-card:hover,.hm-film:hover{border-color:var(--c-accent)}}
 .hm-names{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Rozha One",var(--font-ui);font-size:var(--fs-lg);line-height:1.1;color:var(--c-accent)}
