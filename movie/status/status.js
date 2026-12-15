@@ -234,7 +234,6 @@
     const n = ORDER[m.status];
     const names = `${m.names.bride} & ${m.names.groom}`;
     const link = location.href;
-    if (m.invite?.credit) try { localStorage.setItem("sm-invite", JSON.stringify({ id, key: h.get("key"), at: Date.now() })); } catch {} // its credit, for a film ordered on this phone
     const parts = m.invite ? [el("span", { class: "eyebrow" }, W.tr("Our video invite", "हमारा वीडियो निमंत्रण")), el("h1", {}, names)] : [
       el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")),
       el("h1", {}, m.title || names),
@@ -324,18 +323,17 @@
 
   // ---------- an extra they can add before the film is made: an original song sung about them ----------
   // ---------- a video invite's page: the full film, with what they paid for the invite taken off ----------
+  // A paid video invite's page: the full film, offered (at its normal price; the invite doesn't count toward it).
   function filmOffer(m) {
-    if (!m.invite?.credit) return null;
+    if (!m.invite || !m.paid) return null;
     const box = el("div", { class: "extra film-offer" });
-    const off = m.invite.credit;
-    const go = () => { W.track("movie_invite_upsell", { credit: off }); location.href = `${W.MOVIE_BASE}/#order`; };
+    const go = () => { W.track("movie_invite_upsell", {}); location.href = `${W.MOVIE_BASE}/#order`; };
     W.config().then((cfg) => {
-      const p = cfg.prices?.movie_45s?.rupees;
-      if (p) box.querySelector(".fo-eg").textContent = W.tr(`For example, the 45-second film is ₹${Math.max(1, p - off).toLocaleString("en-IN")} instead of ₹${p.toLocaleString("en-IN")}.`, `जैसे, 45 सेकंड की फ़िल्म ₹${p.toLocaleString("en-IN")} की जगह ₹${Math.max(1, p - off).toLocaleString("en-IN")} में।`);
+      const p = cfg.prices?.movie_30s?.rupees;
+      if (p) box.querySelector(".fo-eg").textContent = W.tr(`From ₹${p.toLocaleString("en-IN")} for 30 seconds.`, `30 सेकंड ₹${p.toLocaleString("en-IN")} से।`);
     }).catch(() => {});
     box.append(el("h3", {}, W.tr("Now make your full love-story film 🎬", "अब अपनी पूरी प्रेम कहानी की फ़िल्म बनवाइए 🎬")),
-      el("p", { class: "hint small" }, W.tr(`The ₹${off.toLocaleString("en-IN")} you paid for this invite comes off the film's price. Same photos, your story, for the sangeet screen or the family group.`, `इस निमंत्रण के लिए दिए ₹${off.toLocaleString("en-IN")} फ़िल्म के दाम से कम हो जाएँगे। वही फ़ोटो, आपकी कहानी, संगीत की स्क्रीन या फ़ैमिली ग्रुप के लिए।`),
-        " ", el("span", { class: "fo-eg" })),
+      el("p", { class: "hint small" }, W.tr("Same photos, your story, for the sangeet screen or the family group.", "वही फ़ोटो, आपकी कहानी, संगीत की स्क्रीन या फ़ैमिली ग्रुप के लिए।"), " ", el("span", { class: "fo-eg" })),
       el("button", { class: "btn block", type: "button", onclick: go }, W.tr("Make our film", "हमारी फ़िल्म बनवाइए")));
     return box;
   }

@@ -40,7 +40,6 @@ window.SM_I18N.mr = {
 "Video invite": "व्हिडिओ निमंत्रण",
 "20 seconds, to send your guests on WhatsApp": "20 सेकंद, पाहुण्यांना WhatsApp वर पाठवण्यासाठी",
 "3 scenes of you two, then your names, date and city": "तुम्हा दोघांचे 3 सीन, मग तुमची नावं, तारीख आणि शहर",
-"What you pay counts toward your full film later": "आता जे भराल ते पुढे पूर्ण फिल्मच्या किमतीत धरलं जाईल",
 "+2 scenes and a second chapter, for {0} more than 30 seconds": "+2 सीन आणि दुसरा भाग, 30 सेकंदपेक्षा {0} जास्त देऊन",
 "⭐ Our pick": "⭐ आमची निवड",
 "Use {0}% off · pay {1}": "{0}% सूट वापरा · {1} भरा",
@@ -1258,4 +1257,7 @@ window.SM_I18N.mr = {
 "🎁 Your free HD posters": "🎁 तुमचे मोफत HD पोस्टर्स",
 "No watermark. They came free because you ordered within 24 hours of your First Look.": "वॉटरमार्कशिवाय. पहिल्या झलकेच्या 24 तासांत ऑर्डर केल्यामुळे मोफत.",
 "Sorry, your posters couldn't be made. We've been told and will send them by email.": "माफ करा, तुमचे पोस्टर्स बनू शकले नाहीत. आम्हाला कळलं आहे, आम्ही ते ईमेलवर पाठवू.",
+"Ready in a few hours, one round of changes free": "काही तासांत तयार, एक बदलांची फेरी मोफत",
+"Same photos, your story, for the sangeet screen or the family group.": "त्याच फोटोंमधून, तुमची गोष्ट, संगीताच्या स्क्रीनसाठी किंवा फॅमिली ग्रुपसाठी.",
+"From ₹{0} for 30 seconds.": "30 सेकंदांसाठी ₹{0} पासून.",
 };

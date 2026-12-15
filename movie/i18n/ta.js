@@ -40,7 +40,6 @@ window.SM_I18N.ta = {
 "Video invite": "வீடியோ அழைப்பிதழ்",
 "20 seconds, to send your guests on WhatsApp": "20 வினாடி, விருந்தினர்களுக்கு WhatsApp-ல அனுப்ப",
 "3 scenes of you two, then your names, date and city": "நீங்க ரெண்டு பேரும் இருக்கும் 3 காட்சிகள், அப்புறம் உங்க பெயர்கள், தேதி, ஊர்",
-"What you pay counts toward your full film later": "இப்போ கட்டுறது, பின்னாடி உங்க முழு ஃபிலிம் விலையில் கழிக்கப்படும்",
 "+2 scenes and a second chapter, for {0} more than 30 seconds": "+2 காட்சிகள், இன்னொரு பாகம் — 30 வினாடியை விட {0} மட்டும் கூடுதல்",
 "⭐ Our pick": "⭐ எங்க பரிந்துரை",
 "Use {0}% off · pay {1}": "{0}% தள்ளுபடி பயன்படுத்துங்க · {1} கட்டுங்க",
@@ -1258,4 +1257,7 @@ window.SM_I18N.ta = {
 "🎁 Your free HD posters": "🎁 உங்கள் இலவச HD போஸ்டர்கள்",
 "No watermark. They came free because you ordered within 24 hours of your First Look.": "வாட்டர்மார்க் இல்லை. முதல் பார்வையின் 24 மணி நேரத்தில் ஆர்டர் செய்ததால் இலவசம்.",
 "Sorry, your posters couldn't be made. We've been told and will send them by email.": "மன்னிக்கவும், உங்கள் போஸ்டர்களை உருவாக்க முடியவில்லை. எங்களுக்குத் தெரியும், மின்னஞ்சலில் அனுப்புவோம்.",
+"Ready in a few hours, one round of changes free": "சில மணி நேரத்தில் தயார், ஒரு முறை மாற்றங்கள் இலவசம்",
+"Same photos, your story, for the sangeet screen or the family group.": "அதே புகைப்படங்கள், உங்கள் கதை, சங்கீத் திரைக்கோ குடும்ப குழுவுக்கோ.",
+"From ₹{0} for 30 seconds.": "30 வினாடிகளுக்கு ₹{0} முதல்.",
 };
