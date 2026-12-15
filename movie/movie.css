@@ -339,7 +339,8 @@ body.cine{--c-bg:#FBF6EC;--c-paper:#FFFDF8;--c-soft:#F4EBDA;--c-line:#E6D9C2;--c
 .cine .wz-body h2{font-size:var(--fs-xl)}
 .cine h3{line-height:1.3}
 .lic{display:inline-block;vertical-align:-.18em;flex:none}
-.cine .btn{background:var(--c-gold);color:var(--c-on-gold);border-radius:14px}
+.cine .btn{background:linear-gradient(180deg,#B0283F,#8A1D30);color:#fff;border-radius:14px;box-shadow:0 4px 12px rgba(138,29,48,.28)}
+.cine .gp .btn{background:var(--c-gold);color:#1F1416;box-shadow:none}
 @media (hover:hover) and (pointer:fine){.cine .btn:hover{background:var(--c-gold-deep);color:var(--c-on-gold)}}
 .cine .btn.ghost{background:var(--c-paper);color:var(--c-accent);border:1.5px solid var(--c-accent)}
 @media (hover:hover) and (pointer:fine){.cine .btn.ghost:hover{background:var(--c-accent-soft)}}
@@ -347,7 +348,7 @@ body.cine{--c-bg:#FBF6EC;--c-paper:#FFFDF8;--c-soft:#F4EBDA;--c-line:#E6D9C2;--c
 @media (hover:hover) and (pointer:fine){.cine .btn.wa:hover{background:var(--c-wa-press)}}
 .cine .btn.wa.ghost{background:var(--c-paper);color:var(--c-wa-press);border:1.5px solid var(--c-wa)}
 .cine .btn .lic{margin-right:var(--sp-1)}
-.cine .btn .spin{border-color:rgba(42,26,22,.2);border-top-color:var(--c-on-gold)}
+.cine .btn .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}
 .m-lang button[aria-pressed=true]{background:var(--c-accent);color:#FBF6EC}
 .wa-help{border-radius:14px}
 .wa-help svg{color:currentColor}
@@ -432,16 +433,17 @@ html:lang(hi) .hero3 .eyebrow{letter-spacing:0;text-transform:none;font-size:var
    stop the browser's grey tap flash, double-tap delay and long-press text selection on controls. */
 html{-webkit-tap-highlight-color:transparent}
 @media (hover:none),(pointer:coarse){
-  .cine .btn:hover{background:var(--c-gold);color:var(--c-on-gold);transform:none}
+  .cine .btn:hover{background:linear-gradient(180deg,#B0283F,#8A1D30);color:#fff;transform:none}
   .cine .btn.ghost:hover{background:var(--c-paper);color:var(--c-accent)}
   .cine .btn.wa:hover{background:var(--c-wa);color:#fff}
   .cine .btn.wa.ghost:hover{background:var(--c-paper);color:var(--c-wa-press)}
-  .gp .btn:hover{background:var(--c-gold);color:#1F1416}
+  .cine .gp .btn:hover{background:var(--c-gold);color:#1F1416}
   .gp .btn.ghost:hover{background:transparent;color:#FBF6EC}
 }
 .cine button,.cine .btn,.cine a,.cine [role=button],.cine label{touch-action:manipulation}
 .cine button,.cine .btn,.cine .pick,.cine .chip,.cine .dots,.m-lang{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.cine .btn:active{background:var(--c-gold-deep)}
+.cine .btn:active{background:#7A1F2B}
+.cine .gp .btn:active{background:var(--c-gold-deep)}
 .cine .btn.ghost:active,.cine .btn.wa.ghost:active{background:var(--c-accent-soft)}
 .cine .btn.wa:active{background:var(--c-wa-press)}
 .gp .btn.ghost:active{background:rgba(251,246,236,.12)}
@@ -688,8 +690,9 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .stuck-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-text-2);cursor:pointer}
 
 /* Home: a collection of every product. The film is the big card; the rest sit two to a row on a phone. */
-.hm{padding:var(--sp-5) var(--sp-4) var(--sp-6)}
-.hm h1{margin:0 0 var(--sp-1)}
+.hm{padding:var(--sp-3) var(--sp-4) var(--sp-6)}
+.hm h1{margin:0 0 var(--sp-1);font-size:clamp(1.25rem,5.4vw,1.9rem);line-height:1.45}
+html[lang=ta] .hm h1{font-size:clamp(1rem,4.3vw,1.6rem)}
 .hm>.muted{margin:0 0 var(--sp-4)}
 .hm-img{position:relative;display:block;overflow:hidden;border-radius:var(--r-md);background:var(--c-soft)}
 .hm-img img{display:block;width:100%;height:100%;object-fit:cover}
@@ -704,8 +707,11 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
 .hm-card{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-2) var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-lg);text-decoration:none;color:inherit;background:var(--c-bg);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease-out}
 .hm-card .hm-img{aspect-ratio:4/5;margin-bottom:var(--sp-1)}
+.hm-kind{font-family:"Rozha One",var(--font-ui);font-size:11px;letter-spacing:.1em;line-height:1;color:#8C6420}
+.hm-card .hm-go{margin-top:auto;min-height:40px;padding:8px 10px;font-size:var(--fs-sm);width:100%}
+.hm-card em{margin-bottom:var(--sp-1)}
 .hm-card b{font-size:var(--fs-md);line-height:var(--lh-tight)}
-.hm-card>span:not(.hm-img){color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.35}
+.hm-card>span:not(.hm-img):not(.btn){color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.35}
 .hm-card:active,.hm-film:active{transform:scale(.98)}
 .hm-more{text-align:center;margin:var(--sp-5) 0 0}
 .hm-more a{color:var(--c-accent)}
@@ -736,6 +742,6 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .moving .hm-scroll img{animation:hm-scroll 18s ease-in-out infinite alternate}
 @keyframes hm-scroll{0%,8%{transform:translateY(0)}92%,100%{transform:translateY(calc(-100% + 100cqh))}}
 /* Film-launch word on each product picture ("Har shaadi, ek blockbuster"); the product name below stays plain */
-.hm-tag{position:absolute;z-index:3;left:8px;top:8px;text-decoration:none;font-family:"Rozha One",var(--font-ui);font-size:var(--fs-xs);letter-spacing:.08em;line-height:1;padding:5px 9px 4px;border-radius:4px;background:var(--c-gold);color:var(--c-dark);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.hm-tag{position:absolute;z-index:3;left:8px;top:8px;text-decoration:none;font-family:"Rozha One",var(--font-ui);font-size:var(--fs-xs);letter-spacing:.02em;line-height:1;padding:5px 9px 4px;border-radius:4px;background:var(--c-gold);color:var(--c-dark);box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .hm-std{position:absolute;left:0;right:0;top:16%;display:flex;flex-direction:column;align-items:center;font-family:"Rozha One",var(--font-ui);font-size:var(--fs-md);line-height:1.15;color:#fff;text-shadow:0 1px 6px rgba(60,20,10,.55)}
 .hm-std small{font-family:var(--font-ui);font-size:var(--fs-xs);letter-spacing:.12em}

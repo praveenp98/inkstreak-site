@@ -1260,4 +1260,12 @@ window.SM_I18N.bn = {
 "Ready in a few hours, one round of changes free": "কয়েক ঘণ্টায় তৈরি, এক রাউন্ড বদল ফ্রি",
 "Same photos, your story, for the sangeet screen or the family group.": "একই ছবি, আপনাদের গল্প, সঙ্গীতের স্ক্রিন বা ফ্যামিলি গ্রুপের জন্য।",
 "From ₹{0} for 30 seconds.": "30 সেকেন্ড ₹{0} থেকে।",
+"★ Signature": "★ বিশেষ",
+"Start here": "এখান থেকে শুরু",
+"No shoot needed": "শুটের দরকার নেই",
+"New": "নতুন",
+"Gift for parents": "বাবা-মায়ের জন্য উপহার",
+"For WhatsApp": "WhatsApp-এর জন্য",
+"Before → After": "আগে → পরে",
+"Make it free →": "ফ্রিতে বানান →",
 };
