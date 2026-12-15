@@ -66,6 +66,7 @@
       ], "/create/", W.tr("Make a card", "कार्ड बनाएँ")),
       card("Studio", W.tr("AI wedding portraits", "AI शादी पोर्ट्रेट"), [
         row(W.tr("3 transformations", "3 फ़ोटो"), r("studio_3")),
+        row(W.tr("6 transformations (pre-wedding pack)", "6 फ़ोटो (प्री-वेडिंग पैक)"), r("studio_6")),
         row(W.tr("10 transformations", "10 फ़ोटो"), r("studio_10")),
         row(W.tr("25 transformations", "25 फ़ोटो"), r("studio_25")),
       ], "/studio/", W.tr("Open Studio", "Studio खोलें")),

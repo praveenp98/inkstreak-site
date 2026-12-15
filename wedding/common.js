@@ -32,9 +32,10 @@
     prices: {
       create_10: { product: "create", credits: 10, rupees: 49, label: "10 premium downloads" },
       create_30: { product: "create", credits: 30, rupees: 99, label: "30 premium downloads" },
-      studio_3: { product: "studio", credits: 3, rupees: 49, label: "3 photo transformations" },
-      studio_10: { product: "studio", credits: 10, rupees: 99, label: "10 photo transformations" },
-      studio_25: { product: "studio", credits: 25, rupees: 199, label: "25 photo transformations" },
+      studio_3: { product: "studio", credits: 3, rupees: 99, label: "3 photo transformations" },
+      studio_6: { product: "studio", credits: 6, rupees: 199, label: "6 photo transformations (pre-wedding pack)" },
+      studio_10: { product: "studio", credits: 10, rupees: 299, label: "10 photo transformations" },
+      studio_25: { product: "studio", credits: 25, rupees: 699, label: "25 photo transformations" },
       shaadi_premium: { product: "shaadi", tier: "premium", rupees: 499, label: "Premium wedding invitation" },
       shaadi_site: { product: "shaadi", tier: "microsite", rupees: 799, label: "Premium wedding microsite" },
     },
@@ -499,7 +500,13 @@
     const q = new URLSearchParams(location.search);
     q.delete("ink_order"); q.delete("ink_cancel");
     const back = extra.back || location.pathname + (q.toString() ? `?${q}` : "") + location.hash;
-    const order = await api("order", { body: { sku, pass: getPass(), ...extra, back, ads: ads.payload() } });
+    // Share and earn: a friend's code remembered from a link is tried on every purchase (the server ignores it where
+    // it doesn't apply), and the buyer's own credit is used when nothing else lowers the price.
+    const mine = myShare(), friend = rememberedCode();
+    const share = "code" in extra || extra.credit ? {} : { ...(friend && friend !== mine?.code ? { code: friend, autoCode: true } : {}), ...(mine ? { reward: { code: mine.code, key: mine.key } } : {}) };
+    const order = await api("order", { body: { sku, pass: getPass(), ...share, ...extra, back, ads: ads.payload() } });
+    if (order.rewardUsed) toast(tr(`₹${order.rewardUsed} of your share credit is used on this.`, `इस पर आपके शेयर क्रेडिट के ₹${order.rewardUsed} लग गए।`), 5000);
+    else if (order.shared && order.was > order.amount) toast(tr(`Your friend's code: ₹${order.was - order.amount} off.`, `आपके दोस्त का कोड: ₹${order.was - order.amount} की छूट।`), 5000);
     ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(order.amount || (cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
@@ -704,7 +711,42 @@
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&location=${encodeURIComponent(venue || "")}&details=${encodeURIComponent(details || "")}`;
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads };
+  // ---------- share and earn (api/wedding/reward.js) ----------
+  // A code from any link (?code=...) is remembered on this phone, the same place the film pages keep it.
+  const PARTNER_KEY = "sm-partner", SHARE_KEY = "sm-reward";
+  try {
+    const c = (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+    if (c) { const p = JSON.parse(localStorage.getItem(PARTNER_KEY) || "{}") || {}; localStorage.setItem(PARTNER_KEY, JSON.stringify({ ...p, code: c, at: Date.now() })); }
+  } catch {}
+  function rememberedCode() { try { return (JSON.parse(localStorage.getItem(PARTNER_KEY) || "{}") || {}).code || ""; } catch { return ""; } }
+  function myShare() { try { const r = JSON.parse(localStorage.getItem(SHARE_KEY) || "null"); return r?.code && r?.key ? r : null; } catch { return null; } }
+  /// Their own share code, for whatever they have with us: owner = { kind: "film"|"pass"|"site"|"lead", id, key }.
+  /// The box stays hidden until the server answers (and stays hidden if they have nothing paid yet).
+  function shareCard(owner) {
+    const box = el("div", { class: "extra sharecard", hidden: true, style: "text-align:center" });
+    api("reward", { body: owner }).then((r) => {
+      try { localStorage.setItem(SHARE_KEY, JSON.stringify({ code: r.code, key: r.key })); } catch {}
+      const R = r.rules, w = r.wallet;
+      const msg = tr(`We made ours on Shaadi Movie. Use my code ${r.code} for ${R.offPct}% off anything there: ${r.link}`, `हमने अपना Shaadi Movie पर बनवाया। मेरा कोड ${r.code} लगाइए, वहाँ हर चीज़ पर ${R.offPct}% की छूट: ${r.link}`);
+      const money = w.balance > 0
+        ? tr(`You have ₹${w.balance} credit. It's used by itself on your next purchase, on up to half of it.`, `आपके पास ₹${w.balance} का क्रेडिट है। यह अगली ख़रीद पर अपने-आप लगेगा, उसके आधे तक।`)
+        : w.pending > 0 ? tr(`₹${w.pending} credit is on its way: it unlocks ${R.waitDays} days after your friend's purchase.`, `₹${w.pending} का क्रेडिट आने वाला है: दोस्त की ख़रीद के ${R.waitDays} दिन बाद खुलेगा।`)
+        : tr("No credit yet. Credit can't be exchanged for cash.", "अभी कोई क्रेडिट नहीं। क्रेडिट को नकद में नहीं बदला जा सकता।");
+      box.replaceChildren(
+        el("h3", {}, tr("Share and earn", "शेयर करें, कमाएँ")),
+        el("p", { class: "hint small" }, tr(`Friends get ${R.offPct}% off anything on Shaadi Movie with your code. You get ${R.earnPct}% of what they pay as credit for your next purchase.`, `आपके कोड से दोस्तों को Shaadi Movie पर हर चीज़ पर ${R.offPct}% की छूट। वे जो देंगे, उसका ${R.earnPct}% आपको अगली ख़रीद के लिए क्रेडिट मिलेगा।`)),
+        el("p", { style: "font:700 1.5rem/1.2 ui-monospace,monospace;letter-spacing:.08em;margin:8px 0" }, r.code),
+        el("a", { class: "btn block", href: `https://wa.me/?text=${encodeURIComponent(msg)}`, target: "_blank", rel: "noopener", onclick: () => track("share_code_whatsapp", { kind: owner.kind }) }, tr("Send on WhatsApp", "WhatsApp पर भेजें")),
+        el("button", { class: "btn ghost block", type: "button", onclick: () => copy(r.link).then(() => { toast(tr("Link copied", "लिंक कॉपी हुआ")); track("share_code_copy", { kind: owner.kind }); }) }, tr("Copy my share link", "मेरा शेयर लिंक कॉपी करें")),
+        el("p", { class: "hint small" }, money),
+        ...(w.friends ? [el("p", { class: "hint small" }, tr(`${w.friends} purchase${w.friends === 1 ? "" : "s"} with your code so far.`, `अब तक आपके कोड से ${w.friends} ख़रीद।`))] : []));
+      box.hidden = false;
+      track("share_code_seen", { kind: owner.kind });
+    }).catch(() => {});
+    return box;
+  }
+
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, finishPurchase, ads, shareCard, rememberedCode };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });

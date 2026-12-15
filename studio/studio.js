@@ -66,6 +66,8 @@
     const c = await W.credits();
     line.replaceChildren(tr(`Studio credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर स्टूडियो क्रेडिट: ${c.studio || 0}`), " · ",
       el("a", { href: "#", onclick: (e) => { e.preventDefault(); buy(); } }, tr("Get credits", "क्रेडिट लें")));
+    // share and earn: once they've bought credits on this phone (the server checks), their own code shows here
+    if (W.getPass() && !document.getElementById("studio-share")) { const b = W.shareCard({ kind: "pass", id: W.getPass() }); b.id = "studio-share"; line.after(b); }
     return c;
   }
   async function buy() {

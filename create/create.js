@@ -149,6 +149,8 @@
     if (!W.getPass()) return;
     const c = await W.credits();
     $("credit-line").replaceChildren(c.create > 0 ? W.el("div", { class: "notice ok" }, W.tr(`★ You have ${c.create} premium downloads left.`, `★ आपके पास ${c.create} प्रीमियम डाउनलोड बाकी हैं।`)) : "");
+    // share and earn: once they've bought on this phone (the server checks), their own code shows here
+    if (!document.getElementById("create-share")) { const b = W.shareCard({ kind: "pass", id: W.getPass() }); b.id = "create-share"; $("credit-line").after(b); }
     return c;
   }
 

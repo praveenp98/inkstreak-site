@@ -182,6 +182,10 @@
     if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes", "approval"].includes(m.status) || m.final ? 60000 : 15000);
   }
 
+  // Share and earn: their own code (made once, kept on the page as it redraws).
+  let shareBox = null;
+  const shareMine = () => (shareBox ||= W.shareCard({ kind: "film", id, key }));
+
   function draw(m) {
     inviteMode = Boolean(m.invite);
     const n = ORDER[m.status];
@@ -214,7 +218,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        shareRow(m, names), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
+        shareRow(m, names), shareMine(), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(), refundBox(m));
       W.track("movie_watch");
@@ -249,7 +253,7 @@
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
     parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
-    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), adsBox());
+    if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), shareMine(), adsBox());
     if (m.paid) parts.push(refundBox(m));
     root.replaceChildren(...parts.filter(Boolean));
 

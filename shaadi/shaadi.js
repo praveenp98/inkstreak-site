@@ -368,7 +368,7 @@
         el("p", { class: "muted" }, W.formatDate(site.date, W.uiLang() === "hi" ? "hi" : "en"))),
       skipped ? el("div", { class: "notice", style: "margin-bottom:14px" }, W.tr(`${skipped} photo(s) weren't added because the free page holds ${site.limits?.photos ?? 3}. Upgrade below to add more.`, `${skipped} फ़ोटो नहीं जुड़ीं क्योंकि मुफ़्त पेज में ${site.limits?.photos ?? 3} फ़ोटो तक हैं। ज़्यादा के लिए अपग्रेड करें।`)) : null,
       fresh ? el("div", { style: "margin-bottom:14px" }, keyBox) : null,
-      shareSec, rsvpSec, guestSec, cardSec, photoSec, editSec, planSec, fresh ? null : el("div", { class: "step" }, keyBox), delSec));
+      shareSec, W.shareCard({ kind: "site", id: slug, key }), rsvpSec, guestSec, cardSec, photoSec, editSec, planSec, fresh ? null : el("div", { class: "step" }, keyBox), delSec));
     window.scrollTo(0, 0);
   }
 

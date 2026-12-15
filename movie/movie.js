@@ -1460,7 +1460,7 @@
       .catch(() => { img.src = src; box.style.setProperty("--shot-ar", state.format === "wide" ? "16/9" : "3/4"); box.append(el("span", { class: "ai" }, T("Made with AI", "AI से बनी", "AI se bani")), el("div", { class: "cap" }, el("b", {}, coupleNames()), el("span", {}, `${posterTitle()} · ${T("Coming soon", "जल्द आ रही है", "Jald aa rahi hai")}`))); });
     return box;
   }
-  // ---------- after the First Look: the clean HD posters (₹99) and the living poster (₹249) ----------
+  // ---------- after the First Look: the clean HD posters (₹249) and the living poster (₹349) ----------
   // The free First Look carries a big shaadimovie.com watermark. "Send it on WhatsApp" first offers the clean copy; the
   // watermarked one can still be shared (a small link). What they pay counts toward their film (server: order.js).
   const extraPrice = (sku, d) => cfg?.prices?.[sku]?.rupees || d;
@@ -1494,13 +1494,13 @@
         "Aapki free Pehli Jhalak ek preview hai. Saaf, HD wali bhejo. Yahan jo bhi doge, woh baad mein aapki film ke daam mein se kam ho jayega.")),
       extraCard("movie_look_hd", T("HD poster pack", "HD पोस्टर पैक", "HD poster pack"),
         T("This First Look in HD with no watermark, plus 2 more posters of the two of them in other styles. Ready in about a minute.", "यही पहली झलक HD में बिना वॉटरमार्क, साथ में दो और स्टाइल के 2 पोस्टर। लगभग एक मिनट में तैयार।", "Yahi Pehli Jhalak HD mein bina watermark, saath mein 2 aur styles ke 2 posters. Lagbhag ek minute mein ready."),
-        el("img", { src, alt: "", class: "xthumb" }), 99, el("div", { class: "xstyles" },
+        el("img", { src, alt: "", class: "xthumb" }), 249, el("div", { class: "xstyles" },
           el("img", { src: "/movie/samples/hdpack-bollywood.webp", alt: "", loading: "lazy", width: 48, height: 64 }),
           el("img", { src: "/movie/samples/hdpack-fairytale.webp", alt: "", loading: "lazy", width: 48, height: 64 }),
           el("span", {}, T("More styles, like these samples", "और स्टाइल, इन नमूनों जैसे", "Aur styles, in samples jaise")))),
       extraCard("movie_look_live", T("Living poster", "चलता-फिरता पोस्टर", "Living poster"),
         T("This First Look comes alive: a 5-second moving poster for WhatsApp status and Instagram. Ready in a few minutes. (The clip shown is a sample.)", "यही पहली झलक जीवंत: WhatsApp स्टेटस और Instagram के लिए 5 सेकंड का चलता पोस्टर। कुछ मिनट में तैयार। (दिखाई गई क्लिप एक नमूना है।)", "Yahi Pehli Jhalak zinda ho uthegi: WhatsApp status aur Instagram ke liye 5 second ka moving poster. Kuch minute mein ready. (Dikhayi gayi clip ek sample hai.)"),
-        vid, 249),
+        vid, 349),
       // next step up: their own wedding website (free to start; premium ₹499), opened in the same language
       married() ? null : el("a", { class: "xnext", href: `${W.PATHS.shaadi}?l=${cur === "hg" ? "en" : cur}`, onclick: () => track("movie_extra_website", {}) },
         el("b", {}, T("Wedding website for your guests", "मेहमानों के लिए शादी की वेबसाइट", "Guests ke liye shaadi ki website")),
@@ -1509,6 +1509,7 @@
         T("Share the preview with the watermark", "वॉटरमार्क वाला प्रीव्यू भेजें", "Watermark wala preview bhejo")));
   }
   // What they bought, with save and share buttons (asks the server again while it's being made)
+  let leadShare = null;
   function extrasView(redraw) {
     if (!extras || (!extras.hd && !extras.live)) return null;
     const box = el("div", { class: "xmade" });
@@ -1524,6 +1525,7 @@
         : extras.live.status === "failed" ? el("div", { class: "notice bad" }, T("Sorry, your living poster couldn't be made. We've been told and will refund you.", "माफ़ कीजिए, आपका पोस्टर नहीं बन पाया। हमें पता चल गया है, हम पैसे लौटाएँगे।", "Maaf kijiye, aapka poster nahi ban paya. Humein pata chal gaya hai, hum paise lautayenge."))
         : making(T("Bringing your poster to life… a few minutes. You can carry on; it'll be here when you come back.", "आपका पोस्टर जीवंत हो रहा है… कुछ मिनट। आप आगे बढ़ सकते हैं, लौटने पर यहीं मिलेगा।", "Aapka poster zinda ho raha hai… kuch minute. Aap aage badh sakte hain, lautne pe yahin milega.")));
     box.append(el("p", { class: "hint small" }, T("What you paid comes off your film's price when you order it.", "जो आपने दिया, वह फ़िल्म ऑर्डर करते समय उसके दाम में से कम हो जाएगा।", "Jo aapne diya, woh film order karte waqt uske daam mein se kam ho jayega.")));
+    if (state.lead) box.append(leadShare ||= W.shareCard({ kind: "lead", id: state.lead })); // share and earn (made once, kept as this redraws)
     return box;
   }
 
@@ -2204,6 +2206,7 @@
   const begun = () => Boolean(state.picks.who || A.bride?.trim() || A.groom?.trim() || Object.keys(state.photos || {}).length || state.order);
   // The home page ("/" with no ad or deep link) is a collection of every product; the anniversary page has none.
   const HOME = document.getElementById("home");
+  let giftShown = false;
   function showHome() {
     HOME.hidden = false;
     document.getElementById("landing").hidden = true;
@@ -2214,6 +2217,14 @@
     const cont = HOME.querySelector("[data-home-continue]");
     if (cont) cont.hidden = !begun() || Boolean(document.querySelector(".mine-bar")); // a paid film has its own bar
     track("home_view", { lang: cur, ...adTags(), begun: begun() });
+    // came from a friend's share link: say so once (a toast, so nothing on the page moves)
+    const gift = W.rememberedCode();
+    if (gift && !giftShown) W.api(`code?code=${encodeURIComponent(gift)}`).then((r) => {
+      if (!r.shared || giftShown || HOME.hidden) return;
+      giftShown = true;
+      W.toast(T(`🎁 Your friend's code ${r.code}: ${r.offPct}% off anything here. It's added by itself when you pay.`, `🎁 आपके दोस्त का कोड ${r.code}: यहाँ हर चीज़ पर ${r.offPct}% की छूट। पेमेंट पर अपने-आप लग जाएगा।`, `🎁 Aapke dost ka code ${r.code}: yahan har cheez pe ${r.offPct}% off. Payment pe apne aap lag jayega.`), 7000);
+      track("home_friend_code", { code: r.code });
+    }).catch(() => {});
   }
   // The ad behind this visit (utm_* on the address, else the one saved on this phone), so home_view and home_pick
   // can be split by campaign and language.
@@ -2327,7 +2338,7 @@
     if (!err && ["order"].includes(STEPS[at]?.id) && !document.getElementById("wizard").hidden) show(at); drawTiers();
   });
 
-  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 699 } };
+  cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.
   const startStep = location.hash.slice(1);
   document.getElementById("wizard").hidden = true;
@@ -2359,7 +2370,7 @@
   W.config().then((c) => {
     cfg = c;
     // Older cached config without movie prices: fall back to the launch prices.
-    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 699 } }, cfg.prices);
+    cfg.prices = Object.assign({ movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 999 } }, cfg.prices);
     cfg.features = Object.assign({ movie: false }, cfg.features);
     applyLang();
   });

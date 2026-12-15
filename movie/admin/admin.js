@@ -349,7 +349,7 @@
     // What people did with their First Look (counted from Dec 15, 2026; numbers only, nothing about the person)
     const shareTable = (f, rows) => {
       if (!f.shares) return null;
-      const cols = [["shown", "Saw their First Look"], ["tap", "Tapped “Send on WhatsApp”"], ["sheet", "Saw ₹99/₹249 offer"], ["skip", "Chose free (watermark)"],
+      const cols = [["shown", "Saw their First Look"], ["tap", "Tapped “Send on WhatsApp”"], ["sheet", "Saw HD poster / living poster offer"], ["skip", "Chose free (watermark)"],
         ["shared", "Shared (picked an app)"], ["saved", "Saved picture to phone"], ["cancelled", "Closed share without sending"], ["failed", "Share error"], ["hd_shared", "Shared bought HD/living"], ["opened", "Opened a shared link"]];
       const cell = (v, b) => el("td", { style: `padding:2px 10px 2px 0;${b ? "font-weight:600" : ""}` }, v);
       const sum = (k) => f.shares.reduce((a, d) => a + (d[k] || 0), 0);
