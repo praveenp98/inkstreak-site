@@ -1227,4 +1227,6 @@ window.SM_I18N.bn = {
 "A royal bridal or couple portrait from your photo.": "আপনার ছবি থেকে রাজকীয় কনে বা দম্পতির পোর্ট্রেট।",
 "From ₹49": "₹49 থেকে",
 "How the film works, prices and questions": "ফিল্ম কীভাবে তৈরি হয়, দাম আর প্রশ্ন",
+"Your film is waiting": "আপনার ফিল্ম অপেক্ষা করছে",
+"Continue where you left off →": "যেখানে থেমেছিলেন, সেখান থেকে →",
 };

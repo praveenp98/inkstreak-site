@@ -1227,4 +1227,6 @@ window.SM_I18N.ta = {
 "A royal bridal or couple portrait from your photo.": "உங்கள் புகைப்படத்திலிருந்து ராஜ மணப்பெண் அல்லது தம்பதி உருவப்படம்.",
 "From ₹49": "₹49 முதல்",
 "How the film works, prices and questions": "படம் எப்படி உருவாகிறது, விலை மற்றும் கேள்விகள்",
+"Your film is waiting": "உங்கள் படம் காத்திருக்கிறது",
+"Continue where you left off →": "நிறுத்திய இடத்திலிருந்து தொடருங்கள் →",
 };

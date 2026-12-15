@@ -2201,6 +2201,7 @@
     if (!e.relatedTarget && e.clientY <= 0 && !document.getElementById("wizard").hidden) exitOffer();
   });
   let opened = false;
+  const begun = () => Boolean(state.picks.who || A.bride?.trim() || A.groom?.trim() || Object.keys(state.photos || {}).length || state.order);
   // The home page ("/" with no ad or deep link) is a collection of every product; the anniversary page has none.
   const HOME = document.getElementById("home");
   function showHome() {
@@ -2210,7 +2211,9 @@
     document.querySelector(".wfoot").hidden = false;
     window.scrollTo(0, 0);
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-    track("home_view", { lang: cur, ...adTags() });
+    const cont = HOME.querySelector("[data-home-continue]");
+    if (cont) cont.hidden = !begun();
+    track("home_view", { lang: cur, ...adTags(), begun: begun() });
   }
   // The ad behind this visit (utm_* on the address, else the one saved on this phone), so home_view and home_pick
   // can be split by campaign and language.
@@ -2269,6 +2272,11 @@
     a.href = u.pathname + u.search;
     a.addEventListener("click", () => { u.searchParams.set("l", cur); a.href = u.pathname + u.search; track("home_pick", { pick: a.dataset.homePick, lang: cur, ...adTags() }); });
   });
+  document.querySelectorAll("[data-home-continue]").forEach((b) => b.addEventListener("click", () => {
+    track("home_pick", { pick: "continue", lang: cur, ...adTags() });
+    history.pushState(null, "", `${location.search}#who`);
+    open("order"); // open() stops at the first step still unanswered
+  }));
   document.querySelectorAll("[data-home-film]").forEach((b) => b.addEventListener("click", () => {
     track("home_pick", { pick: "film", lang: cur, ...adTags() });
     history.pushState(null, "", `${location.search}#who`); // the phone's back button returns to the collection
@@ -2315,10 +2323,10 @@
   // Ads and deep links (utm_*, fbclid, ?for=, ?p=, ?s=, ?l=, ?ref=, ?code=, a #step) go straight to the film's first
   // question, as do visitors who already started a film here. Everyone else lands on the collection.
   const deepLink = [...urlQ.keys()].some((k) => /^utm_/.test(k) || ["fbclid", "gclid", "for", "p", "s", "l", "ref", "code"].includes(k));
-  const begun = Boolean(state.picks.who || A.bride?.trim() || A.groom?.trim() || Object.keys(state.photos || {}).length || state.order);
-  // ?home=1 always opens the collection (ads that land on every product, e.g. /?home=1&l=mr&utm_...).
+  // ?home=1 always opens the collection (ads that land on every product, e.g. /?home=1&l=mr&utm_...). Visitors who
+  // already started a film also land there, with a "continue" card on top.
   if (HOME && urlQ.get("home") === "1") showHome();
-  else if (HOME && !startStep && !deepLink && !forStart && !begun) showHome();
+  else if (HOME && !startStep && !deepLink && !forStart) showHome();
   else open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : forStart || "who");
   fetch("/movie/samples/manifest.json").then((r) => (r.ok ? r.json() : {})).then((m) => {
     samples = Object.assign(samples, m || {});

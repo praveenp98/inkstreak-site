@@ -1227,4 +1227,6 @@ window.SM_I18N.mr = {
 "A royal bridal or couple portrait from your photo.": "तुमच्या फोटोवरून शाही नववधू किंवा जोडप्याचं पोर्ट्रेट.",
 "From ₹49": "₹49 पासून",
 "How the film works, prices and questions": "फिल्म कशी बनते, किंमत आणि प्रश्न",
+"Your film is waiting": "तुमची फिल्म वाट पाहतेय",
+"Continue where you left off →": "जिथे थांबलात, तिथून पुढे →",
 };
