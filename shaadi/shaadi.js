@@ -94,7 +94,7 @@
         return el("button", { type: "button", class: "theme", "aria-pressed": String(d.theme === id), onclick: () => {
           if (locked) { W.toast(mode === "create" ? W.tr("Premium theme: create your page first, then upgrade to use it.", "प्रीमियम थीम: पहले पेज बनाइए, फिर अपग्रेड करके चुनिए।") : W.tr("Premium theme. Upgrade below to use it.", "प्रीमियम थीम। नीचे अपग्रेड करें।"), 4200); return; }
           d.theme = id; drawThemes(); save();
-        } }, Object.assign(el("i"), { style: `background:linear-gradient(160deg,${th.hero[0]},${th.hero[1]});box-shadow:inset 0 0 0 3px ${th.accent}55` }), locked ? el("span", { class: "lock" }, "🔒") : null, W.uiLang() === "hi" ? th.hi : th.en);
+        } }, Object.assign(el("i"), { style: `background:linear-gradient(160deg,${th.hero[0]},${th.hero[1]});box-shadow:inset 0 0 0 3px ${th.accent}55` }), locked ? el("span", { class: "lock" }, "🔒") : null, W.tr(th.en, th.hi));
       }));
     }
     drawThemes();
@@ -105,10 +105,10 @@
       const cap = cfg?.tiers?.free?.photos || 3;
       const slot = (role, label) => {
         const box = el("label", { class: "ph-slot" });
-        const draw = () => box.replaceChildren(
+        const draw = () => box.replaceChildren(...[
           el("input", { type: "file", accept: "image/*", hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { photos[role] = await W.shrinkImage(f, 1400, 0.82); draw(); } catch (err) { W.toast(err.message); } } }),
           photos[role] ? el("img", { src: photos[role], alt: "" }) : null,
-          photos[role] ? el("button", { type: "button", class: "x", onclick: (e) => { e.preventDefault(); photos[role] = null; draw(); } }, "×") : el("span", {}, el("b", {}, "+"), label));
+          photos[role] ? el("button", { type: "button", class: "x", onclick: (e) => { e.preventDefault(); photos[role] = null; draw(); } }, "×") : el("span", {}, el("b", {}, "+"), label)].filter(Boolean));
         draw(); return box;
       };
       const galRow = el("div", { class: "gal-row" });
