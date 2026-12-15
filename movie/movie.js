@@ -2201,7 +2201,19 @@
     if (!e.relatedTarget && e.clientY <= 0 && !document.getElementById("wizard").hidden) exitOffer();
   });
   let opened = false;
+  // The home page ("/" with no ad or deep link) is a collection of every product; the anniversary page has none.
+  const HOME = document.getElementById("home");
+  function showHome() {
+    HOME.hidden = false;
+    document.getElementById("landing").hidden = true;
+    document.getElementById("wizard").hidden = true;
+    document.querySelector(".wfoot").hidden = false;
+    window.scrollTo(0, 0);
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    track("home_view", { lang: cur });
+  }
   function open(stepId) {
+    if (HOME) HOME.hidden = true;
     document.getElementById("landing").hidden = true;
     document.getElementById("wizard").hidden = false;
     document.querySelector(".wfoot").hidden = true;
@@ -2210,7 +2222,10 @@
     const want = STEPS.findIndex((s) => s.id === stepId);
     show(want >= 0 && (firstMissing < 0 || want <= firstMissing) ? want : Math.max(0, firstMissing));
   }
-  function close() {
+  // Back from the first question: home when there is one; "about" links always open the details page.
+  function close(about) {
+    if (HOME && !about) return showHome();
+    if (HOME) HOME.hidden = true;
     document.getElementById("wizard").hidden = true;
     document.getElementById("landing").hidden = false;
     document.querySelector(".wfoot").hidden = false;
@@ -2237,7 +2252,16 @@
       el("button", { class: t.pick ? "btn block" : "btn ghost block", type: "button", onclick: () => { state.minutes = t.m; save(); open("who"); } }, T("Start", "शुरू करें", "Shuru karein")))));
   }
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => open("who")));
-  document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(); }));
+  document.querySelectorAll("[data-about]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); close(true); }));
+  document.querySelectorAll("[data-home]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); HOME ? showHome() : close(true); }));
+  document.querySelectorAll("[data-home-pick]").forEach((a) => a.addEventListener("click", () => track("home_pick", { pick: a.dataset.homePick, lang: cur })));
+  document.querySelectorAll("[data-home-film]").forEach((b) => b.addEventListener("click", () => {
+    track("home_pick", { pick: "film", lang: cur });
+    history.pushState(null, "", `${location.search}#who`); // the phone's back button returns to the collection
+    open("who");
+  }));
+  // Back from the wizard to the collection (the wizard keeps its step in the address with replaceState).
+  if (HOME) window.addEventListener("popstate", () => { if (!location.hash && HOME.hidden) showHome(); });
 
   // Partner links: shaadimovie.com/?ref=partnername&code=SHAADI10. Kept with the draft and recorded on the order.
   // Also kept on the phone under one key for both the wedding and the anniversary page ("sm-partner"), so a couple
@@ -2254,7 +2278,7 @@
   const startCode = linkCode || state.code || partner.code || "";
   if (startCode) applyCode(startCode, true).then((err) => {
     if (err && startCode === partner.code) { partner.code = ""; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
-    if (!err && ["order"].includes(STEPS[at]?.id)) show(at); drawTiers();
+    if (!err && ["order"].includes(STEPS[at]?.id) && !document.getElementById("wizard").hidden) show(at); drawTiers();
   });
 
   cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 699 } };
@@ -2274,10 +2298,15 @@
     state.picks.who = forWho; compile(whoStep); save(); forStart = "names";
     track("movie_for", { who: forWho });
   }
-  open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : forStart || "who");
+  // Ads and deep links (utm_*, fbclid, ?for=, ?p=, ?s=, ?l=, ?ref=, ?code=, a #step) go straight to the film's first
+  // question, as do visitors who already started a film here. Everyone else lands on the collection.
+  const deepLink = [...urlQ.keys()].some((k) => /^utm_/.test(k) || ["fbclid", "gclid", "for", "p", "s", "l", "ref", "code"].includes(k));
+  const begun = Boolean(state.picks.who || A.bride?.trim() || A.groom?.trim() || Object.keys(state.photos || {}).length || state.order);
+  if (HOME && !startStep && !deepLink && !forStart && !begun) showHome();
+  else open(startStep && STEPS.some((s) => s.id === startStep) ? startStep : forStart || "who");
   fetch("/movie/samples/manifest.json").then((r) => (r.ok ? r.json() : {})).then((m) => {
     samples = Object.assign(samples, m || {});
-    if (["who", "styles", "order"].includes(STEPS[at]?.id)) show(at);
+    if (["who", "styles", "order"].includes(STEPS[at]?.id) && !document.getElementById("wizard").hidden) show(at);
   }).catch(() => {});
   W.config().then((c) => {
     cfg = c;

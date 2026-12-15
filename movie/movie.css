@@ -683,3 +683,34 @@ details.more .extra{margin:0;border:0;padding:0;background:none}
 .stuck .chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .stuck .chip{min-height:40px;padding:6px 14px;font-size:var(--fs-sm)}
 .stuck-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-text-2);cursor:pointer}
+
+/* Home: a collection of every product. The film is the big card; the rest sit two to a row on a phone. */
+.hm{padding:var(--sp-5) var(--sp-4) var(--sp-6)}
+.hm h1{margin:0 0 var(--sp-1)}
+.hm>.muted{margin:0 0 var(--sp-4)}
+.hm-img{position:relative;display:block;overflow:hidden;border-radius:var(--r-md);background:var(--c-soft)}
+.hm-img img{display:block;width:100%;height:100%;object-fit:cover}
+.hm-img i{position:absolute;left:8px;top:8px;font-style:normal;font-size:var(--fs-xs);line-height:1;padding:4px 8px;border-radius:var(--r-pill);background:rgba(0,0,0,.55);color:var(--c-on-accent)}
+.hm-film{display:grid;grid-template-columns:min(42%,240px) 1fr;gap:var(--sp-4);align-items:center;width:100%;padding:var(--sp-3);margin:0 0 var(--sp-4);border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-soft);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hm-film .hm-img{aspect-ratio:9/14}
+.hm-txt{display:flex;flex-direction:column;gap:var(--sp-2)}
+.hm-txt b{font-size:var(--fs-lg);line-height:var(--lh-tight)}
+.hm-txt>span:not(.btn){color:var(--c-text-2);font-size:var(--fs-sm)}
+.hm em,.hm-txt em{font-style:normal;font-weight:600;color:var(--c-accent);font-size:var(--fs-sm)}
+.hm-txt .btn{margin-top:var(--sp-1);min-height:var(--tap);padding:10px 16px}
+.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.hm-card{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2) var(--sp-2) var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-lg);text-decoration:none;color:inherit;background:var(--c-bg);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease-out}
+.hm-card .hm-img{aspect-ratio:4/5;margin-bottom:var(--sp-1)}
+.hm-card b{font-size:var(--fs-md);line-height:var(--lh-tight)}
+.hm-card>span:not(.hm-img){color:var(--c-text-2);font-size:var(--fs-xs);line-height:1.35}
+.hm-card:active,.hm-film:active{transform:scale(.98)}
+.hm-more{text-align:center;margin:var(--sp-5) 0 0}
+.hm-more a{color:var(--c-accent)}
+@media (min-width:720px){.hm-grid{grid-template-columns:repeat(3,1fr)}}
+@media (hover:hover) and (pointer:fine){.hm-card:hover,.hm-film:hover{border-color:var(--c-accent)}}
+.hm-names{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Rozha One",var(--font-ui);font-size:var(--fs-lg);line-height:1.1;color:var(--c-accent)}
+.hm-names small{font-size:var(--fs-sm);color:var(--c-gold)}
+@media (max-width:719px){
+  .hm-grid .hm-card:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:42% 1fr;column-gap:var(--sp-3);align-content:center}
+  .hm-grid .hm-card:last-child:nth-child(odd) .hm-img{grid-row:1/span 3;margin:0}
+}

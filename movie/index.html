@@ -31,10 +31,39 @@ try{var q=new URLSearchParams(location.search),S={mh:"mr",wb:"bn",tn:"ta"},l=q.g
 </head>
 <body class="cine">
 <header class="wtop"><div class="wrap row">
-  <a class="wbrand" href="/" data-about><svg class="lic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/><path d="M10.5 11.5v5l4-2.5z"/></svg><span>Shaadi Movie</span></a>
+  <a class="wbrand" href="/" data-home><svg class="lic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/><path d="M10.5 11.5v5l4-2.5z"/></svg><span>Shaadi Movie</span></a>
   <div class="m-lang" role="group" aria-label="Language / भाषा" data-lang-switch></div>
   <a class="wa-help" aria-label="Email us" data-mail-help href="mailto:shaadimovieai@gmail.com?subject=Shaadi%20Movie%20question"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-hi="ईमेल करें" data-hg="Email karein">Email us</span></a>
 </div></header>
+
+<main id="home" hidden>
+  <div class="wrap narrow hm">
+    <h1 data-hi="आप क्या बनाना चाहेंगे?" data-hg="Aap kya banana chahenge?">What would you like to make?</h1>
+    <p class="muted" data-hi="आपकी शादी के लिए, आपकी फ़ोटो से। मुफ़्त में शुरू कीजिए।" data-hg="Aapki shaadi ke liye, aapki photo se. Free mein shuru kijiye.">For your shaadi, from your photos. Start free.</p>
+    <button class="hm-film" type="button" data-home-film>
+      <span class="hm-img"><img src="/movie/samples/hero.webp" alt="" width="540" height="960" fetchpriority="high"><i data-hi="AI सैंपल" data-hg="AI sample">AI sample</i></span>
+      <span class="hm-txt">
+        <b data-hi="शादी की फ़िल्म" data-hg="Shaadi ki film">Wedding film</b>
+        <span data-hi="आपकी प्रेम कहानी, 3D एनिमेटेड फ़िल्म में। सिर्फ़ 2 फ़ोटो से।" data-hg="Aapki love story, 3D animated film mein. Sirf 2 photo se.">Your love story as a 3D animated film. From 2 photos.</span>
+        <em data-hi="मुफ़्त पहली झलक · फ़िल्म ₹1,599 से" data-hg="Free Pehli Jhalak · film ₹1,599 se">Free First Look · film from ₹1,599</em>
+        <span class="btn" data-hi="मुफ़्त शुरू करें" data-hg="Free shuru karein">Start free</span>
+      </span>
+    </button>
+    <div class="hm-grid">
+      <a class="hm-card" href="/anniversary/" data-home-pick="anniversary"><span class="hm-img"><img src="/movie/samples/anniv-hero.webp" alt="" width="540" height="960" loading="lazy"><i data-hi="AI सैंपल" data-hg="AI sample">AI sample</i></span>
+        <b data-hi="सालगिरह की फ़िल्म" data-hg="Anniversary film">Anniversary film</b><span data-hi="उनके साथ के साल, एक फ़िल्म में। मम्मी-पापा के लिए तोहफ़ा।" data-hg="Unke saath ke saal, ek film mein. Mummy-papa ke liye gift.">Their years together, as a film. A gift for parents.</span><em data-hi="मुफ़्त पहली झलक" data-hg="Free Pehli Jhalak">Free First Look</em></a>
+      <a class="hm-card" href="/?p=invite" data-home-pick="invite"><span class="hm-img"><img src="/movie/home/invite.webp" alt="" width="360" height="640" loading="lazy"><i data-hi="AI सैंपल" data-hg="AI sample">AI sample</i></span>
+        <b data-hi="वीडियो निमंत्रण" data-hg="Video invite">Video invite</b><span data-hi="20 सेकंड का न्योता, आप दोनों के साथ, WhatsApp के लिए।" data-hg="20 second ka nyota, aap dono ke saath, WhatsApp ke liye.">A 20-second invite starring you two, for WhatsApp.</span><em>₹699</em></a>
+      <a class="hm-card" href="/website/" data-home-pick="website"><span class="hm-img"><img src="/movie/home/website.webp" alt="" width="360" height="645" loading="lazy"></span>
+        <b data-hi="शादी की वेबसाइट" data-hg="Shaadi ki website">Wedding website</b><span data-hi="फ़ंक्शन, जगह, RSVP और फ़ोटो, एक लिंक पर।" data-hg="Functions, venue, RSVP aur photos, ek link pe.">Events, venue, RSVP and photos on one link.</span><em data-hi="मुफ़्त" data-hg="Free">Free</em></a>
+      <a class="hm-card" href="/cards/" data-home-pick="cards"><span class="hm-img"><img src="/movie/home/cards.webp" alt="" width="360" height="645" loading="lazy"><span class="hm-names" aria-hidden="true">Kavya<small>&amp;</small>Nikhil</span></span>
+        <b data-hi="कार्ड" data-hg="Cards">Cards</b><span data-hi="न्योता, हल्दी, मेहंदी, शादी मुबारक, WhatsApp के लिए।" data-hg="Nyota, Haldi, Mehendi, Shaadi Mubarak, WhatsApp ke liye.">Invites, Haldi, Mehendi, Shaadi Mubarak, for WhatsApp.</span><em data-hi="मुफ़्त" data-hg="Free">Free</em></a>
+      <a class="hm-card" href="/portraits/" data-home-pick="portraits"><span class="hm-img"><img src="/movie/home/portraits.webp" alt="" width="360" height="482" loading="lazy"><i data-hi="AI सैंपल" data-hg="AI sample">AI sample</i></span>
+        <b data-hi="AI पोर्ट्रेट" data-hg="AI portraits">AI portraits</b><span data-hi="आपकी फ़ोटो से शाही दुल्हन या कपल पोर्ट्रेट।" data-hg="Aapki photo se royal dulhan ya couple portrait.">A royal bridal or couple portrait from your photo.</span><em data-hi="₹49 से" data-hg="₹49 se">From ₹49</em></a>
+    </div>
+    <p class="hm-more"><a href="#" data-about data-hi="फ़िल्म कैसे बनती है, कीमत और सवाल" data-hg="Film kaise banti hai, price aur sawaal">How the film works, prices and questions</a></p>
+  </div>
+</main>
 
 <main id="landing" hidden>
   <section class="m-band"><div class="wrap narrow center">
