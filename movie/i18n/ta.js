@@ -1237,4 +1237,5 @@ window.SM_I18N.ta = {
 "Keep you, change the place: palace, garden, beach.": "நீங்கள் அதே, இடம் புதியது: அரண்மனை, தோட்டம், கடற்கரை.",
 "Before": "முன்",
 "After": "பின்",
+"Save-the-date photo, with space at the top for your names and date.": "சேவ்-த-டேட் புகைப்படம், மேலே உங்கள் பெயர்களுக்கும் தேதிக்கும் இடத்துடன்.",
 };
