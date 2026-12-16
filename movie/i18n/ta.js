@@ -731,7 +731,7 @@ window.SM_I18N.ta = {
 "Your film": "உங்கள் ஃபிலிம்",
 "After you order, you see the two of you first: ask for changes, free, until it's you. Then we film your story.": "Order செய்த பிறகு, முதலில் நீங்கள் இருவரும் எப்படித் தெரிகிறீர்கள் என்று பார்ப்பீர்கள்: உங்களைப் போலவே வரும் வரை இலவசமாக மாற்றங்கள் கேளுங்கள். பிறகு உங்கள் கதையைப் படமாக்குவோம்.",
 "Pricing": "விலை",
-"One payment. UPI or card. 7-day money-back guarantee: see the refund policy for conditions.": "ஒரே payment. UPI அல்லது card. 7 நாள் money-back guarantee: நிபந்தனைகளுக்கு refund policy-ஐப் பாருங்கள்.",
+"One payment. UPI or card. 7-day money-back guarantee on films: see the refund policy for conditions.": "ஒரே payment. UPI அல்லது card. 7 நாள் money-back guarantee: நிபந்தனைகளுக்கு refund policy-ஐப் பாருங்கள். (படங்களுக்கு)",
 "Honestly": "நேர்மையாகச் சொன்னால்",
 "The film is made with AI, not a camera crew: think of it as a film version of the two of you, not a photograph. Faces come from your photos, and you approve how you look before the film is made. An AI check then compares every scene with your photos, and anything it flags is redone by our team.": "இந்த ஃபிலிம் AI மூலம் உருவாக்கப்படுகிறது, camera crew-வால் அல்ல: இதை உங்கள் இருவரின் ஃபிலிம் version-ஆக நினைத்துக்கொள்ளுங்கள், போட்டோவாக அல்ல. முகங்கள் உங்கள் போட்டோக்களிலிருந்து எடுக்கப்படுகின்றன, ஃபிலிம் உருவாக்கும் முன் நீங்கள் எப்படித் தெரிகிறீர்கள் என்பதை நீங்களே approve செய்வீர்கள். பிறகு ஒரு AI check ஒவ்வொரு scene-ஐயும் உங்கள் போட்டோக்களுடன் ஒப்பிடுகிறது; அது சுட்டிக்காட்டும் எதையும் எங்கள் team மீண்டும் உருவாக்குகிறது.",
 "Only make a film with the couple's permission, whether it's your own or a gift.": "தம்பதியின் அனுமதியுடன் மட்டுமே ஃபிலிம் உருவாக்குங்கள், அது உங்களுடையதாக இருந்தாலும் gift ஆக இருந்தாலும்.",
@@ -1703,7 +1703,7 @@ window.SM_I18N.ta = {
 "Sample made with AI, using made-up people.": "மாதிரி AI-ஆல், கற்பனை நபர்களை வெச்சு உருவாக்கப்பட்டது.",
 "Pick the place and the clothes": "இடத்தையும் உடையையும் தேர்ந்தெடுங்க",
 "I have permission from everyone in these photos to use them.": "இந்த போட்டோக்களில் இருக்கும் எல்லாரோட அனுமதியும் என்கிட்ட இருக்கு.",
-"It's made only after you pay. If we can't make it, you get all your money back.": "பணம் கட்டின பிறகுதான் உருவாக்கப்படும். எங்களால உருவாக்க முடியலைன்னா, முழு பணமும் திரும்ப கிடைக்கும்.",
+"It's made only after you pay. If we can't make it, you get all your money back. The 7-day money-back guarantee is for films only.": "பணம் கட்டின பிறகுதான் உருவாக்கப்படும். எங்களால உருவாக்க முடியலைன்னா, முழு பணமும் திரும்ப கிடைக்கும். 7 நாள் money-back guarantee படங்களுக்கு மட்டும்.",
 "More videos": "இன்னும் வீடியோக்கள்",
 "Moving photo · 5-second clip ₹199": "அசையும் போட்டோ · 5 வினாடி கிளிப் ₹199",
 "Outfit-change reel · Reel ₹499": "அவுட்ஃபிட் மாறும் ரீல் · ரீல் ₹499",
@@ -1899,4 +1899,5 @@ window.SM_I18N.ta = {
 "Please check the email address.": "ஈமெயில் முகவரியைச் சரிபார்க்கவும்.",
 "Sent! Check your inbox, and the spam folder if you don't see it.": "அனுப்பிவிட்டோம்! இன்பாக்ஸைப் பாருங்கள், தெரியவில்லை என்றால் ஸ்பாம் ஃபோல்டரையும்.",
 "Where should we send your receipt?": "உங்கள் ரசீதை எங்கே அனுப்பட்டும்?",
+"Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "புகைப்பட பேக் மற்றும் சிறிய தயாரிப்புகளுக்கு money-back guarantee இல்லை: அது படங்களுக்கு மட்டும். ஒரு புகைப்படம் உருவாகவில்லை என்றால், அந்த புகைப்படம் உங்களுக்குத் திரும்பக் கிடைக்கும்.",
 };

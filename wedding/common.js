@@ -879,7 +879,8 @@
     const r = readyFor();
     return el("div", { class: "pay-how" },
       el("p", {}, el("b", {}, "⚡ ", tr(`Instant Download | ${r[0]}`, `तुरंत डाउनलोड | ${r[1]}`)), " ", delivery),
-      el("p", {}, el("b", {}, "🔒 ", tr("Pay with Razorpay", "Razorpay से पेमेंट")), " ", tr("Tap a pack and Razorpay's secure window opens right here: UPI, card or netbanking. It asks your email there, for the receipt. Once paid, you're back on this page and your photos start making on their own.", "पैक पर टैप करते ही Razorpay की सुरक्षित विंडो यहीं खुलती है: UPI, कार्ड या नेटबैंकिंग। रसीद के लिए ईमेल वहीं पूछा जाता है। पेमेंट होते ही आप इसी पेज पर लौटेंगे और फ़ोटो अपने आप बनने लगेंगी।")));
+      el("p", {}, el("b", {}, "🔒 ", tr("Pay with Razorpay", "Razorpay से पेमेंट")), " ", tr("Tap a pack and Razorpay's secure window opens right here: UPI, card or netbanking. It asks your email there, for the receipt. Once paid, you're back on this page and your photos start making on their own.", "पैक पर टैप करते ही Razorpay की सुरक्षित विंडो यहीं खुलती है: UPI, कार्ड या नेटबैंकिंग। रसीद के लिए ईमेल वहीं पूछा जाता है। पेमेंट होते ही आप इसी पेज पर लौटेंगे और फ़ोटो अपने आप बनने लगेंगी।")),
+      el("p", { class: "small muted" }, tr("Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.", "फ़ोटो पैक और दूसरे छोटे प्रोडक्ट पर पैसे-वापसी गारंटी नहीं है: वह सिर्फ़ फ़िल्मों पर है। कोई फ़ोटो न बन पाए तो वह फ़ोटो आपको वापस मिल जाती है।")));
   }
 
   /// o (Shaadi Movie photo packs): need = photos this page still needs, min = the fewest a pack must have here

@@ -731,7 +731,7 @@ window.SM_I18N.bn = {
 "Your film": "আপনার ফিল্ম",
 "After you order, you see the two of you first: ask for changes, free, until it's you. Then we film your story.": "অর্ডারের পর আগে আপনারা দুজন নিজেদের দেখবেন: আপনাদের মতো না হওয়া পর্যন্ত ফ্রি-তে পরিবর্তন চান। তারপর আমরা আপনাদের গল্পের শুটিং করি।",
 "Pricing": "দাম",
-"One payment. UPI or card. 7-day money-back guarantee: see the refund policy for conditions.": "একবারই পেমেন্ট। UPI বা কার্ড। 7 দিনের মানি-ব্যাক গ্যারান্টি: শর্তের জন্য রিফান্ড পলিসি দেখুন।",
+"One payment. UPI or card. 7-day money-back guarantee on films: see the refund policy for conditions.": "একবারই পেমেন্ট। UPI বা কার্ড। 7 দিনের মানি-ব্যাক গ্যারান্টি: শর্তের জন্য রিফান্ড পলিসি দেখুন। (ফিল্মে)",
 "Honestly": "সত্যি কথা",
 "The film is made with AI, not a camera crew: think of it as a film version of the two of you, not a photograph. Faces come from your photos, and you approve how you look before the film is made. An AI check then compares every scene with your photos, and anything it flags is redone by our team.": "ফিল্মটা AI দিয়ে তৈরি, ক্যামেরা ক্রু দিয়ে নয়: একে আপনাদের দুজনের একটা ফিল্মি রূপ ভাবুন, ফটোগ্রাফ নয়। মুখ নেওয়া হয় আপনাদের ছবি থেকে, আর ফিল্ম তৈরির আগে আপনারা কেমন দেখাবেন তা আপনি অ্যাপ্রুভ করেন। তারপর একটা AI চেক প্রতিটা সিনকে আপনাদের ছবির সঙ্গে মিলিয়ে দেখে, আর যেটায় সমস্যা ধরা পড়ে সেটা আমাদের টিম আবার বানায়।",
 "Only make a film with the couple's permission, whether it's your own or a gift.": "বর-কনের অনুমতি নিয়েই ফিল্ম বানান, নিজেদের হোক বা উপহার।",
@@ -1703,7 +1703,7 @@ window.SM_I18N.bn = {
 "Sample made with AI, using made-up people.": "নমুনাটি AI দিয়ে তৈরি, কাল্পনিক মানুষদের নিয়ে।",
 "Pick the place and the clothes": "জায়গা আর পোশাক বেছে নিন",
 "I have permission from everyone in these photos to use them.": "এই ছবিগুলোতে যাঁরা আছেন, সবার অনুমতি আমার কাছে আছে।",
-"It's made only after you pay. If we can't make it, you get all your money back.": "পেমেন্টের পরেই তৈরি হয়। বানাতে না পারলে পুরো টাকা ফেরত।",
+"It's made only after you pay. If we can't make it, you get all your money back. The 7-day money-back guarantee is for films only.": "পেমেন্টের পরেই তৈরি হয়। বানাতে না পারলে পুরো টাকা ফেরত। ৭ দিনের টাকা-ফেরত গ্যারান্টি শুধু ফিল্মের জন্য।",
 "More videos": "আরও ভিডিও",
 "Moving photo · 5-second clip ₹199": "চলমান ছবি · 5 সেকেন্ডের ক্লিপ ₹199",
 "Outfit-change reel · Reel ₹499": "আউটফিট বদলের রিল · রিল ₹499",
@@ -1899,4 +1899,5 @@ window.SM_I18N.bn = {
 "Please check the email address.": "অনুগ্রহ করে ইমেল ঠিকানাটা দেখে নিন।",
 "Sent! Check your inbox, and the spam folder if you don't see it.": "পাঠানো হয়েছে! ইনবক্স দেখুন, না পেলে স্প্যাম ফোল্ডারও।",
 "Where should we send your receipt?": "আপনার রসিদ কোথায় পাঠাব?",
+"Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "ফটো প্যাক আর ছোট প্রোডাক্টে টাকা-ফেরত গ্যারান্টি নেই: সেটা শুধু ফিল্মের জন্য। কোনো ছবি না বানানো গেলে সেই ছবিটা আপনি ফেরত পান।",
 };

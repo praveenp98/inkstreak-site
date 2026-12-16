@@ -731,7 +731,7 @@ window.SM_I18N.mr = {
 "Your film": "तुमची फिल्म",
 "After you order, you see the two of you first: ask for changes, free, until it's you. Then we film your story.": "ऑर्डरनंतर आधी तुम्ही दोघं दिसता: तुमच्यासारखे दिसेपर्यंत मोफत बदल मागा. मग आम्ही तुमची कहाणी चित्रित करतो.",
 "Pricing": "किंमत",
-"One payment. UPI or card. 7-day money-back guarantee: see the refund policy for conditions.": "एकदाच पेमेंट. UPI किंवा कार्ड. 7 दिवसांची पैसे-परत गॅरंटी: अटींसाठी रिफंड पॉलिसी पाहा.",
+"One payment. UPI or card. 7-day money-back guarantee on films: see the refund policy for conditions.": "एकदाच पेमेंट. UPI किंवा कार्ड. 7 दिवसांची पैसे-परत गॅरंटी: अटींसाठी रिफंड पॉलिसी पाहा. (चित्रपटांवर)",
 "Honestly": "खरं सांगायचं तर",
 "The film is made with AI, not a camera crew: think of it as a film version of the two of you, not a photograph. Faces come from your photos, and you approve how you look before the film is made. An AI check then compares every scene with your photos, and anything it flags is redone by our team.": "ही फिल्म AI ने बनवली जाते, कॅमेरा टीमने नाही: याला तुम्हा दोघांचं फिल्मी रूप समजा, फोटो नाही. चेहरे तुमच्या फोटोंवरून घेतले जातात, आणि फिल्म बनवण्याआधी तुम्ही कसे दिसता हे तुम्ही मंजूर करता. त्यानंतर एक AI तपासणी प्रत्येक सीनची तुमच्या फोटोंशी तुलना करते, आणि त्यात जे काही खटकेल ते आमची टीम पुन्हा बनवते.",
 "Only make a film with the couple's permission, whether it's your own or a gift.": "फिल्म फक्त जोडप्याच्या परवानगीनेच बनवा, मग ती तुमची स्वतःची असो किंवा गिफ्ट.",
@@ -1703,7 +1703,7 @@ window.SM_I18N.mr = {
 "Sample made with AI, using made-up people.": "सॅम्पल AI ने बनवलं आहे, काल्पनिक लोकांना घेऊन.",
 "Pick the place and the clothes": "जागा आणि कपडे निवडा",
 "I have permission from everyone in these photos to use them.": "या फोटोंतल्या सगळ्यांची परवानगी माझ्याकडे आहे.",
-"It's made only after you pay. If we can't make it, you get all your money back.": "पेमेंट केल्यानंतरच बनवलं जातं. जमलं नाही तर तुमचे सगळे पैसे परत.",
+"It's made only after you pay. If we can't make it, you get all your money back. The 7-day money-back guarantee is for films only.": "पेमेंट केल्यानंतरच बनवलं जातं. जमलं नाही तर तुमचे सगळे पैसे परत. ७ दिवसांची पैसे-परत हमी फक्त चित्रपटांसाठी आहे.",
 "More videos": "आणखी व्हिडिओ",
 "Moving photo · 5-second clip ₹199": "हलता फोटो · 5 सेकंदांची क्लिप ₹199",
 "Outfit-change reel · Reel ₹499": "आउटफिट बदलणारी रील · रील ₹499",
@@ -1899,4 +1899,5 @@ window.SM_I18N.mr = {
 "Please check the email address.": "कृपया ईमेल पत्ता तपासा.",
 "Sent! Check your inbox, and the spam folder if you don't see it.": "पाठवले! तुमचा इनबॉक्स पाहा, आणि दिसला नाही तर स्पॅम फोल्डरही.",
 "Where should we send your receipt?": "तुमची पावती कुठे पाठवू?",
+"Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "फोटो पॅक आणि छोट्या उत्पादनांवर पैसे-परत हमी नाही: ती फक्त चित्रपटांसाठी आहे. एखादा फोटो बनला नाही तर तो फोटो तुम्हाला परत मिळतो.",
 };
