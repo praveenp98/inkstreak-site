@@ -328,6 +328,10 @@
     lastCredits = c.studio || 0; stickyLabel();
     line.replaceChildren(W.SM ? tr(`Photos left on this phone: ${c.studio || 0}`, `इस फ़ोन पर बची फ़ोटो: ${c.studio || 0}`) : tr(`Studio credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर स्टूडियो क्रेडिट: ${c.studio || 0}`), " · ",
       el("a", { href: "#", onclick: (e) => { e.preventDefault(); buy(); } }, W.SM ? tr("Get more photos", "और फ़ोटो लें") : tr("Get credits", "क्रेडिट लें")));
+    // paid in another browser (Instagram's own, say) or phone: the receipt email's link brings the photos here
+    $("away-hint")?.remove();
+    if (W.SM && !W.getPass() && !(c.studio > 0)) line.after(el("p", { id: "away-hint", class: "small muted", style: "margin:6px 0 0" },
+      tr("Already paid, on another phone or inside Instagram? Open the link in your receipt email and your photos come with it.", "दूसरे फ़ोन पर या Instagram के अंदर पेमेंट कर चुके हैं? रसीद वाले ईमेल का लिंक खोलें, आपकी फ़ोटो साथ आ जाएँगी।")));
     // share and earn: once they've bought credits on this phone (the server checks), their own code shows here
     if (W.getPass() && !document.getElementById("studio-share")) { const b = W.shareCard({ kind: "pass", id: W.getPass() }); b.id = "studio-share"; line.after(b); }
     return c;
@@ -473,6 +477,8 @@
       (res.querySelector(".stack") || res.querySelector(".gal-tools") || res).after(nudge);
     }
     galTools();
+    if (W.SM && made.done && W.getPass() && !$("saved-line")) (res.querySelector(".stack") || res).after(el("p", { id: "saved-line", class: "small muted", style: "margin:10px 0 0" },
+      tr("Every photo is also saved on ", "हर फ़ोटो "), el("a", { href: "/orders/" }, tr("My orders", "मेरे ऑर्डर")), tr(" for a year, and the link is in your receipt email.", " पर एक साल तक सेव रहती है, और लिंक आपके रसीद वाले ईमेल में है।")));
   }
 
   // With 2 or more made: save them all at once, or send them all in one go.

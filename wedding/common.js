@@ -1203,8 +1203,22 @@
     return box;
   }
 
+  // Shaadi Movie product pages: the permission checkbox becomes one line under the Make button (tapping Make is
+  // the agreement; the server still records consent with every request). Inkstreak's own pages keep the box.
+  function consentLine() {
+    const box = document.getElementById("consent"), go = document.getElementById("go");
+    if (!SM || !box || !go || box.dataset.line) return;
+    box.dataset.line = "1"; box.checked = true;
+    const label = box.closest("label"); if (label) label.hidden = true;
+    const many = /इन फ़ोटो|these photos/i.test(label?.textContent || "");
+    const [en, hi] = many ? ["By tapping, you confirm the people in these photos are okay with it.", "आगे बढ़कर आप पुष्टि करते हैं कि इन फ़ोटो के लोग इससे सहमत हैं।"]
+      : ["By tapping, you confirm the people in this photo are okay with it.", "आगे बढ़कर आप पुष्टि करते हैं कि इस फ़ोटो के लोग इससे सहमत हैं।"];
+    const p = el("p", { class: "consent-line", "data-hi": hi }, tr(en, hi)); p.dataset.en = en;
+    go.after(p);
+  }
+
   window.Wedding = { SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
-  const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
+  const boot = () => { try { consentLine(); } catch {} setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
   }); };

@@ -7,10 +7,12 @@
   const root = document.getElementById("ord");
   const h = new URLSearchParams(location.hash.slice(1));
   const linkPass = h.get("pass") || "";
-  const pass = /^[A-Za-z0-9_-]{8,80}$/.test(linkPass) ? linkPass : W.getPass();
-  // On a new phone the link brings their photos with it (a phone that already has its own pass keeps it).
-  if (linkPass && !W.getPass()) W.setPass(linkPass);
-  const here = linkPass && W.getPass() === linkPass;
+  const okLink = /^[A-Za-z0-9_-]{8,80}$/.test(linkPass) ? linkPass : "";
+  const pass = okLink || W.getPass();
+  // On a new phone the link brings their photos with it. A phone with its own pack keeps it, unless that pack is
+  // empty (say they paid inside Instagram, then opened the receipt in Chrome): then the receipt's photos move in.
+  if (okLink && !W.getPass()) W.setPass(okLink);
+  let here = okLink && W.getPass() === okLink;
 
   const MAKES = [["tape", "/tape/", ["90s Shaadi Tape", "90s शादी टेप"]], ["clip", "/moving-photo/", ["Moving photo", "चलती फ़ोटो"]], ["reel", "/outfit-reel/", ["Outfit-change reel", "आउटफ़िट बदलती रील"]]];
   const day = (t) => new Date(t).toLocaleDateString(W.uiLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -36,7 +38,11 @@
         el("b", {}, String(left)),
         el("span", {}, left === 1 ? tr("photo left to make", "फ़ोटो बनाना बाक़ी") : tr("photos left to make", "फ़ोटो बनाना बाक़ी"), cards ? el("small", { style: "display:block" }, tr(`+ ${cards} card downloads`, `+ ${cards} कार्ड डाउनलोड`)) : null),
         left ? el("a", { class: "btn primary", href: "/portraits/" }, tr("Make photos", "फ़ोटो बनाइए")) : el("a", { class: "btn", href: "/portraits/" }, tr("Get more", "और लीजिए"))));
-      if (linkPass && !here) kids.push(el("p", { class: "muted small" }, tr("These are the photos from your receipt link. This phone has its own photo pack, which stays as it is.", "ये आपके रसीद लिंक वाली फ़ोटो हैं। इस फ़ोन का अपना फ़ोटो पैक वैसा ही रहेगा।")));
+      if (okLink && !here) kids.push(el("div", { class: "notice" },
+        el("p", { style: "margin:0 0 8px" }, tr("These are the photos from your receipt link. This phone also has its own photo pack.", "ये आपके रसीद लिंक वाली फ़ोटो हैं। इस फ़ोन का भी अपना फ़ोटो पैक है।")),
+        el("button", { type: "button", class: "btn block", onclick: () => { W.setPass(okLink); here = true; W.track?.("orders_use_link"); W.toast(tr("Done: these photos are now on this phone.", "हो गया: ये फ़ोटो अब इस फ़ोन पर हैं।")); render(data); } },
+          tr("Use these photos on this phone", "ये फ़ोटो इस फ़ोन पर इस्तेमाल करें")),
+        el("p", { class: "muted small", style: "margin:8px 0 0" }, tr("The other pack isn't lost: its own receipt link still opens it.", "दूसरा पैक खोया नहीं है: उसकी अपनी रसीद का लिंक उसे खोलता है।"))));
     }
     if (pics.length) {
       kids.push(el("h2", {}, tr(`Photos you made (${pics.length})`, `आपकी बनाई फ़ोटो (${pics.length})`)),
@@ -57,9 +63,12 @@
     root.replaceChildren(...kids);
   }
 
+  let data = null;
   (async () => {
-    let data = null;
     W.setupLangToggle(() => render(data));
+    if (okLink && W.getPass() && W.getPass() !== okLink) {
+      try { const own = await W.api(`pass?pass=${encodeURIComponent(W.getPass())}&order=1`); if (!Number(own?.studio || 0) && !Number(own?.create || 0)) { W.setPass(okLink); here = true; } } catch {}
+    }
     if (pass) { try { data = await W.api(`pass?pass=${encodeURIComponent(pass)}&order=1`); } catch { data = null; } }
     render(data);
     W.track?.("orders_open", { from_link: Boolean(linkPass), pics: data?.pics?.length || 0 });

@@ -270,3 +270,4 @@ body:has(.sticky-go.on) .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px
 .left-nudge .btn{flex:none;padding:8px 14px;min-height:0}
 .redo-box{margin:12px 0 0}
 @media (prefers-reduced-motion:reduce){.wait-steps li.now i{animation:none}.wait-bar i{transition:none}}
+.consent-line{margin:8px 0 0;font-size:.8rem;color:var(--muted);text-align:center}
