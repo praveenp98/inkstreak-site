@@ -803,8 +803,9 @@ img.hx-ic{display:block;width:60px;height:60px;padding:0;border:0;border-radius:
 .hx-meta .hx-views::before{content:"·";margin-right:8px;color:var(--c-line)}
 
 /* Home headline: "Make your" + what changes every couple of seconds, on its own line so nothing else moves */
-.hm-h1-r{display:block}
-.hm-pre{display:block}
+.hm-h1-r{display:block;white-space:nowrap}
+@media (max-width:350px){.hm-h1-r{font-size:.9em}}
+.hm-pre{display:inline;margin-right:.28em}
 .hm-rot{display:inline-block;color:var(--c-accent);text-decoration:none;white-space:nowrap;transition:transform .26s cubic-bezier(.2,.9,.3,1),opacity .26s;-webkit-tap-highlight-color:transparent}
 .hm-rot::after{content:" →";font-size:.7em;opacity:.55}
 .hm-rot.out{transform:translateY(-55%);opacity:0}
