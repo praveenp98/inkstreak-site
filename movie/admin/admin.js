@@ -45,6 +45,7 @@
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); creators(); } }, "Creators"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); photos(); } }, "Photos"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); where(); } }, "Where from"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
@@ -56,6 +57,29 @@
           el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || "", o.creator ? el("div", { class: "small muted" }, `creator ${o.creator}${o.unbranded ? " · no end card" : ""}`) : null), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
+  }
+
+  // Every photo-product attempt from the last 30 days: what was uploaded, what the AI made, or why it failed.
+  async function photos(app = "", failed = false) {
+    clearTimeout(timer);
+    document.getElementById("app").replaceChildren(el("p", {}, "Loading…"));
+    const d = await call(`movie-admin?photos=1&app=${encodeURIComponent(app)}${failed ? "&failed=1" : ""}`);
+    const pick = el("select", { onchange: () => photos(pick.value, fail.checked) }, el("option", { value: "" }, "All products"),
+      ...d.byApp.map((b) => el("option", { value: b.app, selected: b.app === app }, b.app)));
+    const fail = el("input", { type: "checkbox", checked: failed, onchange: () => photos(pick.value, fail.checked) });
+    const thumb = (u) => u ? el("a", { href: u, target: "_blank", rel: "noopener" }, el("img", { src: u, loading: "lazy", style: "width:110px;height:110px;object-fit:cover;border-radius:8px;background:#eee" })) : el("div", { style: "width:110px;height:110px;border-radius:8px;background:#f3e3e3;display:grid;place-items:center;font-size:12px" }, "no picture");
+    document.getElementById("app").replaceChildren(
+      el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "Photos"),
+      el("p", { class: "muted" }, `Every photo-product attempt, kept ${d.days} days then deleted by itself. Showing the newest ${d.rows.length} of ${d.total}. Tap a picture to open it full size.`),
+      d.byApp.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Last 7 days", "Made", "Failed", "Failed %"].map((t) => el("th", {}, t))),
+        ...d.byApp.map((b) => el("tr", {}, el("td", {}, b.app), el("td", {}, String(b.made)), el("td", {}, String(b.failed)), el("td", {}, `${Math.round((100 * b.failed) / Math.max(1, b.made + b.failed))}%`)))) : null,
+      el("p", {}, pick, " ", el("label", {}, fail, " only failed ones")),
+      d.rows.length ? el("div", { style: "display:grid;gap:12px" }, ...d.rows.map((r) => el("div", { class: "panel", style: "display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:12px" },
+        ...r.inputs.map(thumb), el("div", { style: "align-self:center;font-size:20px" }, "→"), r.ok ? thumb(r.out) : thumb(""),
+        el("div", { class: "small", style: "min-width:180px;flex:1" }, el("b", {}, r.app), r.style ? el("div", {}, r.style) : null, r.subject && r.subject !== "any" ? el("div", {}, `for: ${r.subject}`) : null,
+          el("div", { class: "muted" }, `${when(r.at)} · ${Math.round(r.ms / 1000)}s${r.provider ? ` · ${r.provider}` : ""}${r.credits > 1 ? ` · ${r.credits} credits` : ""}`),
+          r.ok ? null : el("div", { class: "over" }, `Failed (credit returned): ${r.error}`))))) : el("p", {}, "Nothing yet."));
   }
 
   // Which keys are set (names only), whether films are on fal or the backup (Replicate), and a one-tap test of the backup.
