@@ -42,6 +42,7 @@
     paid.forEach((o) => { if (o.ref) refs[o.ref] = (refs[o.ref] || 0) + 1; });
     app.replaceChildren(el("h1", { style: "font-size:2rem" }, "Movie orders"),
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
+        " · ", el("a", { href: "#", style: "font-weight:700", onclick: (e) => { e.preventDefault(); sales(); } }, "All sales (photos, videos, films)"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); creators(); } }, "Creators"),
@@ -57,6 +58,29 @@
           el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || "", o.creator ? el("div", { class: "small muted" }, `creator ${o.creator}${o.unbranded ? " · no end card" : ""}`) : null), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
+  }
+
+  // Everything sold, every product, newest first (api sales.js). Films also have the list above, with their controls.
+  async function sales() {
+    clearTimeout(timer);
+    app.replaceChildren(el("p", {}, "Loading…"));
+    const d = await call("movie-admin?sales=1");
+    const rs = (n) => `₹${(n || 0).toLocaleString("en-IN")}`;
+    const kind = (r) => r.product === "studio" ? "📷 photos" : r.product === "make" ? "🎞 video app" : String(r.product || "").startsWith("movie") ? "🎬 film" : r.product || "";
+    const state = (r) => {
+      if (r.product === "studio" || r.product === "create") return el("span", {}, `${r.made} made · ${r.left} left of ${r.credits}`, r.link ? el("div", {}, el("a", { href: r.link, target: "_blank", rel: "noopener" }, "open their order page")) : null);
+      if (r.film) return el("a", { href: "#", onclick: (e) => { e.preventDefault(); detail(r.film); } }, `${r.status || "film"}${r.names ? ` · ${r.names}` : ""}`);
+      if (r.link) return el("span", {}, r.status || "", " ", el("a", { href: r.link, target: "_blank", rel: "noopener" }, `open the ${r.what || "video"}`));
+      return r.site ? `website ${r.site}` : "";
+    };
+    app.replaceChildren(
+      el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "All sales"),
+      el("p", { class: "muted" }, `Today ${rs(d.today)} · last 7 days ${rs(d.week)} · last 30 days ${rs(d.month)}. Every paid order of every product, newest first. Order details are kept 30 days.`),
+      d.rows.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Paid", "What", "₹", "Email", "Delivered", "From ad", "Order id"].map((t) => el("th", {}, t))),
+        ...d.rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, el("div", {}, kind(r)), el("div", { class: "small muted" }, r.label || "")), el("td", {}, r.rupees ? rs(r.rupees) : ""),
+          el("td", {}, r.email || el("span", { class: "muted" }, "none given")), el("td", { class: "small" }, state(r)), el("td", { class: "small muted" }, r.ads || ""), el("td", { class: "small muted" }, r.id))))
+        : el("p", {}, "No sales yet."));
   }
 
   // Every photo-product attempt from the last 30 days: what was uploaded, what the AI made, or why it failed.
