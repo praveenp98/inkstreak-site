@@ -346,7 +346,7 @@
       const pool = credits + have, k = Math.min(items, Math.floor(pool / each)), spare = pool - k * each;
       if (k < items) return tr(`Makes ${k} of your ${items} ${nn(items)}`, `आपके ${items} में से ${k} ${nn(items)}`);
       const all = items === 1 ? tr(`Makes your ${nn(1)}`, `आपका ${nn(1)} बनेगा`) : tr(`All ${items} ${nn(items)}`, `सभी ${items} ${nn(items)}`);
-      return spare ? `${all} ${tr(`+ ${spare} spare for any photo`, `+ ${spare} किसी भी फ़ोटो के लिए`)}` : all;
+      return spare ? `${all} ${tr(`+ ${spare} extra photo${spare === 1 ? "" : "s"} to make later`, `+ ${spare} और फ़ोटो, बाद में बनाइए`)}` : all;
     };
     return { page: document.body.dataset.product || "studio", need: one ? 1 : items * each - have, min: each, fit,
       forLabel: one ? null : items > 1 ? tr(`For your ${items} ${nn(items)}`, `आपके ${items} ${nn(items)} के लिए`) : tr(`For your ${nn(1)}`, `आपके ${nn(1)} के लिए`) };

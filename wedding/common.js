@@ -876,7 +876,7 @@
           el("details", { class: "pay-more" },
             el("summary", {}, tr("How it works", "कैसे काम करता है")),
             payHow(tr("Each photo appears on screen in about a minute, in high resolution (2K), ready to download. It's also saved on your order page.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में, डाउनलोड के लिए तैयार। यह आपके ऑर्डर पेज पर भी सेव रहती है।")),
-            el("p", {}, el("b", {}, "➕ ", tr("Bought more than you need?", "ज़रूरत से ज़्यादा लीं?")), " ", tr("The extra photos stay on this phone. Use them on any photo product (portraits, stickers, comic…). They never expire.", "बची फ़ोटो इसी फ़ोन पर रहती हैं। किसी भी फ़ोटो प्रोडक्ट (पोर्ट्रेट, स्टिकर, कॉमिक…) में इस्तेमाल करें। कभी ख़त्म नहीं होतीं।")),
+            el("p", {}, el("b", {}, "➕ ", tr("Extra photos?", "और फ़ोटो?")), " ", tr("Photos you don't use now stay on this phone. Make them later, here or on any other photo product (portraits, stickers, comic…). They never expire.", "जो फ़ोटो अभी नहीं बनाईं, वे इसी फ़ोन पर रहती हैं। बाद में बनाइए, यहीं या किसी और फ़ोटो प्रोडक्ट (पोर्ट्रेट, स्टिकर, कॉमिक…) पर। कभी ख़त्म नहीं होतीं।")),
             note ? el("p", { class: "muted small" }, note) : null,
             el("p", { class: "muted small" }, "🎬 ", fcNote())));
       } else {
