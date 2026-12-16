@@ -366,8 +366,7 @@
     const close = () => { bg.remove(); document.removeEventListener("keydown", esc); };
     const esc = (e) => e.key === "Escape" && close();
     const box = el("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title },
-      el("button", { class: "close", "aria-label": "Close", onclick: close }, "×"),
-      el("h3", {}, title), ...content);
+      el("div", { class: "sheet-hd" }, el("h3", {}, title), el("button", { class: "close", type: "button", "aria-label": "Close", onclick: close }, "×")), ...content);
     const bg = el("div", { class: "sheet-bg", onclick: (e) => e.target === bg && close() }, box);
     document.body.append(bg);
     document.addEventListener("keydown", esc);
@@ -857,7 +856,8 @@
         const usable = packs.filter(([, p]) => (p.credits || 1) >= (o.min || 1));
         const need = Math.max(1, o.need || 1);
         const main = usable.find(([, p]) => p.credits >= need) || usable[usable.length - 1];
-        const rest = usable.filter((x) => x !== main), small = rest.filter(([, p]) => p.credits <= 6), bundles = rest.filter(([, p]) => p.credits > 6);
+        // their pack first, then only bigger ones: someone ready for 6 isn't shown 1 or 3
+        const rest = usable.filter(([, p]) => p.credits > main[1].credits), small = rest.filter(([, p]) => p.credits <= 6), bundles = rest.filter(([, p]) => p.credits > 6);
         const pay = (id) => buy(id, savedMail());
         const po = { fit: o.fit };
         if (!atcSent) { atcSent = true; ads.event("AddToCart", { content_name: o.page || "studio", content_ids: [main[0]], content_type: "product", currency: "INR", value: main[1].rupees }); }
@@ -865,9 +865,9 @@
         body = el("div", {},
           o.forLabel ? el("p", { class: "ppk-h ppk-for" }, o.forLabel) : null,
           photoPacks([main], cfg, status, pay, s0, { ...po, big: true }),
-          small.length ? el("p", { class: "ppk-h" }, small.every(([, p]) => p.credits < main[1].credits) ? tr("Or a smaller pack", "या छोटा पैक") : tr("Other packs", "दूसरे पैक")) : null,
+          small.length ? el("p", { class: "ppk-h" }, tr("More photos, less per photo", "ज़्यादा फ़ोटो, कम दाम प्रति फ़ोटो")) : null,
           small.length ? photoPacks(small, cfg, status, pay, s0, { ...po, i0: 1 }) : null,
-          bundles.length ? el("p", { class: "ppk-h" }, tr("Bundles: more photos, less per photo", "बंडल: ज़्यादा फ़ोटो, कम दाम प्रति फ़ोटो")) : null,
+          bundles.length ? el("p", { class: "ppk-h" }, small.length ? tr("Bundles", "बंडल") : tr("Bundles: more photos, less per photo", "बंडल: ज़्यादा फ़ोटो, कम दाम प्रति फ़ोटो")) : null,
           bundles.length ? photoPacks(bundles, cfg, status, pay, s0, { ...po, grid: true, i0: 1 + small.length }) : null,
           el("ul", { class: "pay-pts" },
             el("li", {}, "⚡ ", tr("Ready in ~1 min", "~1 मिनट में तैयार")),

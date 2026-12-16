@@ -295,7 +295,7 @@
     const what = $("go-label")?.textContent || "";
     let price = "";
     if (lastCredits < need && cfg?.prices) {
-      const want = !PRODUCT?.multi && each === 1 ? 3 : need - lastCredits;
+      const want = need - lastCredits;
       const packs = Object.values(cfg.prices).filter((p) => p.product === "studio" && (p.credits || 1) >= each).sort((a, b) => a.credits - b.credits);
       const main = packs.find((p) => p.credits >= want) || packs[packs.length - 1];
       if (main) price = ` · ₹${main.rupees}`;
@@ -348,7 +348,7 @@
       const all = items === 1 ? tr(`Makes your ${nn(1)}`, `आपका ${nn(1)} बनेगा`) : tr(`All ${items} ${nn(items)}`, `सभी ${items} ${nn(items)}`);
       return spare ? `${all} ${tr(`+ ${spare} spare for any photo`, `+ ${spare} किसी भी फ़ोटो के लिए`)}` : all;
     };
-    return { page: document.body.dataset.product || "studio", need: one ? 3 : items * each - have, min: each, fit,
+    return { page: document.body.dataset.product || "studio", need: one ? 1 : items * each - have, min: each, fit,
       forLabel: one ? null : items > 1 ? tr(`For your ${items} ${nn(items)}`, `आपके ${items} ${nn(items)} के लिए`) : tr(`For your ${nn(1)}`, `आपके ${nn(1)} के लिए`) };
   }
   async function buy() {
