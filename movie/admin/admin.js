@@ -68,7 +68,7 @@
     const rs = (n) => `₹${(n || 0).toLocaleString("en-IN")}`;
     const kind = (r) => r.product === "studio" ? "📷 photos" : r.product === "make" ? "🎞 video app" : String(r.product || "").startsWith("movie") ? "🎬 film" : r.product || "";
     const state = (r) => {
-      if (r.product === "studio" || r.product === "create") return el("span", {}, `${r.made} made · ${r.left} left of ${r.credits}`, r.link ? el("div", {}, el("a", { href: r.link, target: "_blank", rel: "noopener" }, "open their order page")) : null);
+      if (r.product === "studio" || r.product === "create") return el("span", {}, `${r.made} made · ${r.left} left of ${r.credits}`, r.link ? el("div", {}, el("a", { href: `${r.link}&view=1`, target: "_blank", rel: "noopener" }, "open their order page")) : null);
       if (r.film) return el("a", { href: "#", onclick: (e) => { e.preventDefault(); detail(r.film); } }, `${r.status || "film"}${r.names ? ` · ${r.names}` : ""}`);
       if (r.link) return el("span", {}, r.status || "", " ", el("a", { href: r.link, target: "_blank", rel: "noopener" }, `open the ${r.what || "video"}`));
       return r.site ? `website ${r.site}` : "";

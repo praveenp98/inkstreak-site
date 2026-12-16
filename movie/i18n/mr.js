@@ -1900,4 +1900,6 @@ window.SM_I18N.mr = {
 "Sent! Check your inbox, and the spam folder if you don't see it.": "पाठवले! तुमचा इनबॉक्स पाहा, आणि दिसला नाही तर स्पॅम फोल्डरही.",
 "Where should we send your receipt?": "तुमची पावती कुठे पाठवू?",
 "Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "फोटो पॅक आणि छोट्या उत्पादनांवर पैसे-परत हमी नाही: ती फक्त चित्रपटांसाठी आहे. एखादा फोटो बनला नाही तर तो फोटो तुम्हाला परत मिळतो.",
+"Couldn't get the photos right now. Tap each photo to open and save it.": "आत्ता फोटो मिळू शकले नाहीत. प्रत्येक फोटोवर टॅप करून उघडा आणि सेव्ह करा.",
+"On iPhone, choose \"Save images\". On Android, choose Photos or Gallery.": "iPhone वर \"Save images\" निवडा. Android वर Photos किंवा Gallery निवडा.",
 };

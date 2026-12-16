@@ -1900,4 +1900,6 @@ window.SM_I18N.bn = {
 "Sent! Check your inbox, and the spam folder if you don't see it.": "পাঠানো হয়েছে! ইনবক্স দেখুন, না পেলে স্প্যাম ফোল্ডারও।",
 "Where should we send your receipt?": "আপনার রসিদ কোথায় পাঠাব?",
 "Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "ফটো প্যাক আর ছোট প্রোডাক্টে টাকা-ফেরত গ্যারান্টি নেই: সেটা শুধু ফিল্মের জন্য। কোনো ছবি না বানানো গেলে সেই ছবিটা আপনি ফেরত পান।",
+"Couldn't get the photos right now. Tap each photo to open and save it.": "এখন ছবিগুলো আনা গেল না। প্রতিটা ছবিতে ট্যাপ করে খুলুন আর সেভ করুন।",
+"On iPhone, choose \"Save images\". On Android, choose Photos or Gallery.": "iPhone-এ \"Save images\" বাছুন। Android-এ Photos বা Gallery বাছুন।",
 };
