@@ -1278,6 +1278,8 @@ window.SM_I18N.ta = {
 "₹{0} you paid before comes off this film.": "முன்பு செலுத்திய ₹{0} இந்தப் படத்திலிருந்து குறைந்தது.",
 "Make a film": "திரைப்படம்",
 "Make photos": "புகைப்படம்",
+"from ₹1,599": "₹1,599 முதல்",
+"from ₹70": "₹70 முதல்",
 "Anniversary": "திருமண நாள்",
 "Pre-wedding": "ப்ரீ-வெட்டிங்",
 "Background": "பின்னணி",

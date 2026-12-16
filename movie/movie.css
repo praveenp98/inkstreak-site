@@ -749,6 +749,8 @@ html[lang=ta] .hm h1{font-size:clamp(1rem,4.3vw,1.6rem)}
    that scroll sideways, then its name, line, price and an Open button). ===== */
 .hx-big{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:var(--sp-3) 0 var(--sp-4)}
 .hx-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:12px;border-radius:18px;border:0;font:inherit;font-weight:600;font-size:var(--fs-md);text-decoration:none;cursor:pointer;background:linear-gradient(180deg,#B0283F,#8A1D30);color:#fff;box-shadow:0 6px 16px rgba(138,29,48,.25);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s ease-out}
+.hx-cta-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.hx-cta-t small{font-size:.78rem;font-weight:500;opacity:.88;font-variant-numeric:tabular-nums;margin-top:2px}
 .hx-cta.alt{background:var(--c-paper);color:var(--c-accent);border:1.5px solid var(--c-accent);box-shadow:none}
 .hx-cta:active,.hx-tool:active,.hx-head:active{transform:scale(.97)}
 .hx-tools{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:76px;gap:14px 10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 calc(-1*var(--sp-4)) var(--sp-2);padding:0 var(--sp-4) var(--sp-3);scrollbar-width:none}

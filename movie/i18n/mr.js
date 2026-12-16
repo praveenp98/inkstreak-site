@@ -1278,6 +1278,8 @@ window.SM_I18N.mr = {
 "₹{0} you paid before comes off this film.": "आधी भरलेले ₹{0} या फिल्ममधून कमी झाले.",
 "Make a film": "फिल्म बनवा",
 "Make photos": "फोटो बनवा",
+"from ₹1,599": "₹1,599 पासून",
+"from ₹70": "₹70 पासून",
 "Anniversary": "वाढदिवस",
 "Pre-wedding": "प्री-वेडिंग",
 "Background": "बॅकग्राउंड",

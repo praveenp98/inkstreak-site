@@ -278,9 +278,35 @@
     if (!lab) return;
     lab.textContent = APP?.stickers ? tr(`Make 12 stickers (uses ${k} from your pack)`, `12 स्टिकर बनाएँ (पैक की ${k} लगेंगी)`)
       : APP?.app === "comic" ? tr(`Make our comic (uses ${k} from your pack)`, `हमारी कॉमिक बनाएँ (पैक की ${k} लगेंगी)`)
-      : PRODUCT?.multi ? (n === 1 ? tr("Make 1 photo", "1 फ़ोटो बनाएँ") : tr(`Make ${n} photos`, `${n} फ़ोटो बनाएँ`)) : tr("Generate with AI", "AI से बनाएँ");
+      : PRODUCT?.multi ? (n === 1 ? tr("Make 1 photo", "1 फ़ोटो बनाएँ") : tr(`Make ${n} photos`, `${n} फ़ोटो बनाएँ`)) : W.SM ? tr("Make my photo", "मेरी फ़ोटो बनाएँ") : tr("Generate with AI", "AI से बनाएँ");
     $("go").disabled = Boolean(PRODUCT?.multi && !n) || (cfg && !cfg.features.studio);
+    stickyLabel();
   }
+
+  // Shaadi Movie: once a photo is in, the Make button follows them down the page with what they picked and its
+  // price ("Make 6 scenes · ₹199"), so nobody scrolls back up to find it. Hidden while the real button is on screen.
+  let lastCredits = 0, goSeen = true;
+  const sticky = W.SM ? el("div", { class: "sticky-go", "aria-hidden": "true" },
+    el("button", { type: "button", class: "btn block", tabindex: "-1", onclick: () => { W.track("sticky_go", { product: document.body.dataset.product || "studio" }); generate(); } }, "✨ ", el("span"))) : null;
+  if (sticky) document.body.append(sticky);
+  function stickyLabel() {
+    if (!sticky) return;
+    const each = APP?.credits || 1, items = Math.max(1, PRODUCT?.multi ? state.picks.size : 1), need = items * each;
+    const what = $("go-label")?.textContent || "";
+    let price = "";
+    if (lastCredits < need && cfg?.prices) {
+      const want = !PRODUCT?.multi && each === 1 ? 3 : need - lastCredits;
+      const packs = Object.values(cfg.prices).filter((p) => p.product === "studio" && (p.credits || 1) >= each).sort((a, b) => a.credits - b.credits);
+      const main = packs.find((p) => p.credits >= want) || packs[packs.length - 1];
+      if (main) price = ` · ₹${main.rupees}`;
+    }
+    sticky.querySelector("span").textContent = what.replace(/ \(uses \d+ from your pack\)| \(पैक की \d+ लगेंगी\)/, "") + price;
+    const on = Boolean(state.photo) && !goSeen && !$("go").disabled && !(PRODUCT?.multi && !state.picks.size);
+    sticky.classList.toggle("on", on);
+    sticky.setAttribute("aria-hidden", String(!on));
+    sticky.querySelector("button").tabIndex = on ? 0 : -1;
+  }
+  if (sticky && "IntersectionObserver" in window) new IntersectionObserver((es) => { goSeen = es[0].isIntersecting; stickyLabel(); }).observe($("go"));
 
   async function showStatus() {
     cfg = await W.config();
@@ -299,17 +325,37 @@
     const line = $("credit-line");
     if (!cfg?.features.studio) { line.textContent = ""; return; }
     const c = await W.credits();
+    lastCredits = c.studio || 0; stickyLabel();
     line.replaceChildren(W.SM ? tr(`Photos left on this phone: ${c.studio || 0}`, `इस फ़ोन पर बची फ़ोटो: ${c.studio || 0}`) : tr(`Studio credits on this phone: ${c.studio || 0}`, `इस फ़ोन पर स्टूडियो क्रेडिट: ${c.studio || 0}`), " · ",
       el("a", { href: "#", onclick: (e) => { e.preventDefault(); buy(); } }, W.SM ? tr("Get more photos", "और फ़ोटो लें") : tr("Get credits", "क्रेडिट लें")));
     // share and earn: once they've bought credits on this phone (the server checks), their own code shows here
     if (W.getPass() && !document.getElementById("studio-share")) { const b = W.shareCard({ kind: "pass", id: W.getPass() }); b.id = "studio-share"; line.after(b); }
     return c;
   }
+  // What this page makes, in its own words: "scene" on the pre-wedding shoot, "sticker pack" on stickers.
+  const NOUN = APP?.stickers ? ["sticker pack", "sticker packs", "स्टिकर पैक", "स्टिकर पैक"] : APP?.app === "comic" ? ["comic", "comics", "कॉमिक", "कॉमिक"]
+    : document.body.dataset.product === "prewedding" ? ["scene", "scenes", "सीन", "सीन"] : APP?.app === "outfits" ? ["outfit", "outfits", "आउटफ़िट", "आउटफ़िट"] : APP?.app === "angles" ? ["angle", "angles", "एंगल", "एंगल"] : APP?.app === "styles" ? ["style", "styles", "स्टाइल", "स्टाइल"] : APP?.app === "photofix" ? ["fix", "fixes", "सुधार", "सुधार"] : ["photo", "photos", "फ़ोटो", "फ़ोटो"];
+  const nn = (k) => (k === 1 ? tr(NOUN[0], NOUN[2]) : tr(NOUN[1], NOUN[3]));
+  // The pack sheet, set up for what they picked here: their pack first, and on every pack what it makes for them.
+  async function sheetFor() {
+    const c = await W.credits(), have = c.studio || 0, each = APP?.credits || 1;
+    const items = Math.max(1, PRODUCT?.multi ? state.picks.size : 1);
+    const one = !PRODUCT?.multi && each === 1; // portraits, background, invite photo: one photo per tap, any look each time
+    const fit = (credits) => {
+      if (one) return credits === 1 ? tr("Try it once", "एक बार आज़माइए") : tr("Pick a new look for each one", "हर फ़ोटो के लिए नया लुक चुनिए");
+      const pool = credits + have, k = Math.min(items, Math.floor(pool / each)), spare = pool - k * each;
+      if (k < items) return tr(`Makes ${k} of your ${items} ${nn(items)}`, `आपके ${items} में से ${k} ${nn(items)}`);
+      const all = items === 1 ? tr(`Makes your ${nn(1)}`, `आपका ${nn(1)} बनेगा`) : tr(`All ${items} ${nn(items)}`, `सभी ${items} ${nn(items)}`);
+      return spare ? `${all} ${tr(`+ ${spare} spare for any photo`, `+ ${spare} किसी भी फ़ोटो के लिए`)}` : all;
+    };
+    return { page: document.body.dataset.product || "studio", need: one ? 3 : items * each - have, min: each, fit,
+      forLabel: one ? null : items > 1 ? tr(`For your ${items} ${nn(items)}`, `आपके ${items} ${nn(items)} के लिए`) : tr(`For your ${nn(1)}`, `आपके ${nn(1)} के लिए`) };
+  }
   async function buy() {
     const r = W.SM
       ? await W.buySheet("studio", tr("Pick your photo pack", "अपना फ़ोटो पैक चुनिए"),
         APP?.credits > 1 ? tr(`This one uses ${APP.credits} photos from your pack. Use the rest on any photo product. They never expire.`, `इसमें आपके पैक की ${APP.credits} फ़ोटो लगती हैं। बाकी किसी भी फ़ोटो प्रोडक्ट में इस्तेमाल करें। कभी ख़त्म नहीं होतीं।`)
-          : tr("Each photo is one AI picture of you. Use them on any photo product, any time: they never expire.", "हर फ़ोटो आपकी एक AI तस्वीर है। किसी भी फ़ोटो प्रोडक्ट में, कभी भी इस्तेमाल करें: कभी ख़त्म नहीं होतीं।"))
+          : tr("Each photo is one AI picture of you. Use them on any photo product, any time: they never expire.", "हर फ़ोटो आपकी एक AI तस्वीर है। किसी भी फ़ोटो प्रोडक्ट में, कभी भी इस्तेमाल करें: कभी ख़त्म नहीं होतीं।"), await sheetFor())
       : await W.buySheet("studio", tr("Studio credits", "स्टूडियो क्रेडिट"),
         tr("Each credit makes one AI portrait. Credits never expire.", "हर क्रेडिट से एक AI पोर्ट्रेट बनता है। क्रेडिट कभी ख़त्म नहीं होते।"));
     if (r) { toast(tr("Payment confirmed. Credits added.", "पेमेंट पक्का हुआ। क्रेडिट जुड़ गए।")); await refreshCredits(); }
@@ -325,7 +371,7 @@
       $("src-img").src = state.photo; $("src-img").hidden = false; $("drop-hint").hidden = true;
       if (restored) { if ($("touch")) touchInit(); return; }
       W.track("studio_photo", { product: document.body.dataset.product || "studio" });
-      if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: document.body.dataset.product || "studio", content_ids: [document.body.dataset.product || "studio"], content_type: "product", currency: "INR" }); }
+      stickyLabel();
       if ($("touch")) touchInit();
     } catch (e) { toast(e.message); }
   }
@@ -333,7 +379,7 @@
   async function generate() {
     const btn = $("go");
     if (!state.photo) { toast(tr("Choose a photo first.", "पहले फ़ोटो चुनें।")); $("s-upload").scrollIntoView({ behavior: "smooth" }); return; }
-    if (!$("consent").checked) { toast(tr("Please tick the permission box.", "कृपया अनुमति वाला बॉक्स चुनें।")); return; }
+    if (!$("consent").checked) { toast(tr("Please tick the permission box.", "कृपया अनुमति वाला बॉक्स चुनें।")); $("consent").closest("label")?.scrollIntoView({ behavior: "smooth", block: "center" }); $("consent").closest("label")?.classList.add("nudge"); setTimeout(() => $("consent").closest("label")?.classList.remove("nudge"), 1600); return; }
     const list = PRODUCT?.multi ? STY.map((x) => x[0]).filter((id) => state.picks.has(id)) : [state.style];
     if (!list.length) { toast(APP ? tr("Pick at least one.", "कम से कम एक चुनें।") : tr("Pick at least one place.", "कम से कम एक जगह चुनें।")); return; }
     if (APP) {
@@ -346,11 +392,15 @@
     let c = await W.credits();
     if (!((c.studio || 0) >= need)) {
       if (c.studio > 0 && (PRODUCT?.multi || each > 1)) toast(tr(`You have ${c.studio} photos left; this needs ${need}.`, `आपके पास ${c.studio} फ़ोटो बची हैं; इसमें ${need} लगेंगी।`), 5000);
-      if (!(await buy())) return;
+      keepGo();
+      const paid = await buy(); // paying reloads the page, and resumeGo() carries on from there
+      try { sessionStorage.removeItem(GO_KEY); } catch {}
+      if (!paid) return;
       c = await W.credits();
     }
     const todo = list.slice(0, Math.max(1, Math.floor((c.studio || 0) / each)));
     let done = 0;
+    sticky?.classList.remove("on"); goSeen = true; // the real button shows the progress from here
     for (const style of todo) {
       const label = each > 1 ? (APP.stickers ? tr("Drawing your 12 stickers… up to 2 minutes", "आपके 12 स्टिकर बन रहे हैं… 2 मिनट तक") : tr("Drawing your comic… up to 2 minutes", "आपकी कॉमिक बन रही है… 2 मिनट तक")) : todo.length > 1 ? tr(`Making photo ${done + 1} of ${todo.length}… up to a minute each`, `फ़ोटो ${done + 1} / ${todo.length} बन रही है… हर एक में एक मिनट तक`) : tr("Creating your photo… up to a minute", "फ़ोटो बन रही है… एक मिनट तक");
       if (btn.disabled && btn.querySelector(".spin")) btn.lastChild.textContent = label; else W.busy(btn, true, label);
@@ -368,7 +418,37 @@
         if (!e.data?.refunded) break;
       }
     }
-    W.busy(btn, false); goLabel(); refreshCredits();
+    W.busy(btn, false); goLabel();
+    const left = (await refreshCredits())?.studio || 0;
+    if (done && done < list.length && left < each) toast(tr(`Made ${done} of your ${list.length} ${nn(list.length)}. Tap "Get more photos" to make the rest.`, `आपके ${list.length} में से ${done} ${nn(list.length)} बन गए। बाकी के लिए "और फ़ोटो लें" दबाएँ।`), 7000);
+    else if (done && left) toast(tr(`Done! ${left} photo${left === 1 ? "" : "s"} left on this phone: use ${left === 1 ? "it" : "them"} on any photo product.`, `हो गया! इस फ़ोन पर ${left} फ़ोटो बची हैं: किसी भी फ़ोटो प्रोडक्ट में इस्तेमाल करें।`), 7000);
+  }
+
+  // Their choices, kept for this tab while Razorpay is open: paying reloads the page, and they shouldn't have
+  // to pick their scenes again and tap Make a second time.
+  const GO_KEY = `studio-go:${location.pathname}`;
+  const RETURNING = new URLSearchParams(location.search).has("ink_order"); // the first load after paying is still confirming it
+  function keepGo() {
+    const fields = Object.fromEntries(Object.entries(state.fields).map(([k, v]) => [k, v instanceof Set ? [...v] : v]));
+    try { sessionStorage.setItem(GO_KEY, JSON.stringify({ at: Date.now(), picks: [...state.picks], style: state.style, subject: state.subject, task: state.task, fields })); } catch {}
+  }
+  function takeGo() {
+    if (RETURNING) return null;
+    let g = null; try { g = JSON.parse(sessionStorage.getItem(GO_KEY) || "null"); sessionStorage.removeItem(GO_KEY); } catch {}
+    if (!g || Date.now() - g.at > 45 * 60 * 1000) return null;
+    if (g.subject && SUBJ.some((x) => x[0] === g.subject)) { state.subject = g.subject; if (PRODUCT?.bySubject) STY = styFor(state.subject); }
+    if (g.style && STY.some((x) => x[0] === g.style)) state.style = g.style;
+    if (Array.isArray(g.picks) && PRODUCT?.multi) { const ok = g.picks.filter((id) => STY.some((x) => x[0] === id)); if (ok.length) state.picks = new Set(ok); }
+    for (const f of APP?.fields || []) if (g.fields && f.id in g.fields) state.fields[f.id] = f.type === "multi" ? new Set(g.fields[f.id] || []) : g.fields[f.id];
+    return g;
+  }
+  async function resumeGo() {
+    const c = await W.credits();
+    if (!state.photo || (c.studio || 0) < (APP?.credits || 1)) return;
+    if ($("consent")) $("consent").checked = true; // they ticked it before paying
+    toast(tr("Payment done. Making your photos now…", "पेमेंट हो गया। आपकी फ़ोटो अभी बन रही हैं…"), 4000);
+    $("go").scrollIntoView({ behavior: "smooth", block: "center" });
+    generate();
   }
 
   function appChoices(style) {
@@ -513,8 +593,10 @@
 
   W.setupLangToggle(() => { drawPickers(); refreshCredits(); showStatus(); });
   { const kept = W.keepPics.get(PICS_KEY); if (kept?.photo2) state.photo2 = kept.photo2; }
+  const going = takeGo();
   drawPickers();
   wire();
   showStatus();
   { const kept = W.keepPics.get(PICS_KEY); if (kept?.photo) pick(kept.photo, true); } // back after the phone reloaded the page
+  if (going) resumeGo();
 })();

@@ -1278,6 +1278,8 @@ window.SM_I18N.bn = {
 "₹{0} you paid before comes off this film.": "আগে দেওয়া ₹{0} এই ফিল্ম থেকে বাদ গেল।",
 "Make a film": "ফিল্ম বানান",
 "Make photos": "ছবি বানান",
+"from ₹1,599": "₹1,599 থেকে",
+"from ₹70": "₹70 থেকে",
 "Anniversary": "বিবাহবার্ষিকী",
 "Pre-wedding": "প্রি-ওয়েডিং",
 "Background": "ব্যাকগ্রাউন্ড",

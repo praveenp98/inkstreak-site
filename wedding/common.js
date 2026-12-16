@@ -32,7 +32,8 @@
     prices: {
       create_10: { product: "create", credits: 10, rupees: 49, label: "10 premium downloads" },
       create_30: { product: "create", credits: 30, rupees: 99, label: "30 premium downloads" },
-      studio_3: { product: "studio", credits: 3, rupees: 99, label: "3 photos" },
+      studio_1: { product: "studio", credits: 1, rupees: 70, label: "1 photo (trial)", smOnly: true },
+      studio_3: { product: "studio", credits: 3, rupees: 149, label: "3 photos" },
       studio_6: { product: "studio", credits: 6, rupees: 199, label: "6 photos (pre-wedding pack)" },
       studio_10: { product: "studio", credits: 10, rupees: 299, label: "10 photos" },
       studio_25: { product: "studio", credits: 25, rupees: 699, label: "25 photos" },
@@ -765,31 +766,36 @@
     10: ["A pre-wedding shoot + 4 portraits", "प्री-वेडिंग शूट + 4 पोर्ट्रेट"],
     25: ["Try everything: shoot, stickers, comic, outfits and more", "सब आज़माइए: शूट, स्टिकर, कॉमिक, कपड़े और भी"],
   };
-  function photoPacks(packs, cfg, status, buyIt, s0) {
-    const base = Math.min(...packs.map(([, p]) => p.rupees / (p.credits || 1)).slice(0, 1));
-    const cheapest = Math.min(...packs.map(([, p]) => p.rupees / (p.credits || 1)));
-    return el("div", { class: "ppk-list" }, packs.map(([id, p], i) => {
-      const per = p.rupees / (p.credits || 1), save = Math.round((1 - per / base) * 100);
-      const n = Math.min(PACK_PICS.length, p.credits || 1), step = n > 1 ? Math.min(13, 52 / (n - 1)) : 0, tilt = n > 1 ? Math.min(8, 44 / (n - 1)) : 0, tag = per === cheapest && i ? tr("Best value", "सबसे किफ़ायती") : p.credits === 6 ? tr("Pre-wedding pack", "प्री-वेडिंग पैक") : "";
-      const forLine = PACK_FOR[p.credits];
+  // fit(credits): what this pack makes for the page they came from ("All 6 scenes + 4 spare"); base: ₹ per photo
+  // the "Save %" is measured against (the smallest multi-photo pack, so the ₹70 trial doesn't inflate it).
+  function photoPacks(packs, cfg, status, buyIt, s0, o = {}) {
+    const list = Object.entries(cfg.prices).filter(([, p]) => p.product === "studio" && (p.credits || 1) > 1 && (SM || !p.smOnly));
+    const base = o.base || Math.max(...list.map(([, p]) => p.rupees / p.credits).concat(0)) || packs[0][1].rupees / (packs[0][1].credits || 1);
+    return el("div", { class: `ppk-list${o.grid ? " ppk-grid" : ""}${o.big ? " ppk-main" : ""}` }, packs.map(([id, p], i) => {
+      const per = p.rupees / (p.credits || 1), save = p.credits > 1 ? Math.round((1 - per / base) * 100) : 0;
+      const n = Math.min(PACK_PICS.length, p.credits || 1), w = o.grid ? 64 : 52, step = n > 1 ? Math.min(13, w / (n - 1)) : 0, tilt = n > 1 ? Math.min(8, 44 / (n - 1)) : 0;
+      const tag = p.credits === 1 ? tr("Trial", "ट्रायल") : p.credits === 25 ? tr("Best value", "सबसे किफ़ायती") : "";
+      const fit = o.fit ? o.fit(p.credits || 1) : PACK_FOR[p.credits] ? tr(...PACK_FOR[p.credits]) : "";
       return el("button", {
-        type: "button", class: `ppk${tag && per === cheapest ? " best" : ""}`, style: `--i:${i}`,
+        type: "button", class: `ppk${p.credits === 25 ? " best" : ""}${o.big ? " big" : ""}`, style: `--i:${(o.i0 || 0) + i}`,
         disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
         onclick: async (e) => {
-          const btn = e.currentTarget;
+          const btn = e.currentTarget, sheetBox = btn.closest(".sheet");
+          if (sheetBox?.classList.contains("paying")) return;
           status.replaceChildren();
-          btn.classList.add("on");
-          busy(btn, true);
+          btn.classList.add("on", "loading");
+          sheetBox?.classList.add("paying");
+          btn.append(el("span", { class: "ppk-wait", role: "status" }, el("span", { class: "ppk-dots", "aria-hidden": "true" }, el("i"), el("i"), el("i")), "🔒 ", tr("Opening secure payment", "सुरक्षित पेमेंट खुल रहा है")));
           try { const r = await buyIt(id); s0.done(r); }
           catch (err) { btn.classList.remove("on"); status.replaceChildren(el("div", { class: `notice${err.cancelled ? "" : " bad"}` }, err.message)); }
-          finally { busy(btn, false); }
+          finally { btn.classList.remove("loading"); sheetBox?.classList.remove("paying"); btn.querySelector(".ppk-wait")?.remove(); }
         },
       },
       tag ? el("i", { class: "ppk-tag" }, tag) : null,
-      el("span", { class: "ppk-fan", "aria-hidden": "true", style: `--step:${step}px;--tilt:${tilt}deg` }, PACK_PICS.slice(0, n).map((src, k) => el("img", { src, alt: "", width: 40, height: 54, loading: "lazy", style: `--k:${k - (n - 1) / 2}` }))),
+      el("span", { class: "ppk-fan", "aria-hidden": "true", style: `--step:${step}px;--tilt:${tilt}deg` }, PACK_PICS.slice(0, n).map((src, k) => el("img", { src, alt: "", width: 40, height: 54, decoding: "async", style: `--k:${k - (n - 1) / 2}` }))),
       el("span", { class: "ppk-mid" },
-        el("strong", {}, `${p.credits} `, tr("photos", "फ़ोटो")),
-        forLine ? el("span", {}, tr(forLine[0], forLine[1])) : null),
+        el("strong", {}, p.credits === 1 ? tr("1 photo", "1 फ़ोटो") : `${p.credits} ${tr("photos", "फ़ोटो")}`),
+        fit ? el("span", {}, fit) : null),
       el("span", { class: "ppk-price" },
         el("b", {}, `₹${p.rupees}`),
         el("small", {}, `₹${Math.round(per)}/${tr("photo", "फ़ोटो")}`),
@@ -821,33 +827,51 @@
     const r = readyFor();
     return el("div", { class: "pay-how" },
       el("p", {}, el("b", {}, "⚡ ", tr(`Instant Download | ${r[0]}`, `तुरंत डाउनलोड | ${r[1]}`)), " ", delivery),
-      el("p", {}, el("b", {}, "🔒 ", tr("Pay with Razorpay", "Razorpay से पेमेंट")), " ", tr("Tap a pack and Razorpay's secure payment window opens right here (UPI, card or netbanking). Once paid, you're back on this page with your photos unlocked.", "पैक पर टैप करते ही Razorpay की सुरक्षित पेमेंट विंडो यहीं खुलती है (UPI, कार्ड या नेटबैंकिंग)। पेमेंट होते ही आप इसी पेज पर लौटेंगे और फ़ोटो खुल जाएँगी।")));
+      el("p", {}, el("b", {}, "🔒 ", tr("Pay with Razorpay", "Razorpay से पेमेंट")), " ", tr("Tap a pack and Razorpay's secure window opens right here: UPI, card or netbanking. It asks your email there, for the receipt. Once paid, you're back on this page and your photos start making on their own.", "पैक पर टैप करते ही Razorpay की सुरक्षित विंडो यहीं खुलती है: UPI, कार्ड या नेटबैंकिंग। रसीद के लिए ईमेल वहीं पूछा जाता है। पेमेंट होते ही आप इसी पेज पर लौटेंगे और फ़ोटो अपने आप बनने लगेंगी।")));
   }
 
-  async function buySheet(product, title, note) {
+  /// o (Shaadi Movie photo packs): need = photos this page still needs, min = the fewest a pack must have here
+  /// (a sticker pack takes 3), fit(credits) = what a pack makes here, forLabel = the line above their pack.
+  /// Their pack (the smallest that covers what they picked) comes first; the other small packs under it, then
+  /// the bundles (10, 25) as boxes. Razorpay asks the email, so the sheet has no form.
+  let atcSent = false;
+  async function buySheet(product, title, note, o = {}) {
     const cfg = await config();
-    const packs = Object.entries(cfg.prices).filter(([, p]) => p.product === product);
+    const packs = Object.entries(cfg.prices).filter(([, p]) => p.product === product && (SM || !p.smOnly)).sort((a, b) => (a[1].credits || 0) - (b[1].credits || 0));
+    const smPacks = product === "studio" && SM;
+    if (smPacks) loadRazorpay().catch(() => {}); // fetched while they choose, so a tap opens the payment window sooner
     return new Promise((resolve) => {
-      const status = el("div"), mail = emailField();
+      const status = el("div");
       const s0 = { done: (r) => { s.close(); resolve(r); } };
-      // Photo packs on Shaadi Movie: prices first (above the fold), then three short promises, the receipt email,
-      // and the longer "how it works" folded away for whoever wants it.
-      const smPacks = product === "studio" && SM;
-      const how = smPacks ? el("details", { class: "pay-more" },
-        el("summary", {}, tr("How it works", "कैसे काम करता है")),
-        payHow(readyFor()[0] === "Photo Frame Ready" ? tr("Each photo appears on screen in about a minute, in high resolution (2K) for printing and framing. It's saved to your order page, and we email you the receipt and the link.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, प्रिंट और फ़्रेम करने लायक़ हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।") : tr("Each one appears on screen in about a minute, in high resolution (2K). It's saved to your order page, and we email you the receipt and the link.", "हर एक लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।")),
-        note ? el("p", { class: "muted small" }, note) : null,
-        el("p", { class: "muted small" }, "🎬 ", fcNote())) : null;
-      const pts = smPacks ? el("ul", { class: "pay-pts" },
-        el("li", {}, "⚡ ", tr("Ready in ~1 min", "~1 मिनट में तैयार")),
-        el("li", {}, "📧 ", tr("Emailed + saved", "ईमेल + सेव")),
-        el("li", {}, "🔒 ", tr("UPI / card", "UPI / कार्ड"))) : null;
-      const s = sheet(title,
-        !smPacks && note ? el("p", { class: "muted small" }, note) : null,
-        SM && !smPacks ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
-        !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
-        smPacks ? el("div", {}, photoPacks(packs, cfg, status, (id) => buy(id, mail.value()), s0), pts, mail, how) :
-        el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
+      let body;
+      if (smPacks) {
+        const usable = packs.filter(([, p]) => (p.credits || 1) >= (o.min || 1));
+        const need = Math.max(1, o.need || 1);
+        const main = usable.find(([, p]) => p.credits >= need) || usable[usable.length - 1];
+        const rest = usable.filter((x) => x !== main), small = rest.filter(([, p]) => p.credits <= 6), bundles = rest.filter(([, p]) => p.credits > 6);
+        const pay = (id) => buy(id, savedMail());
+        const po = { fit: o.fit };
+        if (!atcSent) { atcSent = true; ads.event("AddToCart", { content_name: o.page || "studio", content_ids: [main[0]], content_type: "product", currency: "INR", value: main[1].rupees }); }
+        track("pack_sheet", { page: o.page || "", need, main: main[0] });
+        body = el("div", {},
+          o.forLabel ? el("p", { class: "ppk-h ppk-for" }, o.forLabel) : null,
+          photoPacks([main], cfg, status, pay, s0, { ...po, big: true }),
+          small.length ? el("p", { class: "ppk-h" }, small.every(([, p]) => p.credits < main[1].credits) ? tr("Or a smaller pack", "या छोटा पैक") : tr("Other packs", "दूसरे पैक")) : null,
+          small.length ? photoPacks(small, cfg, status, pay, s0, { ...po, i0: 1 }) : null,
+          bundles.length ? el("p", { class: "ppk-h" }, tr("Bundles: more photos, less per photo", "बंडल: ज़्यादा फ़ोटो, कम दाम प्रति फ़ोटो")) : null,
+          bundles.length ? photoPacks(bundles, cfg, status, pay, s0, { ...po, grid: true, i0: 1 + small.length }) : null,
+          el("ul", { class: "pay-pts" },
+            el("li", {}, "⚡ ", tr("Ready in ~1 min", "~1 मिनट में तैयार")),
+            el("li", {}, "📥 ", tr("Instant download", "तुरंत डाउनलोड")),
+            el("li", {}, "🔒 ", tr("UPI / card", "UPI / कार्ड"))),
+          el("details", { class: "pay-more" },
+            el("summary", {}, tr("How it works", "कैसे काम करता है")),
+            payHow(tr("Each photo appears on screen in about a minute, in high resolution (2K), ready to download. It's also saved on your order page.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में, डाउनलोड के लिए तैयार। यह आपके ऑर्डर पेज पर भी सेव रहती है।")),
+            el("p", {}, el("b", {}, "➕ ", tr("Bought more than you need?", "ज़रूरत से ज़्यादा लीं?")), " ", tr("The extra photos stay on this phone. Use them on any photo product (portraits, stickers, comic…). They never expire.", "बची फ़ोटो इसी फ़ोन पर रहती हैं। किसी भी फ़ोटो प्रोडक्ट (पोर्ट्रेट, स्टिकर, कॉमिक…) में इस्तेमाल करें। कभी ख़त्म नहीं होतीं।")),
+            note ? el("p", { class: "muted small" }, note) : null,
+            el("p", { class: "muted small" }, "🎬 ", fcNote())));
+      } else {
+        body = el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
           class: `pack${i === packs.length - 1 ? " best" : ""}`,
           disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
           onclick: async (e) => {
@@ -858,12 +882,20 @@
             catch (err) { status.replaceChildren(el("div", { class: `notice${err.cancelled ? "" : " bad"}` }, err.message)); }
             finally { busy(btn, false); }
           },
-        }, el("span", {}, el("strong", {}, p.label), el("br"), el("span", { class: "muted small" }, p.credits ? `₹${(p.rupees / p.credits).toFixed(1)} ${tr("each", "प्रति")}` : "")), el("b", {}, `₹${p.rupees}`)))),
+        }, el("span", {}, el("strong", {}, p.label), el("br"), el("span", { class: "muted small" }, p.credits ? `₹${(p.rupees / p.credits).toFixed(1)} ${tr("each", "प्रति")}` : "")), el("b", {}, `₹${p.rupees}`))));
+      }
+      const s = sheet(title,
+        !smPacks && note ? el("p", { class: "muted small" }, note) : null,
+        SM && !smPacks ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
+        !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
+        body,
         status,
-        el("p", { class: "muted small", style: "margin-top:10px" }, payNote(cfg), " ", product === "studio" && SM ? el("span", {}, tr("Your photos stay on this phone and on ", "आपकी फ़ोटो इस फ़ोन पर और "), el("a", { href: "/orders/" }, tr("My orders", "मेरे ऑर्डर")), tr(".", " पर रहती हैं।")) : tr("Credits are saved on this phone.", "क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
+        smPacks ? null : el("p", { class: "muted small", style: "margin-top:10px" }, payNote(cfg), " ", tr("Credits are saved on this phone.", "क्रेडिट इसी फ़ोन पर सेव रहते हैं।")),
       );
     });
   }
+  // An email this phone typed before (older pack sheets, film orders): handed to Razorpay so it's filled in there.
+  function savedMail() { let v = ""; try { v = localStorage.getItem(MAILK) || ""; } catch {} return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? { email: v } : {}; }
 
 
   // ---------- wedding sites (Shaadi) ----------
@@ -1113,7 +1145,7 @@
     new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1) { if (x.matches?.(ALIVE)) scan(x.parentElement || document); else scan(x); } }))).observe(document.body, { childList: true, subtree: true });
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });

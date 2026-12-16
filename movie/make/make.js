@@ -78,7 +78,7 @@
       if (state.photos[i]) img.src = state.photos[i];
       const inp = el("input", { type: "file", accept: "image/*", hidden: true });
       W.photoInput(inp, (data) => {
-        state.photos[i] = data; img.src = data; img.hidden = false; hint.hidden = true;
+        state.photos[i] = data; img.src = data; img.hidden = false; hint.hidden = true; stickyOn();
         W.keepPics.set(`make:${KIND}`, state.photos); // still here if the phone reloads the page while the gallery is open
         W.track("make_photo", { kind: KIND });
         if (!state.atc) { state.atc = 1; W.ads.event("AddToCart", { content_name: KIND, content_ids: [KIND], content_type: "product", currency: "INR" }); }
@@ -115,7 +115,7 @@
   async function go() {
     const btn = $("go");
     if (!state.photos[0]) { toast(tr("Choose a photo first.", "पहले फ़ोटो चुनें।")); $("s-photos").scrollIntoView({ behavior: "smooth" }); return; }
-    if (!$("consent").checked) { toast(tr("Please tick the permission box.", "कृपया अनुमति वाला बॉक्स चुनें।")); return; }
+    if (!$("consent").checked) { toast(tr("Please tick the permission box.", "कृपया अनुमति वाला बॉक्स चुनें।")); $("consent").closest("label")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     const choices = {};
     for (const g of K.groups) choices[g.id] = g.multi ? [...state.choices[g.id]] : state.choices[g.id];
     if (K.who) choices.who = state.who;
@@ -126,7 +126,7 @@
       const d = await W.api("make", { body: { action: "start", kind: KIND, choices, photos: state.photos.filter(Boolean), consent: true } });
       remember(d.id);
       W.track("make_start", { kind: KIND });
-      const r = await W.buy(d.sku, { make: d.id, ...mailBox.value() });
+      const r = await W.buy(d.sku, { make: d.id, ...W.savedMail() });
       if (r) { toast(tr("Payment confirmed. We're making it now.", "पेमेंट पक्का हुआ। अब बन रहा है।"), 5000); show(d.id); }
     } catch (e) { if (!e.cancelled) toast(e.message, 6000); }
     finally { W.busy(btn, false); }
@@ -147,7 +147,7 @@
   async function show(id) {
     const box = $("made");
     box.hidden = false;
-    $("s-photos").hidden = true; $("s-opts").hidden = true; $("s-go").hidden = true;
+    $("s-photos").hidden = true; $("s-opts").hidden = true; $("s-go").hidden = true; stickyOn();
     if (state.polling) return;
     state.polling = true;
     const t0 = Date.now();
@@ -177,7 +177,7 @@
       el("p", { class: "small muted" }, tr("Nothing has been made or charged. Pay to start it, or start again with new choices.", "अभी कुछ नहीं बना और कोई पैसा नहीं कटा। शुरू करने के लिए पेमेंट करें, या नए सिरे से चुनें।")),
       el("button", { type: "button", class: "btn block", onclick: async (e) => {
         W.busy(e.currentTarget, true);
-        try { const p = await W.buy(r.sku, { make: r.id, ...mailBox.value() }); if (p) show(r.id); } catch (err) { if (!err.cancelled) toast(err.message, 6000); }
+        try { const p = await W.buy(r.sku, { make: r.id, ...W.savedMail() }); if (p) show(r.id); } catch (err) { if (!err.cancelled) toast(err.message, 6000); }
         finally { W.busy(e.currentTarget, false); } } }, tr(`Pay ₹${r.price} and make it`, `₹${r.price} देकर बनवाएँ`)),
       el("button", { type: "button", class: "btn ghost block", style: "margin-top:8px", onclick: restart }, tr("Start again", "नए सिरे से")));
   }
@@ -206,22 +206,34 @@
     if (u) $("made").append(u);
   }
 
-  // ---------- receipt email + how it arrives, above the pay button ----------
-  const mailBox = W.emailField();
-  mailBox.querySelector("span").textContent = tr("Email for your receipt and the finished video", "रसीद और तैयार वीडियो के लिए ईमेल");
+  // ---------- how it arrives, under the pay button (Razorpay asks the email for the receipt and the video) ----------
   const howBox = el("p", { class: "muted small center", style: "margin:10px 0 0" });
-  const drawHow = () => howBox.replaceChildren(tr("⏱ Ready in minutes: it plays right here, and we email it to you. Razorpay's secure payment window opens on this page (UPI, card or netbanking); once paid, you're back here.", "⏱ कुछ मिनट में तैयार: यहीं चलेगा और हम ईमेल भी करेंगे। Razorpay की सुरक्षित पेमेंट विंडो इसी पेज पर खुलती है (UPI, कार्ड या नेटबैंकिंग); पेमेंट के बाद आप यहीं लौटेंगे।"));
-  if ($("go")) { $("go").before(mailBox); $("go").after(howBox); drawHow(); }
+  const drawHow = () => howBox.replaceChildren(tr("⏱ Ready in minutes. It plays right here, and we email it to the address you give Razorpay.", "⏱ कुछ मिनट में तैयार। यहीं चलेगा, और Razorpay में दिए ईमेल पर भी भेजेंगे।"));
+  if ($("go")) { $("go").after(howBox); drawHow(); }
+
+  // ---------- the pay button follows them down the page once a photo is in ----------
+  let goSeen = true;
+  const sticky = W.SM && $("go") ? el("div", { class: "sticky-go", "aria-hidden": "true" },
+    el("button", { type: "button", class: "btn block", tabindex: "-1", onclick: () => { W.track("sticky_go", { product: KIND }); go(); } }, "🎬 ", el("span"))) : null;
+  if (sticky) document.body.append(sticky);
+  function stickyOn() {
+    if (!sticky) return;
+    sticky.querySelector("span").textContent = $("go-label").textContent;
+    const on = Boolean(state.photos[0]) && !goSeen && !$("s-go").hidden && !$("go").disabled;
+    sticky.classList.toggle("on", on); sticky.setAttribute("aria-hidden", String(!on)); sticky.querySelector("button").tabIndex = on ? 0 : -1;
+  }
+  if (sticky && "IntersectionObserver" in window) new IntersectionObserver((es) => { goSeen = es[0].isIntersecting; stickyOn(); }).observe($("go"));
 
   // ---------- price line, credits note ----------
   async function showPrice() {
     const cfg = await W.config();
     const p = cfg.prices?.[`make_${KIND}`];
     if (p) $("go-label").textContent = tr(`Make it · ₹${p.rupees}`, `बनवाएँ · ₹${p.rupees}`);
+    stickyOn();
     if (!cfg.features.payments) $("status").replaceChildren(el("div", { class: "notice", style: "margin-bottom:14px" }, tr("Payments open very soon. Nothing will be charged.", "पेमेंट बहुत जल्द शुरू होगा। कोई पैसा नहीं कटेगा।")));
   }
 
-  W.setupLangToggle(() => { drawPhotos(); drawOptions(); showPrice(); drawHow(); mailBox.querySelector("span").textContent = tr("Email for your receipt and the finished video", "रसीद और तैयार वीडियो के लिए ईमेल"); });
+  W.setupLangToggle(() => { drawPhotos(); drawOptions(); showPrice(); drawHow(); });
   drawPhotos(); drawOptions(); showPrice();
   $("go").addEventListener("click", go);
   W.finishPurchase();
