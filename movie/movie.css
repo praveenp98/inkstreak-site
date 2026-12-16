@@ -800,6 +800,7 @@ img.hx-ic{display:block;width:60px;height:60px;padding:0;border:0;border-radius:
 .hx-dl{display:block;font-size:12px;line-height:1.3;color:#1E6B4A;margin-top:2px}
 .hx-meta{display:flex;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0}
 .hx-meta .hx-views{white-space:nowrap}
+.hx-eye{display:inline-block;vertical-align:-2px;margin-right:3px;opacity:.75}
 .hx-meta .hx-views::before{content:"·";margin-right:8px;color:var(--c-line)}
 
 /* Home headline: "Make your" + what changes every couple of seconds, on its own line so nothing else moves */

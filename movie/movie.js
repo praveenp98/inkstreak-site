@@ -2412,7 +2412,9 @@
       const v = Number(o[n.dataset.views]) || 0;
       if (v < 25) return;
       const s = v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(v);
-      n.textContent = `👁 ${s} ${T("views", "बार देखा गया", "views")}`; n.hidden = false;
+      // a plain outline eye, like the view counts on Instagram or YouTube (static markup, no data in it)
+      n.innerHTML = '<svg class="hx-eye" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+      n.append(` ${s} ${T("views", "बार देखा गया", "views")}`); n.hidden = false;
     });
   }).catch(() => {});
   // How each product arrives, next to its price (true for each: photos are made on screen in about a minute and
