@@ -399,29 +399,106 @@
       c = await W.credits();
     }
     const todo = list.slice(0, Math.max(1, Math.floor((c.studio || 0) / each)));
-    let done = 0;
     sticky?.classList.remove("on"); goSeen = true; // the real button shows the progress from here
-    for (const style of todo) {
-      const label = each > 1 ? (APP.stickers ? tr("Drawing your 12 stickers… up to 2 minutes", "आपके 12 स्टिकर बन रहे हैं… 2 मिनट तक") : tr("Drawing your comic… up to 2 minutes", "आपकी कॉमिक बन रही है… 2 मिनट तक")) : todo.length > 1 ? tr(`Making photo ${done + 1} of ${todo.length}… up to a minute each`, `फ़ोटो ${done + 1} / ${todo.length} बन रही है… हर एक में एक मिनट तक`) : tr("Creating your photo… up to a minute", "फ़ोटो बन रही है… एक मिनट तक");
-      if (btn.disabled && btn.querySelector(".spin")) btn.lastChild.textContent = label; else W.busy(btn, true, label);
-      try {
-        const body = APP ? { pass: W.getPass(), app: APP.app, image: state.photo, consent: true, choices: appChoices(style), ...(style === "own" ? { image2: state.photo2 } : {}) }
-          : { pass: W.getPass(), image: state.photo, task: state.task, style, subject: state.subject, consent: true };
-        const r = await W.api("studio", { body });
-        state.result = r.image; done++;
-        showResult(r, style);
-        W.track("studio_generated", { task: APP ? APP.app : state.task, style, product: document.body.dataset.product || "studio" });
-      } catch (e) {
-        W.busy(btn, false);
-        if (e.data?.needCredits) { await buy(); break; }
-        toast(e.message, 6000);
-        if (!e.data?.refunded) break;
-      }
-    }
+    W.busy(btn, true, tr("Making…", "बन रहा है…"));
+    const made = await makeAll(todo, each);
     W.busy(btn, false); goLabel();
     const left = (await refreshCredits())?.studio || 0;
-    if (done && done < list.length && left < each) toast(tr(`Made ${done} of your ${list.length} ${nn(list.length)}. Tap "Get more photos" to make the rest.`, `आपके ${list.length} में से ${done} ${nn(list.length)} बन गए। बाकी के लिए "और फ़ोटो लें" दबाएँ।`), 7000);
-    else if (done && left) toast(tr(`Done! ${left} photo${left === 1 ? "" : "s"} left on this phone: use ${left === 1 ? "it" : "them"} on any photo product.`, `हो गया! इस फ़ोन पर ${left} फ़ोटो बची हैं: किसी भी फ़ोटो प्रोडक्ट में इस्तेमाल करें।`), 7000);
+    if (made.needMore) { await buy(); return; }
+    afterMake(made, list.length, left, each);
+  }
+
+  // Up to 3 at a time (each one is its own request, and the server takes its credit on its own), shown as they land.
+  const AT_ONCE = 3, SECS = 45; // a photo usually takes 30 to 60 seconds
+  async function makeAll(todo, each) {
+    const n = todo.length, out = { done: 0, failed: [], err: null, needMore: false };
+    const one = n === 1;
+    const about = each > 1 ? 100 : Math.ceil(n / AT_ONCE) * SECS;
+    const title = () => (each > 1 ? (APP.stickers ? tr("Drawing your 12 stickers", "आपके 12 स्टिकर बन रहे हैं") : tr("Drawing your comic", "आपकी कॉमिक बन रही है"))
+      : one ? tr("Making your photo", "आपकी फ़ोटो बन रही है")
+      : out.done ? tr(`Making your ${n} ${nn(n)}: ${out.done} ready`, `आपके ${n} ${nn(n)} बन रहे हैं: ${out.done} तैयार`) : tr(`Making your ${n} ${nn(n)}, ${Math.min(n, AT_ONCE)} at a time`, `आपके ${n} ${nn(n)} बन रहे हैं, एक साथ ${Math.min(n, AT_ONCE)}`));
+    const panel = W.waitPanel({ title: title(), about, slow: about + 40, help: about + 100, what: document.title.split("|")[0].trim(),
+      steps: one || each > 1 ? [[tr("Sending your photo securely", "आपकी फ़ोटो सुरक्षित भेज रहे हैं"), 0], [tr("The AI is making it", "AI बना रहा है"), 4], [tr("Finishing touches", "आख़िरी निखार"), Math.round(about * 0.7)]] : [],
+      note: tr("You can stay on this page; it fills in by itself.", "इसी पेज पर रहें; यह अपने आप भर जाएगा।") });
+    const res = $("result");
+    res.querySelectorAll(".wait").forEach((x) => x.remove());
+    res.hidden = false; res.querySelector("h2")?.after(panel);
+    ["ba", "result-label", "gallery", "stickers"].forEach((id) => { if ($(id) && !state.result) $(id).hidden = true; });
+    res.querySelector(".stack")?.toggleAttribute("hidden", !state.result);
+    $("left-nudge")?.remove(); $("redo-box")?.remove();
+    res.scrollIntoView({ behavior: "smooth", block: "start" });
+    const queue = [...todo];
+    const worker = async () => {
+      while (queue.length && !out.needMore) {
+        const style = queue.shift();
+        try {
+          const body = APP ? { pass: W.getPass(), app: APP.app, image: state.photo, consent: true, choices: appChoices(style), ...(style === "own" ? { image2: state.photo2 } : {}) }
+            : { pass: W.getPass(), image: state.photo, task: state.task, style, subject: state.subject, consent: true };
+          const r = await W.api("studio", { body, quiet: true });
+          state.result = r.image; out.done++;
+          showResult(r, style);
+          panel.set({ title: title(), frac: out.done / n });
+          W.track("studio_generated", { task: APP ? APP.app : state.task, style, product: document.body.dataset.product || "studio" });
+        } catch (e) {
+          if (e.data?.needCredits) { out.needMore = true; queue.unshift(style); break; }
+          out.failed.push(style); out.err = e;
+          if (e.status === 0) { out.failed.push(...queue.splice(0)); break; } // offline: don't keep trying the rest
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, n) }, (_, i) => new Promise((go) => setTimeout(go, i * 350)).then(worker)));
+    if (out.done || !out.failed.length) panel.done();
+    else panel.fail(out.err?.message || tr("The AI couldn't finish this one. Your credit was returned.", "AI इसे पूरा नहीं कर पाया। आपका क्रेडिट वापस आ गया।"));
+    return out;
+  }
+
+  // After making: anything that failed can be tried again in one tap, and spare photos get a gentle nudge.
+  function afterMake(made, asked, left, each) {
+    const res = $("result");
+    if (made.failed.length && made.done) {
+      const back = made.err?.data?.refunded !== false;
+      const box = el("div", { class: "notice redo-box", id: "redo-box" },
+        el("p", { style: "margin:0 0 8px" }, made.failed.length === 1 ? tr(`1 of them couldn't be made.${back ? " Its photo credit is back on this phone." : ""}`, `इनमें से 1 नहीं बन पाई।${back ? " उसका क्रेडिट इस फ़ोन पर वापस आ गया।" : ""}`) : tr(`${made.failed.length} of them couldn't be made.${back ? " Their photo credits are back on this phone." : ""}`, `इनमें से ${made.failed.length} नहीं बन पाईं।${back ? " उनके क्रेडिट इस फ़ोन पर वापस आ गए।" : ""}`)),
+        el("button", { type: "button", class: "btn ghost block", onclick: () => { box.remove(); if (PRODUCT?.multi) { state.picks = new Set(made.failed); drawPickers(); } generate(); } }, tr(`Try ${made.failed.length === 1 ? "it" : "those"} again`, "फिर से बनाएँ")),
+        W.helpLine("Photo didn't make"));
+      (res.querySelector(".stack") || res).after(box);
+    }
+    if (made.done && made.done < asked && left < each) toast(tr(`Made ${made.done} of your ${asked} ${nn(asked)}. Tap "Get more photos" to make the rest.`, `आपके ${asked} में से ${made.done} ${nn(asked)} बन गए। बाकी के लिए "और फ़ोटो लें" दबाएँ।`), 7000);
+    if (made.done && left >= each) {
+      const target = $("styles")?.closest(".step-card");
+      const nudge = el("div", { class: "left-nudge", id: "left-nudge" },
+        el("span", {}, tr(`${left} photo${left === 1 ? "" : "s"} left on this phone.`, `इस फ़ोन पर ${left} फ़ोटो बची हैं।`), el("br"), el("small", { class: "muted" }, PRODUCT?.multi ? tr("Already paid for: pick more and make them.", "इनका पैसा दिया जा चुका है: और चुनकर बनाइए।") : tr("Already paid for: try another look.", "इनका पैसा दिया जा चुका है: दूसरा लुक आज़माइए।"))),
+        el("button", { type: "button", class: "btn small", onclick: () => { W.track("studio_left_nudge", { left }); target?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, tr("Pick another look", "दूसरा लुक चुनें")));
+      galTools();
+      (res.querySelector(".stack") || res.querySelector(".gal-tools") || res).after(nudge);
+    }
+    galTools();
+  }
+
+  // With 2 or more made: save them all at once, or send them all in one go.
+  function galTools() {
+    const gal = $("gallery"); if (!gal) return;
+    const imgs = [...gal.querySelectorAll(".gal-i img")].map((i) => i.src);
+    let bar = $("gal-tools");
+    const many = imgs.length >= 2;
+    $("r-share").textContent = many ? tr("Send this one on WhatsApp", "यह वाली WhatsApp पर भेजें") : tr("Send on WhatsApp", "WhatsApp पर भेजें");
+    $("r-dl").textContent = many ? tr("Download this one", "यह वाली डाउनलोड") : tr("Download", "डाउनलोड");
+    if (!many) { bar?.remove(); return; }
+    const name = (i) => fileName().replace(/\.jpg$/, `-${String(i + 1).padStart(2, "0")}.jpg`);
+    const blobs = () => Promise.all(imgs.map(dataToBlob));
+    if (!bar) { bar = el("div", { class: "gal-tools", id: "gal-tools" }); gal.after(bar); }
+    bar.replaceChildren(
+      el("button", { type: "button", class: "btn wa", onclick: async (e) => {
+        const b = e.currentTarget; W.busy(b, true, tr("Getting them ready…", "तैयार कर रहे हैं…"));
+        try {
+          const files = (await blobs()).map((x, i) => new File([x], name(i), { type: x.type || "image/jpeg" }));
+          if (navigator.canShare?.({ files })) { await navigator.share({ files, text: msg() }).catch(() => {}); W.track("studio_share_all", { n: files.length }); }
+          else { W.download(new Blob([zip(await Promise.all(files.map(async (f) => [f.name, new Uint8Array(await f.arrayBuffer())])))], { type: "application/zip" }), fileName().replace(/\.jpg$/, ".zip")); toast(tr("This phone can't send several at once, so they're saved as one ZIP.", "यह फ़ोन एक साथ कई नहीं भेज सकता, इसलिए एक ZIP में सेव हुईं।"), 5000); }
+        } finally { W.busy(b, false); } } }, tr(`Send all ${imgs.length}`, `सभी ${imgs.length} भेजें`)),
+      el("button", { type: "button", class: "btn ghost", onclick: async (e) => {
+        const b = e.currentTarget; W.busy(b, true, tr("Saving…", "सेव हो रहा है…"));
+        try { const bl = await blobs(); W.download(new Blob([zip(await Promise.all(bl.map(async (x, i) => [name(i), new Uint8Array(await x.arrayBuffer())])))], { type: "application/zip" }), fileName().replace(/\.jpg$/, ".zip")); W.track("studio_download_all", { n: bl.length }); }
+        finally { W.busy(b, false); } } }, tr(`Download all ${imgs.length}`, `सभी ${imgs.length} डाउनलोड`)));
   }
 
   // Their choices, kept for this tab while Razorpay is open: paying reloads the page, and they shouldn't have
@@ -467,6 +544,8 @@
     const by = r.provider === "gemini" ? "Google Gemini" : r.provider === "openai" ? "OpenAI" : r.provider === "fal" ? "Google Nano Banana Pro" : "an AI image model";
     $("result-label").textContent = tr(`AI-generated with ${by}. Slide to compare with your original.`, `${by} से AI द्वारा बनाया गया। असली फ़ोटो से तुलना के लिए स्लाइड करें।`);
     $("result").hidden = false;
+    ["ba", "result-label"].forEach((id) => { if ($(id) && !(APP?.stickers && r.grid)) $(id).hidden = false; });
+    $("result").querySelector(".stack")?.removeAttribute("hidden");
     const gal = $("gallery");
     if (gal) {
       const name = STY.find((x) => x[0] === style);
@@ -474,9 +553,9 @@
       t.addEventListener("click", () => { state.result = r.image; $("after").src = r.image; gal.querySelectorAll(".gal-i").forEach((x) => x.classList.toggle("on", x === t)); });
       gal.querySelectorAll(".gal-i").forEach((x) => x.classList.remove("on")); t.classList.add("on");
       gal.append(t); gal.hidden = gal.children.length < 2;
+      if (gal.children.length >= 2) galTools();
     }
     if (W.SM && !$("fup")) { const u = W.filmUpsell(document.body.dataset.product || "portraits"); if (u) { u.id = "fup"; $("result").append(u); } }
-    $("result").scrollIntoView({ behavior: "smooth" });
   }
 
   // ---------- stickers: the AI draws 12 on one green sheet; the phone cuts them out (green made see-through,

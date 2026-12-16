@@ -1338,7 +1338,7 @@
     jBusy = true; jStart = Date.now(); redrawJhalak();
     track("movie_jhalak_request", { look: A.look });
     try {
-      const r = await W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
+      const r = await W.api("movie-poster", { quiet: true, body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), bride: state.photos.bride, groom: state.photos.groom, consent: true, style: A.vibe || DEFAULT_VIBE, look: A.look, format: state.format === "wide" ? "wide" : "tall", bride_name: A.bride, groom_name: A.groom, bride_looks: A.brideLooks || "", groom_looks: A.groomLooks || "", ...(ANNIV ? { occasion: "anniversary" } : {}), ...(opts.skip_check ? { skip_check: true } : {}), ...(opts.redo ? { redo: true } : {}) } });
       state.jhalak = { status: "ok", image: r.image, ...(opts.redo ? { redone: true, firstImage: state.jhalak?.image || "" } : {}) };
       if (r.bonus) setBonus(r.bonus);
       track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
@@ -1362,14 +1362,17 @@
   function progressView() {
     const rows = STAGES.map(([label]) => el("li", {}, el("span", { class: "st-dot" }), el("span", {}, label())));
     const list = el("ol", { class: "jstages" }, ...rows);
+    const slowP = el("p", { class: "wait-slow", hidden: true }, T("This is taking longer than usual. It's still working: please keep this page open.", "सामान्य से ज़्यादा समय लग रहा है। काम चल रहा है: कृपया यह पेज खुला रखें।", "Normal se zyada time lag raha hai. Kaam chal raha hai: please yeh page khula rakhein."));
+    const helpP = W.helpLine("First Look"); helpP.hidden = true;
     const tick = () => {
       if (!document.body.contains(list)) return clearInterval(barTimer);
       const t = Date.now() - (jStart || Date.now());
+      slowP.hidden = t < 60000; helpP.hidden = t < 120000;
       let cur = 0; STAGES.forEach(([, from], k) => { if (t >= from) cur = k; });
       rows.forEach((r, k) => { r.className = k < cur ? "done" : k === cur ? "now" : ""; const d = r.firstChild; d.replaceChildren(k < cur ? svg("check", 14) : ""); });
     };
     clearInterval(barTimer); barTimer = setInterval(tick, 500); setTimeout(tick, 0);
-    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Making your First Look. It takes about 30 seconds.", "आपकी पहली झलक बन रही है। लगभग 30 सेकंड लगेंगे।", "Aapki Pehli Jhalak ban rahi hai. Lagbhag 30 second lagenge.")), list);
+    return el("div", { class: "progress", role: "status" }, el("p", {}, T("Making your First Look. It takes about 30 seconds.", "आपकी पहली झलक बन रही है। लगभग 30 सेकंड लगेंगे।", "Aapki Pehli Jhalak ban rahi hai. Lagbhag 30 second lagenge.")), list, slowP, helpP);
   }
   const redrawJhalak = () => { if (STEPS[at]?.id === "jhalak" && !document.getElementById("wizard").hidden) show(at); };
   const toStory = () => go(1);
@@ -1544,6 +1547,7 @@
       extras.live.status === "done" ? el("figure", {}, el("video", { src: extras.live.video, controls: true, playsinline: true, loop: true, autoplay: true, muted: true }), wire(saveShare(), extras.live.video, "living-poster.mp4"))
         : extras.live.status === "failed" ? el("div", { class: "notice bad" }, T("Sorry, your living poster couldn't be made. We've been told and will refund you.", "माफ़ कीजिए, आपका पोस्टर नहीं बन पाया। हमें पता चल गया है, हम पैसे लौटाएँगे।", "Maaf kijiye, aapka poster nahi ban paya. Humein pata chal gaya hai, hum paise lautayenge."))
         : making(T("Bringing your poster to life… a few minutes. You can carry on; it'll be here when you come back.", "आपका पोस्टर जीवंत हो रहा है… कुछ मिनट। आप आगे बढ़ सकते हैं, लौटने पर यहीं मिलेगा।", "Aapka poster zinda ho raha hai… kuch minute. Aap aage badh sakte hain, lautne pe yahin milega.")));
+    if (extras.hd?.status === "failed" || extras.live?.status === "failed") box.append(W.helpLine("Poster didn't make", state.lead || ""));
     box.append(el("p", { class: "hint small" }, T("What you paid comes off your film's price when you order it.", "जो आपने दिया, वह फ़िल्म ऑर्डर करते समय उसके दाम में से कम हो जाएगा।", "Jo aapne diya, woh film order karte waqt uske daam mein se kam ho jayega.")));
     if (state.lead) box.append(leadShare ||= W.shareCard({ kind: "lead", id: state.lead })); // share and earn (made once, kept as this redraws)
     return box;
@@ -1626,7 +1630,7 @@
   const FIX_TAGS = [["skin", "Skin colour", "त्वचा का रंग", "Skin ka rang"], ["face", "Face", "चेहरा", "Chehra"], ["hair_face", "Glasses / beard", "चश्मा / दाढ़ी", "Chashma / daadhi"],
     ["hair", "Hair", "बाल", "Baal"], ["age", "Age", "उम्र", "Umar"], ["body", "Body", "शरीर", "Shareer"]];
   async function sendLikeness(fb) {
-    return W.api("movie-poster", { body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), look: A.look, feedback: fb } });
+    return W.api("movie-poster", { quiet: true, body: { kind: "jhalak", device: W.device(), lead: state.lead, code: lookCode(), look: A.look, feedback: fb } });
   }
   // A "Not quite" also goes into the film: the same notes field as the photos step (max 120 letters each).
   function noteForFilm(fb) {

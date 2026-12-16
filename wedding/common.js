@@ -55,8 +55,11 @@
     const init = { method: opts.method || (opts.body ? "POST" : "GET"), headers: {} };
     if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
     let res;
+    // a request that hangs gets a calm word (callers with their own waiting card pass quiet)
+    const slow = opts.quiet ? 0 : setTimeout(() => toast(tr("Still working: this is taking a little longer than usual…", "काम चल रहा है: थोड़ा ज़्यादा समय लग रहा है…"), 6000), 12000);
     try { res = await fetch(`${API}/api/wedding/${path}`, init); }
     catch { throw Object.assign(new Error(tr("No internet connection. Check your network and try again.", "इंटरनेट नहीं मिल रहा। नेटवर्क देखकर फिर कोशिश करें।")), { status: 0 }); }
+    finally { clearTimeout(slow); }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
     return data;
@@ -600,11 +603,10 @@
         // UPI first (most of our buyers pay by UPI); the other ways stay below it.
         config: { display: { blocks: { upi: { name: tr("Pay by UPI", "UPI से पेमेंट"), instruments: [{ method: "upi" }] } }, sequence: ["block.upi"], preferences: { show_default_blocks: true } } },
         handler: async (r) => {
-          const box = el("div", { role: "status", style: "position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(255,255,255,.94);padding:24px;text-align:center;font-size:1.1rem;color:#222" },
-            el("div", {}, el("div", { style: "font-size:2.4rem;margin-bottom:10px" }, "⏳"), tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…")));
-          document.body.append(box);
+          const box = payCover(order.orderId, tr("Payment received. Confirming it with Razorpay…", "पेमेंट मिल गया। Razorpay से पक्का कर रहे हैं…"));
+          try { sessionStorage.setItem(PAID_SEEN, order.orderId); } catch {}
           try {
-            await api("verify", { body: { orderId: order.orderId, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature } });
+            await api("verify", { quiet: true, body: { orderId: order.orderId, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature } });
           } catch (e) {
             if (e.status === 400) { box.remove(); reject(new Error(tr("This payment couldn't be verified, so nothing was unlocked. If money was taken, write to us and we'll sort it out.", "यह पेमेंट पक्का नहीं हो पाया, इसलिए कुछ नहीं खुला। अगर पैसा कटा है तो हमें लिखें, हम ठीक कर देंगे।"))); return; }
             // Anything else (still confirming, network): the next page keeps checking with the server.
@@ -625,6 +627,14 @@
     });
   }
 
+  // One cover for the whole wait after paying (the pop-up's check, then this page's), so it reads as one step.
+  const PAID_SEEN = "ink-paid-seen";
+  function payCover(orderId, title) {
+    const panel = waitPanel({ title, about: 8, slow: 25, help: 50, what: "Payment", ref: orderId, note: tr("Please keep this page open.", "कृपया यह पेज खुला रखें।") });
+    const box = el("div", { class: "pay-cover" }, el("div", { class: "pay-cover-in" }, el("div", { class: "pay-cover-ok", "aria-hidden": "true" }, "🔒"), panel));
+    document.body.append(box);
+    return box;
+  }
   const RKEY = "ink-wedding-checkout";
   const MKEY = "ink-wedding-paid-msg";
 
@@ -640,12 +650,11 @@
     q.delete("ink_order"); q.delete("ink_cancel");
     history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : "") + location.hash);
     if (!orderId) { sessionStorage.removeItem(RKEY); toast(tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।"), 4500); return null; }
-    const box = el("div", { role: "status", style: "position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(255,255,255,.94);padding:24px;text-align:center;font-size:1.1rem;color:#222" },
-      el("div", {}, el("div", { style: "font-size:2.4rem;margin-bottom:10px" }, "⏳"), tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…"), el("div", { style: "font-size:.9rem;opacity:.7;margin-top:8px" }, tr("Please keep this page open.", "कृपया यह पेज खुला रखें।"))));
-    document.body.append(box);
+    let seen = false; try { seen = sessionStorage.getItem(PAID_SEEN) === orderId; sessionStorage.removeItem(PAID_SEEN); } catch {}
+    const box = payCover(orderId, seen ? tr("Payment received. Unlocking what you bought…", "पेमेंट मिल गया। आपकी ख़रीद खोल रहे हैं…") : tr("Confirming your payment…", "आपका पेमेंट पक्का किया जा रहा है…"));
     for (let i = 0; i < 25; i++) {
       try {
-        const r = await api("verify", { body: { orderId } });
+        const r = await api("verify", { quiet: true, body: { orderId } });
         if (r.ok) {
           sessionStorage.removeItem(RKEY);
           track("wedding_purchase", { product: r.product });
@@ -663,8 +672,8 @@
       }
       await new Promise((res) => setTimeout(res, i < 5 ? 2000 : 4000));
     }
-    box.remove();
-    toast(tr("Your payment is still being confirmed. If money was taken, it unlocks automatically in a few minutes. Refresh this page later.", "आपका पेमेंट अभी पक्का हो रहा है। अगर पैसा कटा है तो कुछ मिनटों में अपने आप खुल जाएगा। थोड़ी देर बाद पेज रिफ़्रेश करें।"), 9000);
+    box.querySelector(".wait").fail(tr("Your payment is still being confirmed. If money was taken, it unlocks on its own in a few minutes: refresh this page then. Nothing is lost.", "आपका पेमेंट अभी पक्का हो रहा है। अगर पैसा कटा है तो कुछ मिनटों में अपने आप खुल जाएगा: तब यह पेज रिफ़्रेश करें। कुछ भी खोया नहीं है।"));
+    box.querySelector(".pay-cover-in").append(el("button", { type: "button", class: "btn ghost block", onclick: () => box.remove() }, tr("Close", "बंद करें")));
     return null;
   }
 
@@ -1145,7 +1154,56 @@
     new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1) { if (x.matches?.(ALIVE)) scan(x.parentElement || document); else scan(x); } }))).observe(document.body, { childList: true, subtree: true });
   }
 
-  window.Wedding = { SM, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  // ---------- waiting: every wait says what is happening, how long it usually takes, and what to do if it's slow ----------
+  const HELP_MAIL = "shaadimovieai@gmail.com";
+  function helpMail(what, ref) {
+    const subject = `Help: ${what || "Shaadi Movie"}${ref ? ` (${ref})` : ""}`;
+    const body = `What happened:\n\n\n---\nPage: ${location.pathname}\nTime: ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST${ref ? `\nRef: ${ref}` : ""}`;
+    return `mailto:${HELP_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  /// "Stuck or something urgent? Email us. We sort out every problem within 24 hours." (opens their mail app with the page filled in)
+  function helpLine(what, ref) {
+    return el("p", { class: "wait-help" }, tr("Stuck, or something urgent? ", "अटक गए, या कुछ ज़रूरी है? "),
+      el("a", { href: helpMail(what, ref), onclick: () => track("help_email", { what: String(what || "").slice(0, 40) }) }, tr("Email us", "हमें ईमेल करें")),
+      tr(". We sort out every problem within 24 hours.", "। हर दिक़्क़त 24 घंटे के अंदर ठीक करते हैं।"));
+  }
+  const ago = (s) => (s < 60 ? `0:${String(s).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+  const usual = (s) => (s < 90 ? tr(`${s} sec`, `${s} सेकंड`) : tr(`${Math.round(s / 60)} min`, `${Math.round(s / 60)} मिनट`));
+  /// A waiting card: title, the steps (each [label, fromSecond]), a bar that follows the usual time (it never claims
+  /// to be done on its own: it stops at 92% until the work really ends), the time so far, a calm note when it runs
+  /// long (slow, seconds) and the email-us line after that (help, seconds). set({title, frac, step}) moves it on
+  /// from real events; fail(msg) shows what went wrong with the email-us line.
+  function waitPanel({ title = "", steps = [], about = 0, slow = 0, help = 0, what = "", ref = "", note = "" } = {}) {
+    const t0 = Date.now();
+    const head = el("b", {}, title), spin = el("span", { class: "spin" });
+    const rows = steps.map(([l]) => el("li", {}, el("i", { "aria-hidden": "true" }), el("span", {}, l)));
+    const fill = el("i"), meta = el("span", {});
+    const slowP = el("p", { class: "wait-slow", hidden: true }, tr("This is taking longer than usual. It's still working: please keep this page open.", "सामान्य से ज़्यादा समय लग रहा है। काम चल रहा है: कृपया यह पेज खुला रखें।"));
+    const helpP = helpLine(what || title, ref); helpP.hidden = true;
+    const box = el("div", { class: "wait", role: "status", "aria-live": "polite" }, el("div", { class: "wait-h" }, spin, head),
+      rows.length ? el("ol", { class: "wait-steps" }, ...rows) : null, el("div", { class: "wait-bar" }, fill),
+      el("div", { class: "wait-row" }, meta, note ? el("span", {}, note) : null), slowP, helpP);
+    let step = null, minFrac = 0, ended = false;
+    const tick = () => {
+      if (ended || (!box.isConnected && Date.now() - t0 > 3000)) return clearInterval(timer);
+      const s = Math.floor((Date.now() - t0) / 1000);
+      let cur = 0; steps.forEach(([, from], k) => { if (s >= from) cur = k; });
+      if (step != null) cur = Math.max(cur, step);
+      rows.forEach((r, k) => { r.className = k < cur ? "done" : k === cur ? "now" : ""; });
+      const est = about ? Math.min(0.92, 1 - Math.exp(-s / (about * 0.6))) : 0;
+      fill.style.width = `${Math.round(Math.max(est, minFrac) * 100)}%`;
+      meta.textContent = about ? tr(`${ago(s)} · usually ~${usual(about)}`, `${ago(s)} · आमतौर पर ~${usual(about)}`) : ago(s);
+      if (slow && s >= slow) slowP.hidden = false;
+      if (help && s >= help) helpP.hidden = false;
+    };
+    const timer = setInterval(tick, 1000); tick();
+    box.set = ({ title: t, frac, step: st, about: a } = {}) => { if (t != null) head.textContent = t; if (frac != null) minFrac = Math.min(1, frac); if (st != null) step = st; if (a != null) about = a; tick(); };
+    box.done = () => { ended = true; clearInterval(timer); box.remove(); };
+    box.fail = (msg) => { ended = true; clearInterval(timer); spin.remove(); box.classList.add("bad"); head.textContent = msg; slowP.hidden = true; helpP.hidden = false; box.querySelector(".wait-bar")?.remove(); box.querySelector(".wait-row")?.remove(); box.querySelector(".wait-steps")?.remove(); };
+    return box;
+  }
+
+  window.Wedding = { SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
   const boot = () => { setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });

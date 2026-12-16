@@ -239,3 +239,32 @@ body[data-product] .tile[aria-pressed=true]::after{animation:lv-check .3s cubic-
 @keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){.sticky-go{transition:none}.check.nudge{animation:none}}
 body:has(.sticky-go.on) .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- waiting card (W.waitPanel): what's happening, the usual time, and help if it runs long ---------- */
+.wait{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;margin:12px 0;text-align:left}
+.wait-h{display:flex;align-items:center;gap:10px;font-size:1.02rem;color:var(--ink)}
+.wait-h .spin{flex:none;border-color:var(--line);border-top-color:var(--maroon)}
+.wait-steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.wait-steps li{display:flex;align-items:center;gap:8px;font-size:.92rem;color:var(--muted);transition:color .3s}
+.wait-steps li i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--line);transition:background .3s,border-color .3s}
+.wait-steps li.now{color:var(--ink);font-weight:600}
+.wait-steps li.now i{border-color:var(--maroon);animation:wait-pulse 1.2s ease-in-out infinite}
+.wait-steps li.done{color:var(--ink-2)}
+.wait-steps li.done i{background:var(--ok);border-color:var(--ok)}
+.wait-bar{height:6px;border-radius:99px;background:var(--ivory-2);margin:12px 0 6px;overflow:hidden}
+.wait-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--maroon),var(--gold));transition:width 1s linear}
+.wait-row{display:flex;justify-content:space-between;gap:10px;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.wait-slow{margin:10px 0 0;font-size:.88rem;color:var(--ink-2);background:var(--notice-bg);border-radius:8px;padding:8px 10px}
+.wait-help{margin:8px 0 0;font-size:.88rem;color:var(--ink-2)}
+.wait-help a{color:var(--maroon);font-weight:600}
+.wait.bad{border-color:var(--bad-line);background:var(--bad-bg)}
+.wait.bad .wait-h{font-size:.95rem}
+@keyframes wait-pulse{50%{background:var(--rose)}}
+.pay-cover{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(251,246,236,.96);padding:24px}
+.pay-cover-in{width:min(420px,100%);text-align:center}
+.pay-cover-ok{font-size:2.2rem;margin-bottom:4px}
+.gal-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.left-nudge{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pack-best);border:1px solid var(--gold-soft);border-radius:var(--r-sm);padding:10px 12px;margin:12px 0 0;font-size:.92rem}
+.left-nudge .btn{flex:none;padding:8px 14px;min-height:0}
+.redo-box{margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){.wait-steps li.now i{animation:none}.wait-bar i{transition:none}}

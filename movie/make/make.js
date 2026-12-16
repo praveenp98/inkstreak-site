@@ -150,21 +150,26 @@
     $("s-photos").hidden = true; $("s-opts").hidden = true; $("s-go").hidden = true; stickyOn();
     if (state.polling) return;
     state.polling = true;
-    const t0 = Date.now();
-    for (let i = 0; ; i++) {
+    const st = STEPS[KIND] || [tr("Making it", "बन रहा है")];
+    const panel = W.waitPanel({ title: tr("Making it now", "अभी बन रहा है"), about: 240, slow: 420, help: 600, what: document.title.split("|")[0].trim(), ref: id,
+      steps: st.map((l, k) => [l, Math.round((k * 200) / st.length)]) });
+    const still = el("img", { alt: "", class: "mk-still", hidden: true });
+    box.replaceChildren(el("h2", {}, tr("Making it now", "अभी बन रहा है")), panel, still,
+      el("p", { class: "small muted" }, tr("It takes 2 to 6 minutes. You can leave this page: open the same link later and it'll be here. We also email it to you.", "इसमें 2 से 6 मिनट लगते हैं। आप पेज छोड़ सकते हैं: बाद में यही लिंक खोलिए, यहीं मिलेगा। ईमेल पर भी भेजेंगे।")),
+      el("button", { type: "button", class: "btn ghost", onclick: () => W.copy(location.href).then(() => toast(tr("Link copied.", "लिंक कॉपी हुआ।"))) }, tr("Copy my link", "मेरा लिंक कॉपी करें")));
+    panel.set({ title: tr("Your video is being made", "आपका वीडियो बन रहा है") });
+    for (let miss = 0; ; ) {
       let r;
-      try { r = await W.api("make", { body: { id } }); }
-      catch (e) { if (e.status === 404) { forget(); box.replaceChildren(el("div", { class: "notice bad" }, e.message)); state.polling = false; return; } await wait(8000); continue; }
+      try { r = await W.api("make", { body: { id } }); miss = 0; }
+      catch (e) {
+        if (e.status === 404) { forget(); box.replaceChildren(el("div", { class: "notice bad" }, e.message), W.helpLine("Video app", id)); state.polling = false; return; }
+        if (++miss === 3) toast(tr("Can't reach us right now. Still trying: your video keeps being made either way.", "अभी हम तक नहीं पहुँच पा रहे। कोशिश जारी है: आपका वीडियो बनता रहेगा।"), 6000);
+        await wait(8000); continue;
+      }
       if (r.status === "draft") { state.polling = false; return unpaid(r); }
-      if (r.status === "done" && r.video) return done(r);
-      if (r.status === "failed") return failed();
-      const mins = Math.max(1, Math.round((Date.now() - t0) / 60000));
-      box.replaceChildren(el("h2", {}, tr("Making it now", "अभी बन रहा है")),
-        el("div", { class: "mk-prog" }, el("span", { class: "spin" }), el("b", {}, (STEPS[KIND] || [""])[Math.min((STEPS[KIND] || [""]).length - 1, Math.floor(i / 12))])),
-        r.still ? el("img", { src: r.still, alt: "", class: "mk-still" }) : null,
-        el("p", { class: "small muted" }, tr("It takes 2 to 6 minutes. You can leave this page: open the same link later and it'll be here.", "इसमें 2 से 6 मिनट लगते हैं। आप पेज छोड़ सकते हैं: बाद में यही लिंक खोलिए, यहीं मिलेगा।")),
-        el("p", { class: "small muted" }, tr(`Waiting ${mins} min…`, `${mins} मिनट से…`)),
-        el("button", { type: "button", class: "btn ghost", onclick: () => W.copy(location.href).then(() => toast(tr("Link copied.", "लिंक कॉपी हुआ।"))) }, tr("Copy my link", "मेरा लिंक कॉपी करें")));
+      if (r.status === "done" && r.video) { panel.done(); return done(r); }
+      if (r.status === "failed") { panel.done(); return failed(); }
+      if (r.still && still.src !== r.still) { still.src = r.still; still.hidden = false; }
       await wait(6000);
     }
   }
@@ -189,7 +194,8 @@
     state.polling = false;
     $("made").replaceChildren(el("h2", {}, tr("We hit a problem", "कुछ दिक़्क़त आई")),
       el("p", {}, tr("The AI couldn't finish this one. We've been told and will fix it or refund you in full. You can also write to us.", "AI इसे पूरा नहीं कर पाया। हमें ख़बर मिल गई है, हम इसे ठीक करेंगे या पूरा पैसा लौटाएँगे। आप हमें लिख भी सकते हैं।")),
-      el("a", { class: "btn ghost block", href: `mailto:shaadimovieai@gmail.com?subject=${encodeURIComponent("Make " + (state.id || ""))}` }, tr("Email us", "हमें ईमेल करें")));
+      el("a", { class: "btn ghost block", href: W.helpMail("Video app didn't finish", state.id || "") }, tr("Email us", "हमें ईमेल करें")),
+      el("p", { class: "small muted" }, tr("We sort out every problem within 24 hours.", "हर दिक़्क़त 24 घंटे के अंदर ठीक करते हैं।")));
   }
   function done(r) {
     state.polling = false;
@@ -218,7 +224,7 @@
   if (sticky) document.body.append(sticky);
   function stickyOn() {
     if (!sticky) return;
-    sticky.querySelector("span").textContent = $("go-label").textContent;
+    if ($("go-label")) sticky.querySelector("span").textContent = $("go-label").textContent; // gone while the button shows its spinner
     const on = Boolean(state.photos[0]) && !goSeen && !$("s-go").hidden && !$("go").disabled;
     sticky.classList.toggle("on", on); sticky.setAttribute("aria-hidden", String(!on)); sticky.querySelector("button").tabIndex = on ? 0 : -1;
   }
