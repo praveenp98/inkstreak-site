@@ -725,11 +725,11 @@
     reel: { img: "/movie/samples/mk-reel.webp", vid: "/movie/samples/mk-reel.mp4", href: "/outfit-reel/",
       t: ["Make an outfit-change reel", "आउटफ़िट बदलने वाली रील बनाइए"], p: ["Haldi to reception on the beat · ₹499", "हल्दी से रिसेप्शन तक, बीट पर · ₹499"] },
     stickers: { img: "/movie/home/ap-stickers.webp", href: "/stickers/",
-      t: ["Make WhatsApp stickers of you two", "आप दोनों के WhatsApp स्टिकर बनाइए"], p: ["12 stickers for the wedding group · ₹99", "शादी वाले ग्रुप के लिए 12 स्टिकर · ₹99"] },
+      t: ["Make WhatsApp stickers of you two", "आप दोनों के WhatsApp स्टिकर बनाइए"], p: ["12 stickers for the wedding group · ₹149", "शादी वाले ग्रुप के लिए 12 स्टिकर · ₹149"] },
     clip: { img: "/movie/samples/mk-clip.webp", vid: "/movie/samples/mk-clip.mp4", href: "/moving-photo/",
       t: ["Make this photo move", "इस फ़ोटो को चलाइए"], p: ["Flower shower, 360° freeze, fireworks · ₹199", "फूलों की बारिश, 360° फ़्रीज़, आतिशबाज़ी · ₹199"] },
     comic: { img: "/movie/home/ap-comic.webp", href: "/comic/",
-      t: ["Tell your love story as a comic", "अपनी प्रेम कहानी कॉमिक में"], p: ["Starring you two, in English or Hindi · ₹99", "आप दोनों के साथ, अंग्रेज़ी या हिंदी में · ₹99"] },
+      t: ["Tell your love story as a comic", "अपनी प्रेम कहानी कॉमिक में"], p: ["Starring you two, in English or Hindi · ₹149", "आप दोनों के साथ, अंग्रेज़ी या हिंदी में · ₹149"] },
     tape: { img: "/movie/samples/mk-tape.webp", vid: "/movie/samples/mk-tape.mp4", href: "/tape/",
       t: ["Make a 90s Shaadi Tape", "90s शादी टेप बनाइए"], p: ["You two on an old camcorder tape · ₹599", "पुराने कैमकॉर्डर टेप पर आप दोनों · ₹599"] },
   };
@@ -805,7 +805,7 @@
     let saved = ""; try { saved = localStorage.getItem(MAILK) || ""; } catch {}
     const input = el("input", { type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", placeholder: "you@gmail.com", value: saved, class: "pay-mail-in" });
     input.addEventListener("change", () => { try { localStorage.setItem(MAILK, input.value.trim()); } catch {} });
-    const box = el("label", { class: "pay-mail" }, el("span", {}, tr("Email for your receipt and photos", "रसीद और फ़ोटो के लिए ईमेल")), input);
+    const box = el("label", { class: "pay-mail" }, el("span", {}, tr("Email for your receipt and photo link", "रसीद और फ़ोटो लिंक के लिए ईमेल")), input);
     box.value = () => { const v = input.value.trim(); if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { try { localStorage.setItem(MAILK, v); } catch {} return { email: v }; } return {}; };
     return box;
   }
@@ -830,13 +830,23 @@
     return new Promise((resolve) => {
       const status = el("div"), mail = emailField();
       const s0 = { done: (r) => { s.close(); resolve(r); } };
-      const s = sheet(title,
+      // Photo packs on Shaadi Movie: prices first (above the fold), then three short promises, the receipt email,
+      // and the longer "how it works" folded away for whoever wants it.
+      const smPacks = product === "studio" && SM;
+      const how = smPacks ? el("details", { class: "pay-more" },
+        el("summary", {}, tr("How it works", "कैसे काम करता है")),
+        payHow(readyFor()[0] === "Photo Frame Ready" ? tr("Each photo appears on screen in about a minute, in high resolution (2K) for printing and framing. It's saved to your order page, and we email you the receipt and the link.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, प्रिंट और फ़्रेम करने लायक़ हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।") : tr("Each one appears on screen in about a minute, in high resolution (2K). It's saved to your order page, and we email you the receipt and the link.", "हर एक लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।")),
         note ? el("p", { class: "muted small" }, note) : null,
-        SM ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
+        el("p", { class: "muted small" }, "🎬 ", fcNote())) : null;
+      const pts = smPacks ? el("ul", { class: "pay-pts" },
+        el("li", {}, "⚡ ", tr("Ready in ~1 min", "~1 मिनट में तैयार")),
+        el("li", {}, "📧 ", tr("Emailed + saved", "ईमेल + सेव")),
+        el("li", {}, "🔒 ", tr("UPI / card", "UPI / कार्ड"))) : null;
+      const s = sheet(title,
+        !smPacks && note ? el("p", { class: "muted small" }, note) : null,
+        SM && !smPacks ? el("p", { class: "muted small fc-note" }, "🎬 ", fcNote()) : null,
         !cfg.features.payments ? el("div", { class: "notice" }, tr("Payments open very soon. You can keep using everything free in the meantime.", "पेमेंट बहुत जल्द शुरू होगा। तब तक सब कुछ मुफ़्त इस्तेमाल करें।")) : null,
-        product === "studio" && SM ? payHow(readyFor()[0] === "Photo Frame Ready" ? tr("Each photo appears on screen in about a minute, in high resolution (2K) for printing and framing. It's saved to your order page, and we email you the receipt and the link.", "हर फ़ोटो लगभग एक मिनट में स्क्रीन पर आ जाती है, प्रिंट और फ़्रेम करने लायक़ हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।") : tr("Each one appears on screen in about a minute, in high resolution (2K). It's saved to your order page, and we email you the receipt and the link.", "हर एक लगभग एक मिनट में स्क्रीन पर आ जाती है, हाई रेज़ोल्यूशन (2K) में। यह आपके ऑर्डर पेज पर सेव रहती है, और रसीद व लिंक हम ईमेल कर देते हैं।")) : null,
-        product === "studio" && SM ? mail : null,
-        product === "studio" && SM ? photoPacks(packs, cfg, status, (id) => buy(id, mail.value()), s0) :
+        smPacks ? el("div", {}, photoPacks(packs, cfg, status, (id) => buy(id, mail.value()), s0), pts, mail, how) :
         el("div", { style: "margin-top:12px" }, packs.map(([id, p], i) => el("button", {
           class: `pack${i === packs.length - 1 ? " best" : ""}`,
           disabled: !cfg.features.payments || (cfg.sellable && !cfg.sellable.includes(id)),
