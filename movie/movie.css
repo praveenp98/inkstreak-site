@@ -801,3 +801,27 @@ img.hx-ic{display:block;width:60px;height:60px;padding:0;border:0;border-radius:
 .hx-meta{display:flex;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0}
 .hx-meta .hx-views{white-space:nowrap}
 .hx-meta .hx-views::before{content:"·";margin-right:8px;color:var(--c-line)}
+
+/* Home headline: "Make your" + what changes every couple of seconds, on its own line so nothing else moves */
+.hm-h1-r{display:block}
+.hm-pre{display:block}
+.hm-rot{display:inline-block;color:var(--c-accent);text-decoration:none;white-space:nowrap;transition:transform .26s cubic-bezier(.2,.9,.3,1),opacity .26s;-webkit-tap-highlight-color:transparent}
+.hm-rot::after{content:" →";font-size:.7em;opacity:.55}
+.hm-rot.out{transform:translateY(-55%);opacity:0}
+.hm-rot.in{transform:translateY(55%);opacity:0;transition:none}
+/* First home view of a visit: the logo for a moment, then the page comes up in a cascade */
+.hm-intro{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--c-bg,#FBF6EC);transition:opacity .34s ease-out,visibility .34s}
+.hm-intro.bye{opacity:0;visibility:hidden}
+.hm-intro-in{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--c-accent)}
+.hm-intro-in svg{width:56px;height:56px;animation:hm-pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+.hm-intro-in b{font-family:var(--font-display);font-size:1.5rem;font-weight:400;color:var(--c-text);animation:hm-up .45s .12s cubic-bezier(.2,.9,.3,1) both}
+.hm-intro-in i{display:block;width:120px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--c-accent),#E2B65B);transform-origin:left;animation:hm-bar .7s .05s ease-out both}
+@keyframes hm-pop{from{transform:scale(.6);opacity:0}}
+@keyframes hm-up{from{transform:translateY(10px);opacity:0}}
+@keyframes hm-bar{from{transform:scaleX(0)}}
+.hm-go .hm-h1,.hm-go .hx-big,.hm-go .hx-tools .hx-tool{animation:hm-up .5s cubic-bezier(.2,.9,.3,1) both}
+.hm-go .hx-big{animation-delay:.08s}
+.hm-go .hx-tools .hx-tool{animation-delay:calc(.14s + var(--n,0) * 40ms)}
+html.hm-rv .hx-sec{transition:opacity .55s ease-out,transform .55s cubic-bezier(.2,.9,.3,1)}
+html.hm-rv .hx-sec:not(.in){opacity:0;transform:translateY(22px)}
+@media (prefers-reduced-motion:reduce){.hm-rot,.hm-intro{transition:none}.hm-go .hm-h1,.hm-go .hx-big,.hm-go .hx-tools .hx-tool{animation:none}}

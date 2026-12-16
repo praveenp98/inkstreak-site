@@ -137,6 +137,7 @@
         el("span", { class: "lang-cur", "aria-hidden": "true" }, (LANGS.find(([l]) => l === cur) || [, "English"])[1], " ▾"),
         el("select", { "aria-label": "Language / भाषा", onchange: (e) => setLang(e.target.value) }, ...LANGS.map(([l, name]) => el("option", { value: l, selected: cur === l }, name))))])));
     helpLinks();
+    if (typeof HOME !== "undefined" && HOME && !HOME.hidden) headline();
     drawTiers();
     if (!document.getElementById("wizard").hidden) show(at);
   }
@@ -2241,8 +2242,79 @@
   // The home page ("/" with no ad or deep link) is a collection of every product; the anniversary page has none.
   const HOME = document.getElementById("home");
   let giftShown = false;
+
+  // ---------- home: a headline that names what they can make, and a short welcome ----------
+  // "Make your … wedding film / pre-wedding shoot / WhatsApp stickers…", one every couple of seconds; it starts on
+  // the product their ad was about. Tapping the words opens that product. Regional languages keep the plain question.
+  const ROT = [
+    ["film", "wedding film", "शादी की फ़िल्म", "shaadi ki film", /film|movie|shaadi/],
+    ["prewedding", "pre-wedding shoot", "प्री-वेडिंग शूट", "pre-wedding shoot", /pre.?wed/],
+    ["stickers", "WhatsApp stickers", "WhatsApp स्टिकर", "WhatsApp stickers", /sticker/],
+    ["portraits", "bridal portraits", "दुल्हन के पोर्ट्रेट", "dulhan ke portrait", /portrait|photo|studio/],
+    ["comic", "love-story comic", "लव-स्टोरी कॉमिक", "love-story comic", /comic/],
+    ["tape", "90s shaadi tape", "90s शादी टेप", "90s shaadi tape", /tape|90s/],
+    ["anniversary", "anniversary film", "सालगिरह की फ़िल्म", "saalgirah ki film", /anniv/],
+  ];
+  let rotI = 0, rotT = 0;
+  function headline() {
+    const r = HOME.querySelector(".hm-h1-r"), q = HOME.querySelector(".hm-h1-q");
+    if (!r) return;
+    const on = !isReg(cur);
+    r.hidden = !on; q.hidden = on;
+    HOME.querySelector(".hm-h1").setAttribute("aria-label", on ? T("Make your wedding film, photos and more", "शादी की फ़िल्म, फ़ोटो और भी बहुत कुछ बनाइए", "Shaadi ki film, photos aur bhi bahut kuch banaiye") : q.textContent);
+    clearInterval(rotT);
+    if (!on) return;
+    r.querySelector(".hm-pre").textContent = T("Make your", "आज बनाइए", "Aaj banaiye");
+    const word = r.querySelector(".hm-rot span"), put = () => { const x = ROT[rotI]; word.textContent = T(x[1], x[2], x[3]); };
+    if (!headline.started) {
+      headline.started = true;
+      const tags = Object.values(adTags()).join(" ").toLowerCase();
+      const hit = tags && ROT.findIndex((x) => x[4].test(tags));
+      if (hit > 0) rotI = hit;
+      r.querySelector(".hm-rot").addEventListener("click", (e) => {
+        e.preventDefault();
+        const k = ROT[rotI][0];
+        track("home_rot_tap", { pick: k, lang: cur });
+        if (k === "film") return HOME.querySelector("[data-home-film]")?.click();
+        const a = HOME.querySelector(`a[data-home-pick][href^="/${k}/"]`);
+        if (a) a.click(); else location.href = `/${k}/`;
+      });
+    }
+    put();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rotT = setInterval(() => {
+      if (document.hidden || HOME.hidden) return;
+      const a = r.querySelector(".hm-rot");
+      if (calm) { rotI = (rotI + 1) % ROT.length; put(); return; }
+      a.classList.add("out");
+      setTimeout(() => { rotI = (rotI + 1) % ROT.length; put(); a.classList.remove("out"); a.classList.add("in"); requestAnimationFrame(() => requestAnimationFrame(() => a.classList.remove("in"))); }, 260);
+    }, calm ? 4000 : 2400);
+  }
+  // First home view of a visit: the logo for well under a second (tap skips it), then the page comes up in a
+  // quick cascade and each product row rises in as it scrolls into view. Never on a reduced-motion phone, and the
+  // content is already there underneath, so a slow connection doesn't wait on it.
+  function welcome() {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!calm && "IntersectionObserver" in window && !HOME.dataset.rv) {
+      HOME.dataset.rv = "1";
+      document.documentElement.classList.add("hm-rv");
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+      HOME.querySelectorAll(".hx-sec").forEach((x) => io.observe(x));
+    }
+    HOME.querySelectorAll(".hx-tools .hx-tool").forEach((t, i) => t.style.setProperty("--n", Math.min(i, 10)));
+    let seen = false; try { seen = sessionStorage.getItem("sm-hi") === "1"; sessionStorage.setItem("sm-hi", "1"); } catch {}
+    if (calm || seen) { HOME.classList.add("hm-go"); return; }
+    const logo = document.querySelector(".wbrand svg")?.cloneNode(true);
+    const box = el("div", { class: "hm-intro", "aria-hidden": "true" }, el("div", { class: "hm-intro-in" }, logo, el("b", {}, "Shaadi Movie"), el("i")));
+    const end = () => { if (!box.isConnected) return; box.classList.add("bye"); HOME.classList.add("hm-go"); setTimeout(() => box.remove(), 380); };
+    box.addEventListener("pointerdown", end);
+    document.body.append(box);
+    setTimeout(end, 750);
+  }
+
   function showHome() {
     HOME.hidden = false;
+    headline(); welcome();
     document.getElementById("landing").hidden = true;
     document.getElementById("wizard").hidden = true;
     document.querySelector(".wfoot").hidden = false;
