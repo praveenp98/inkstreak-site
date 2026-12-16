@@ -636,12 +636,55 @@
   }
   const RKEY = "ink-wedding-checkout";
   const MKEY = "ink-wedding-paid-msg";
+  const RMKEY = "ink-wedding-ask-mail";
+
+  /// Paid, but Razorpay gave us no email (it doesn't always ask): an optional box, after paying, so the receipt and
+  /// the link to what they bought can still reach them. Skipping it changes nothing: everything stays on this page.
+  function askReceiptMail({ id, p }, done) {
+    const video = p === "make";
+    let saved = ""; try { saved = localStorage.getItem(MAILK) || ""; } catch {}
+    const input = el("input", { type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: "send", placeholder: "you@gmail.com", value: saved, required: true });
+    const err = el("p", { class: "small rm-err", role: "alert" });
+    const send = el("button", { type: "submit", class: "btn block" }, tr("Send it to me", "मुझे भेज दें"));
+    const form = el("form", { class: "rm-form", novalidate: true },
+      done ? el("p", { class: "rm-ok" }, "✓ ", done) : "",
+      el("p", {}, video
+        ? tr("Optional. We'll email your receipt and the link to your video, so you can open it again from any phone.", "चाहें तो। हम आपकी रसीद और आपके वीडियो का लिंक ईमेल कर देंगे, ताकि आप उसे किसी भी फ़ोन से फिर खोल सकें।")
+        : tr("Optional. We'll email your receipt and the link to your order page, so you can download your photos again from any phone.", "चाहें तो। हम आपकी रसीद और आपके ऑर्डर पेज का लिंक ईमेल कर देंगे, ताकि आप अपनी फ़ोटो किसी भी फ़ोन से फिर डाउनलोड कर सकें।")),
+      el("label", { class: "pay-mail" }, el("span", {}, tr("Your email", "आपका ईमेल")), input), err, send,
+      el("button", { type: "button", class: "btn ghost block", onclick: () => { track("receipt_email_skip", { product: p || "" }); s.close(); } }, tr("No thanks", "रहने दें")),
+      el("p", { class: "small" }, tr("Only for this order. No marketing emails.", "सिर्फ़ इस ऑर्डर के लिए। कोई प्रचार वाले ईमेल नहीं।")));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) { err.textContent = tr("Please check the email address.", "कृपया ईमेल पता जाँच लें।"); input.focus(); return; }
+      err.textContent = "";
+      busy(send, true, tr("Sending…", "भेज रहे हैं…"));
+      try {
+        await api("verify", { quiet: true, body: { orderId: id, email: v } });
+        try { localStorage.setItem(MAILK, v); } catch {}
+        track("receipt_email_saved", { product: p || "" });
+        s.close();
+        toast(tr("Sent! Check your inbox, and the spam folder if you don't see it.", "भेज दिया! अपना इनबॉक्स देखें, और न दिखे तो स्पैम फ़ोल्डर भी।"), 6000);
+      } catch (x) {
+        busy(send, false);
+        if (x.status === 409) { s.close(); return; } // it already has an address: nothing to do
+        err.textContent = x.status === 400 ? tr("Please check the email address.", "कृपया ईमेल पता जाँच लें।") : x.message;
+      }
+    });
+    const s = sheet(tr("Where should we send your receipt?", "आपकी रसीद कहाँ भेजें?"), form);
+    s.box.classList.add("rm-sheet");
+    track("receipt_email_shown", { product: p || "" });
+  }
 
   /// Runs on every page load. If we just came back from the payment page, confirm the payment
   /// with our server (which asks the provider), then reload so the page shows what was unlocked.
   async function finishPurchase() {
     const msg = sessionStorage.getItem(MKEY);
-    if (msg) { sessionStorage.removeItem(MKEY); setTimeout(() => toast(msg, 5000), 300); }
+    let ask = null; try { ask = JSON.parse(sessionStorage.getItem(RMKEY) || "null"); sessionStorage.removeItem(RMKEY); } catch {}
+    if (msg) sessionStorage.removeItem(MKEY);
+    if (ask?.id) setTimeout(() => askReceiptMail(ask, msg), 300); // the box says "payment confirmed" itself, so no toast over it
+    else if (msg) setTimeout(() => toast(msg, 5000), 300);
     const q = new URLSearchParams(location.search);
     const orderId = q.get("ink_order");
     const cancelled = q.has("ink_cancel");
@@ -656,6 +699,7 @@
         const r = await api("verify", { quiet: true, body: { orderId } });
         if (r.ok) {
           sessionStorage.removeItem(RKEY);
+          if (r.askEmail) { try { sessionStorage.setItem(RMKEY, JSON.stringify({ id: orderId, p: r.product })); } catch {} }
           track("wedding_purchase", { product: r.product });
           ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku, content_ids: [r.sku], content_type: "product", num_items: 1 }, orderId);
           sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));

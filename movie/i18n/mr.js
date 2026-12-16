@@ -1891,4 +1891,12 @@ window.SM_I18N.mr = {
 "By tapping, you confirm the people in this photo are okay with it.": "पुढे जाऊन तुम्ही खात्री देता की या फोटोतील लोकांची याला संमती आहे.",
 "By tapping, you confirm the people in these photos are okay with it.": "पुढे जाऊन तुम्ही खात्री देता की या फोटोंतील लोकांची याला संमती आहे.",
 "This is taking longer than usual. It's still working: please keep this page open.": "नेहमीपेक्षा जास्त वेळ लागत आहे. काम सुरू आहे: कृपया हे पेज उघडे ठेवा.",
+"Send it to me": "मला पाठवा",
+"Optional. We'll email your receipt and the link to your video, so you can open it again from any phone.": "हवे असल्यास. आम्ही तुमची पावती आणि तुमच्या व्हिडिओची लिंक ईमेल करू, म्हणजे तुम्ही तो कोणत्याही फोनवरून पुन्हा उघडू शकाल.",
+"Optional. We'll email your receipt and the link to your order page, so you can download your photos again from any phone.": "हवे असल्यास. आम्ही तुमची पावती आणि तुमच्या ऑर्डर पेजची लिंक ईमेल करू, म्हणजे तुम्ही तुमचे फोटो कोणत्याही फोनवरून पुन्हा डाउनलोड करू शकाल.",
+"Your email": "तुमचा ईमेल",
+"Only for this order. No marketing emails.": "फक्त या ऑर्डरसाठी. कोणतेही प्रचाराचे ईमेल नाहीत.",
+"Please check the email address.": "कृपया ईमेल पत्ता तपासा.",
+"Sent! Check your inbox, and the spam folder if you don't see it.": "पाठवले! तुमचा इनबॉक्स पाहा, आणि दिसला नाही तर स्पॅम फोल्डरही.",
+"Where should we send your receipt?": "तुमची पावती कुठे पाठवू?",
 };

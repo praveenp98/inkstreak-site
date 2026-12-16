@@ -1891,4 +1891,12 @@ window.SM_I18N.ta = {
 "By tapping, you confirm the people in this photo are okay with it.": "தட்டுவதன் மூலம், இந்தப் படத்தில் உள்ளவர்கள் இதற்கு ஒப்புக்கொண்டதை உறுதிப்படுத்துகிறீர்கள்.",
 "By tapping, you confirm the people in these photos are okay with it.": "தட்டுவதன் மூலம், இந்தப் படங்களில் உள்ளவர்கள் இதற்கு ஒப்புக்கொண்டதை உறுதிப்படுத்துகிறீர்கள்.",
 "This is taking longer than usual. It's still working: please keep this page open.": "வழக்கத்தை விட அதிக நேரம் ஆகிறது. வேலை நடக்கிறது: இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள்.",
+"Send it to me": "எனக்கு அனுப்புங்கள்",
+"Optional. We'll email your receipt and the link to your video, so you can open it again from any phone.": "விருப்பம் இருந்தால். உங்கள் ரசீதையும் வீடியோவின் லிங்கையும் ஈமெயில் செய்வோம், எந்த ஃபோனிலிருந்தும் மீண்டும் திறக்கலாம்.",
+"Optional. We'll email your receipt and the link to your order page, so you can download your photos again from any phone.": "விருப்பம் இருந்தால். உங்கள் ரசீதையும் ஆர்டர் பக்கத்தின் லிங்கையும் ஈமெயில் செய்வோம், எந்த ஃபோனிலிருந்தும் புகைப்படங்களை மீண்டும் டவுன்லோட் செய்யலாம்.",
+"Your email": "உங்கள் ஈமெயில்",
+"Only for this order. No marketing emails.": "இந்த ஆர்டருக்கு மட்டும். விளம்பர ஈமெயில்கள் இல்லை.",
+"Please check the email address.": "ஈமெயில் முகவரியைச் சரிபார்க்கவும்.",
+"Sent! Check your inbox, and the spam folder if you don't see it.": "அனுப்பிவிட்டோம்! இன்பாக்ஸைப் பாருங்கள், தெரியவில்லை என்றால் ஸ்பாம் ஃபோல்டரையும்.",
+"Where should we send your receipt?": "உங்கள் ரசீதை எங்கே அனுப்பட்டும்?",
 };

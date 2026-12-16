@@ -1891,4 +1891,12 @@ window.SM_I18N.bn = {
 "By tapping, you confirm the people in this photo are okay with it.": "ট্যাপ করে আপনি নিশ্চিত করছেন যে এই ছবির মানুষেরা এতে রাজি।",
 "By tapping, you confirm the people in these photos are okay with it.": "ট্যাপ করে আপনি নিশ্চিত করছেন যে এই ছবিগুলোর মানুষেরা এতে রাজি।",
 "This is taking longer than usual. It's still working: please keep this page open.": "স্বাভাবিকের চেয়ে বেশি সময় লাগছে। কাজ চলছে: দয়া করে এই পেজ খোলা রাখুন।",
+"Send it to me": "আমাকে পাঠান",
+"Optional. We'll email your receipt and the link to your video, so you can open it again from any phone.": "চাইলে। আমরা আপনার রসিদ আর আপনার ভিডিওর লিঙ্ক ইমেল করে দেব, যাতে যেকোনো ফোন থেকে আবার খুলতে পারেন।",
+"Optional. We'll email your receipt and the link to your order page, so you can download your photos again from any phone.": "চাইলে। আমরা আপনার রসিদ আর আপনার অর্ডার পেজের লিঙ্ক ইমেল করে দেব, যাতে যেকোনো ফোন থেকে ছবিগুলো আবার ডাউনলোড করতে পারেন।",
+"Your email": "আপনার ইমেল",
+"Only for this order. No marketing emails.": "শুধু এই অর্ডারের জন্য। কোনো প্রচারের ইমেল নয়।",
+"Please check the email address.": "অনুগ্রহ করে ইমেল ঠিকানাটা দেখে নিন।",
+"Sent! Check your inbox, and the spam folder if you don't see it.": "পাঠানো হয়েছে! ইনবক্স দেখুন, না পেলে স্প্যাম ফোল্ডারও।",
+"Where should we send your receipt?": "আপনার রসিদ কোথায় পাঠাব?",
 };

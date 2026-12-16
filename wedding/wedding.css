@@ -179,6 +179,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .pay-how b{color:var(--ink)}
 .pay-mail{display:block;margin:10px 0 0;font-size:.86rem;color:var(--ink)}
 .pay-mail span{display:block;margin-bottom:4px;font-weight:600}
+.rm-form p{margin:0 0 10px}.rm-form .btn{margin-top:10px}.rm-form .small{color:var(--muted,#6b5a52);text-align:center}.rm-err:empty{display:none}.rm-form .rm-ok{color:#1f6b3a;font-weight:600}.rm-err{color:#a12a2a;margin:6px 0 0!important;text-align:left!important}
 .pay-mail input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
 @keyframes ppk-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 .ppk-h{margin:16px 2px 0;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:var(--muted,#7a6a5a)}
