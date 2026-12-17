@@ -1902,4 +1902,9 @@ window.SM_I18N.mr = {
 "Photo packs and other small products don't have the money-back guarantee: it's for films only. If a photo can't be made, you get that photo back.": "फोटो पॅक आणि छोट्या उत्पादनांवर पैसे-परत हमी नाही: ती फक्त चित्रपटांसाठी आहे. एखादा फोटो बनला नाही तर तो फोटो तुम्हाला परत मिळतो.",
 "Couldn't get the photos right now. Tap each photo to open and save it.": "आत्ता फोटो मिळू शकले नाहीत. प्रत्येक फोटोवर टॅप करून उघडा आणि सेव्ह करा.",
 "On iPhone, choose \"Save images\". On Android, choose Photos or Gallery.": "iPhone वर \"Save images\" निवडा. Android वर Photos किंवा Gallery निवडा.",
+"Make more": "आणखी बनवा",
+"Your real story, as a film": "तुमची खरी कहाणी, एका फिल्ममध्ये",
+"Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.": "कहाणी तुमची, निर्मिती आमची: तुम्ही दोघे 3D ॲनिमेटेड फिल्ममध्ये, 2 फोटोंमधून. पैसे देण्याआधी स्वतःला मोफत पाहा.",
+"On iPhone, tap Save, then \"Save Image\". On Android, choose Photos or Gallery.": "iPhone वर Save दाबा, मग \"Save Image\". Android वर Photos किंवा Gallery निवडा.",
+"Made with Shaadi Movie: shaadimovie.com": "Shaadi Movie ने बनवले: shaadimovie.com",
 };

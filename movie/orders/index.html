@@ -32,8 +32,11 @@ try{var l=localStorage.getItem("ink-wedding-ui");if(/^(mr|bn|ta)$/.test(l||"")){
 .or-left b{font-size:2.2rem;line-height:1;font-family:var(--font-display);font-weight:400;color:var(--c-accent)}
 .or-left span{color:var(--c-text-2)}
 .or-left .btn{margin-left:auto;white-space:nowrap}
-.or-pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.or-pics a{display:block;border-radius:10px;overflow:hidden;background:var(--c-soft);aspect-ratio:3/4}
+.or-pics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.or-pic a{display:block;border-radius:12px;overflow:hidden;background:var(--c-soft);aspect-ratio:3/4}
+.or-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.or-act{min-height:40px;border-radius:10px;border:1px solid var(--c-line);background:#fff;color:var(--c-accent);font:inherit;font-weight:600;font-size:.92rem;touch-action:manipulation}
+.or-act:active{transform:scale(.97);background:var(--c-soft)}
 .or-pics img{width:100%;height:100%;object-fit:cover;display:block}
 .or-save{margin:14px 0 0}.or-save .btn+.btn{margin-top:8px}
 .or-list{list-style:none;padding:0;margin:0}

@@ -741,15 +741,15 @@
 
   /// Shaadi Movie only: after someone buys a smaller product (portraits, cards, a website upgrade), offer the film.
   /// Shows what they've already paid that comes off it (server filmcredit.js), never a made-up discount.
-  function filmUpsell(where) {
+  function filmUpsell(where, o = {}) {
     if (!SM) return null;
     const credit = el("p", { class: "small fup-cr" });
     const v = el("video", { loop: true, playsinline: true, preload: "metadata", poster: "/movie/samples/style-royal.webp", src: "/movie/samples/style-royal.mp4", "aria-hidden": "true" });
     v.muted = true; v.autoplay = true; v.play?.().catch(() => {});
     const box = el("div", { class: "fup" }, v,
       el("div", { class: "fup-t" },
-        el("b", {}, tr("Now make your love-story film", "अब अपनी प्रेम कहानी की फ़िल्म बनाइए")),
-        el("p", { class: "small" }, tr("You two as a 3D animated film, from 2 photos. See yourselves in it free before you pay anything.", "आप दोनों, 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।")),
+        el("b", {}, o.title || tr("Now make your love-story film", "अब अपनी प्रेम कहानी की फ़िल्म बनाइए")),
+        el("p", { class: "small" }, o.text || tr("You two as a 3D animated film, from 2 photos. See yourselves in it free before you pay anything.", "आप दोनों, 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।")),
         credit,
         el("a", { class: "btn block", href: `/?utm_source=sm&utm_medium=upsell&utm_campaign=${encodeURIComponent(where)}`, onclick: () => { track("upsell_film_tap", { where }); tally("fup_tap"); } }, tr("Make our film →", "हमारी फ़िल्म बनाइए →"))));
     track("upsell_film_shown", { where }); tally("fup_shown");

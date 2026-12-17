@@ -20,6 +20,7 @@
   let here = okLink && W.getPass() === okLink;
 
   const MAKES = [["tape", "/tape/", ["90s Shaadi Tape", "90s शादी टेप"]], ["clip", "/moving-photo/", ["Moving photo", "चलती फ़ोटो"]], ["reel", "/outfit-reel/", ["Outfit-change reel", "आउटफ़िट बदलती रील"]]];
+  const PAGE = { portrait: "/portraits/", prewedding: "/prewedding/", background: "/background/", invite: "/invite-photo/", enhance: "/photo-fix/", photofix: "/photo-fix/", outfits: "/outfits/", styles: "/styles/", angles: "/angles/", stickers: "/stickers/", comic: "/comic/" };
   const day = (t) => new Date(t).toLocaleDateString(W.uiLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   function others() {
@@ -53,6 +54,26 @@
     return new Blob([...parts, ...dir, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(list.length), ...u16(list.length), ...u32(size), ...u32(off), ...u16(0)])], { type: "application/zip" });
   }
   const failed = () => W.toast(tr("Couldn't get the photos right now. Tap each photo to open and save it.", "अभी फ़ोटो नहीं मिल पाईं। हर फ़ोटो पर टैप करके खोलें और सेव करें।"), 6000);
+  const shareText = () => tr("Made with Shaadi Movie: shaadimovie.com", "Shaadi Movie से बनाई: shaadimovie.com");
+  function photoCard(url, i) {
+    const get = async () => (await files([url]))[0];
+    const save = el("button", { type: "button", class: "or-act", onclick: async () => {
+      W.busy(save, true, "…");
+      try {
+        const f = await get();
+        // iPhone and Android: the share sheet has "Save Image" / Gallery, which puts it in their photos.
+        if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {});
+        else W.download(f, f.name);
+        W.track?.("orders_save_one");
+      } catch { failed(); } finally { W.busy(save, false); } } }, "⬇ ", tr("Save", "सेव"));
+    const share = el("button", { type: "button", class: "or-act", onclick: async () => {
+      W.busy(share, true, "…");
+      try { const f = await get(); await W.shareImage(f, f.name, shareText()); W.track?.("orders_share_one"); }
+      catch { failed(); } finally { W.busy(share, false); } } }, "↗ ", tr("Share", "शेयर"));
+    return el("div", { class: "or-pic" },
+      el("a", { href: url, target: "_blank", rel: "noopener" }, el("img", { src: url, alt: tr(`Photo ${i + 1}`, `फ़ोटो ${i + 1}`), loading: "lazy" })),
+      el("div", { class: "or-acts" }, save, share));
+  }
   function saveAll(urls) {
     const zipBtn = el("button", { type: "button", class: "btn ghost block", onclick: async () => {
       W.busy(zipBtn, true, tr("Saving…", "सेव हो रहा है…"));
@@ -75,6 +96,8 @@
   function render(data) {
     const pics = data?.pics || [], buys = data?.buys || [], other = others();
     const left = Number(data?.studio || 0), cards = Number(data?.create || 0);
+    // back to the page they made their latest photo on (newest first); the pack choice opens there when they run out
+    const more = PAGE[pics[0]?.app] || "/prewedding/";
     const kids = [el("h1", {}, tr("My orders", "मेरे ऑर्डर"))];
     if (view) kids.push(el("div", { class: "notice" }, "Owner view: this is the buyer's order page, as they see it. Nothing is saved on this phone."));
     if (!pass && !other.length) {
@@ -86,7 +109,7 @@
       kids.push(el("div", { class: "or-left" },
         el("b", {}, String(left)),
         el("span", {}, left === 1 ? tr("photo left to make", "फ़ोटो बनाना बाक़ी") : tr("photos left to make", "फ़ोटो बनाना बाक़ी"), cards ? el("small", { style: "display:block" }, tr(`+ ${cards} card downloads`, `+ ${cards} कार्ड डाउनलोड`)) : null),
-        left ? el("a", { class: "btn primary", href: "/portraits/" }, tr("Make photos", "फ़ोटो बनाइए")) : el("a", { class: "btn", href: "/portraits/" }, tr("Get more", "और लीजिए"))));
+        left ? el("a", { class: "btn primary", href: more }, tr("Make photos", "फ़ोटो बनाइए")) : el("a", { class: "btn primary", href: more, onclick: () => W.track?.("orders_get_more", { to: more }) }, tr("Make more", "और बनाइए"))));
       if (okLink && !here && !view) kids.push(el("div", { class: "notice" },
         el("p", { style: "margin:0 0 8px" }, tr("These are the photos from your receipt link. This phone also has its own photo pack.", "ये आपके रसीद लिंक वाली फ़ोटो हैं। इस फ़ोन का भी अपना फ़ोटो पैक है।")),
         el("button", { type: "button", class: "btn block", onclick: () => { W.setPass(okLink); here = true; W.track?.("orders_use_link"); W.toast(tr("Done: these photos are now on this phone.", "हो गया: ये फ़ोटो अब इस फ़ोन पर हैं।")); render(data); } },
@@ -95,22 +118,26 @@
     }
     if (pics.length) {
       kids.push(el("h2", {}, tr(`Photos you made (${pics.length})`, `आपकी बनाई फ़ोटो (${pics.length})`)),
-        el("p", { class: "muted small" }, tr("Tap a photo to open it full size, then save or share it.", "फ़ोटो पर टैप करके पूरे साइज़ में खोलें, फिर सेव या शेयर करें।")),
-        el("div", { class: "or-pics" }, pics.map((p) => el("a", { href: p.url, target: "_blank", rel: "noopener" }, el("img", { src: p.url, alt: "", loading: "lazy" })))),
-        pics.length >= 2 ? saveAll(pics.map((p) => p.url)) : null);
+        el("p", { class: "muted small" }, tr("On iPhone, tap Save, then \"Save Image\". On Android, choose Photos or Gallery.", "iPhone पर Save दबाएँ, फिर \"Save Image\"। Android पर Photos या Gallery चुनें।")),
+        el("div", { class: "or-pics" }, pics.map((p, i) => photoCard(p.url, i))));
+      if (pics.length >= 2) kids.push(saveAll(pics.map((p) => p.url)));
     } else if (pass && buys.length) {
       kids.push(el("p", { class: "muted" }, tr("Photos you make show up here as soon as they're made.", "आप जो फ़ोटो बनाएँगे, वे बनते ही यहाँ दिखेंगी।")));
     }
+    if (!view && (pics.length || buys.length)) {
+      const u = W.filmUpsell("orders", { title: tr("Your real story, as a film", "आपकी असली कहानी, एक फ़िल्म में"), text: tr("Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.", "कहानी आपकी, रचना हमारी: आप दोनों 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।") });
+      if (u) kids.push(u);
+    }
     if (buys.length) {
       kids.push(el("h2", {}, tr("What you bought", "आपकी ख़रीदारी")),
-        el("ul", { class: "or-list" }, buys.map((b) => el("li", {}, el("span", {}, b.product === "studio" ? tr(`${b.credits} photos`, `${b.credits} फ़ोटो`) : b.label, el("small", {}, day(b.at))), el("b", {}, `₹${b.rupees}`)))));
+        el("ul", { class: "or-list" }, buys.map((b) => el("li", {}, el("span", {}, b.product === "studio" ? (Number(b.credits) === 1 ? tr("1 photo", "1 फ़ोटो") : tr(`${b.credits} photos`, `${b.credits} फ़ोटो`)) : b.label, el("small", {}, day(b.at))), el("b", {}, `₹${b.rupees}`)))));
     }
     if (other.length) {
       kids.push(el("h2", {}, tr("Your films and videos", "आपकी फ़िल्में और वीडियो")),
         el("ul", { class: "or-list" }, other.map(([name, href, sub]) => el("li", {}, el("span", {}, name, el("small", {}, sub)), el("a", { href }, tr("Open", "खोलें") + " →")))));
     }
     kids.push(el("p", { class: "muted small", style: "margin-top:26px" }, tr("Something missing or wrong? Email shaadimovieai@gmail.com and we'll sort it out.", "कुछ छूटा या ग़लत लगा? shaadimovieai@gmail.com पर लिखें, हम ठीक कर देंगे।")));
-    root.replaceChildren(...kids);
+    root.replaceChildren(...kids.filter(Boolean)); // a null child would show as the word "null"
   }
 
   let data = null;
