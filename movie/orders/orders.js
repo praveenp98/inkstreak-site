@@ -124,8 +124,9 @@
     } else if (pass && buys.length) {
       kids.push(el("p", { class: "muted" }, tr("Photos you make show up here as soon as they're made.", "आप जो फ़ोटो बनाएँगे, वे बनते ही यहाँ दिखेंगी।")));
     }
-    if (!view && (pics.length || buys.length)) {
-      const u = W.filmUpsell("orders", { title: tr("Your real story, as a film", "आपकी असली कहानी, एक फ़िल्म में"), text: tr("Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.", "कहानी आपकी, रचना हमारी: आप दोनों 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।") });
+    // shown in the owner view too (it's the buyer's page as they see it), but not counted as a view of the offer
+    if (pics.length || buys.length) {
+      const u = W.filmUpsell("orders", { quiet: view, title: tr("Your real story, as a film", "आपकी असली कहानी, एक फ़िल्म में"), text: tr("Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.", "कहानी आपकी, रचना हमारी: आप दोनों 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।") });
       if (u) kids.push(u);
     }
     if (buys.length) {

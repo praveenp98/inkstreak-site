@@ -752,7 +752,7 @@
         el("p", { class: "small" }, o.text || tr("You two as a 3D animated film, from 2 photos. See yourselves in it free before you pay anything.", "आप दोनों, 3D एनिमेटेड फ़िल्म में, 2 फ़ोटो से। पैसे देने से पहले मुफ़्त में देखिए।")),
         credit,
         el("a", { class: "btn block", href: `/?utm_source=sm&utm_medium=upsell&utm_campaign=${encodeURIComponent(where)}`, onclick: () => { track("upsell_film_tap", { where }); tally("fup_tap"); } }, tr("Make our film →", "हमारी फ़िल्म बनाइए →"))));
-    track("upsell_film_shown", { where }); tally("fup_shown");
+    if (!o.quiet) { track("upsell_film_shown", { where }); tally("fup_shown"); }
     filmCredit().then((r) => {
       if (!(r.rupees > 0)) { credit.textContent = tr("From ₹1,599. What you paid here comes off it.", "₹1,599 से। यहाँ दिए पैसे उसमें से कम होंगे।"); return; }
       const until = (r.items || []).map((x) => x.until).filter(Boolean).sort((a, b) => a - b)[0];
