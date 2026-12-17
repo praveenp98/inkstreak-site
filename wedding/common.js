@@ -1147,11 +1147,16 @@
     }, true);
     // script errors, so a broken step shows up in the numbers (at most 5 a page)
     let errs = 0;
+    // Only our own scripts count: in-app browsers (Instagram, Facebook) inject their own code into the page
+    // and its errors ("Java object is gone", a blank "Script error.") aren't ours and can't be fixed by us.
+    const ours = (f) => { try { return new URL(f, location.href).host === location.host; } catch { return false; } };
     addEventListener("error", (e) => {
-      if (errs++ >= 5 || !e.message) return;
+      if (!e.message || /^Script error\.?$/i.test(e.message) || /Java object is gone/i.test(e.message)) return;
+      if (e.filename && !ours(e.filename)) return;
+      if (errs++ >= 5) return;
       track("js_error", { page, msg: String(e.message).slice(0, 120), file: String(e.filename || "").split("/").pop().slice(0, 40), line: e.lineno || 0 });
     });
-    addEventListener("unhandledrejection", (e) => { if (errs++ >= 5) return; track("js_error", { page, msg: String(e.reason?.message || e.reason || "").slice(0, 120), kind: "promise" }); });
+    addEventListener("unhandledrejection", (e) => { if (/Java object is gone/i.test(String(e.reason?.message || e.reason || "")) || errs++ >= 5) return; track("js_error", { page, msg: String(e.reason?.message || e.reason || "").slice(0, 120), kind: "promise" }); });
   }
 
 
