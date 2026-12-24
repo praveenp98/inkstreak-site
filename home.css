@@ -46,6 +46,28 @@
 .ask p{margin:0!important}
 .ask .q{font-size:24px!important;font-weight:700;letter-spacing:-.015em;line-height:1.2}
 .ask .from{color:var(--soft);border-left:3px solid var(--green);padding-left:14px}
+/* bring in old writing */
+.bring{padding:30px;display:grid;gap:18px}
+.bring>*{min-width:0}
+.home .bring p{margin:0}
+.home .bring .q{font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+.from-apps{display:flex;flex-wrap:wrap;gap:8px}
+.from-apps button{min-height:44px;padding:8px 15px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.from-apps button[aria-pressed=true]{border-color:var(--green);background:#F3FBEC;color:var(--green-d)}
+.how{list-style:none;padding:0;margin:0;display:grid;gap:16px;counter-reset:how}
+.how>li{counter-increment:how;display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 8px;font-size:16px;line-height:1.45}
+.how>li:before{content:counter(how);font-weight:700;color:var(--green-d)}
+.how .code{grid-column:1/-1;margin-top:6px}
+.code{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#F7F7FA}
+.code-top{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;background:#ECECF1;font-size:14px;color:var(--soft)}
+.code-top button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px}
+.code-top button:hover{color:var(--green-d)}
+.code-top svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.code pre{margin:0;padding:14px;max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#333}
+.home .bring details{border-bottom:0;border-top:1px solid var(--line);padding:16px 0 0}
+.bring summary{font-size:16px}
+.bring details .how{margin-top:14px}
+@media(max-width:560px){.bring{padding:22px}}
 /* widgets */
 .wgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:36px}
 .wgrid figure{margin:0;min-width:0}
