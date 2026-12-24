@@ -1,11 +1,11 @@
 :root{
-  --green:#58CC02;--green-d:#46A302;--blue:#22AEEF;--orange:#FF9600;
-  --ink:#24292F;--soft:#6B7280;--line:#E8E8EC;--bg:#FFFFFF;--tint:#F6FBF1;--cream:#FFF8EE;
+  --green:#3E9C12;--green-d:#2F7A0C;--blue:#22AEEF;--orange:#FF9600;
+  --ink:#111;--soft:#66666B;--line:#E3E3E8;--bg:#FFFFFF;--tint:#F2F2F7;--cream:#F2F2F7;
   --r:22px;--max:1120px;
 }
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
-body{font-family:Poppins,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
 img{max-width:100%;height:auto;display:block}
 a{color:var(--green-d);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -22,10 +22,11 @@ h3{font-size:19px;font-weight:700}
 .hl{color:var(--green)}
 
 /* buttons */
-.btn{display:inline-block;background:var(--green);color:#fff;font-weight:700;padding:14px 26px;border-radius:16px;box-shadow:0 4px 0 var(--green-d);margin:4px 8px 8px 0;transition:transform .1s}
-.btn:hover{text-decoration:none;transform:translateY(1px);box-shadow:0 3px 0 var(--green-d)}
-.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
-.btn.small{padding:9px 16px;font-size:15px;border-radius:12px;margin:0}
+.btn{display:inline-block;background:var(--green);color:#fff;font-weight:700;padding:14px 28px;border-radius:999px;margin:4px 8px 8px 0;transition:transform .1s}
+.btn:hover{text-decoration:none;background:var(--green-d)}
+.btn.ghost:hover{background:#fff;border-color:var(--soft)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{padding:9px 18px;font-size:15px;margin:0}
 
 /* header */
 .top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
@@ -54,7 +55,7 @@ h3{font-size:19px;font-weight:700}
 @media(max-width:420px){.top-row{gap:10px}.top-cta{padding:8px 12px;font-size:14px}.brand i{display:none}}
 
 /* hero */
-.hero{padding:70px 0 40px;background:linear-gradient(180deg,var(--tint),#fff)}
+.hero{padding:70px 0 40px;background:#fff}
 .hero.sub{padding:56px 0 30px}
 .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
 .hero-phones{position:relative;height:600px}
@@ -150,3 +151,7 @@ details p{color:#4B5563;margin-top:10px}
 .foot nav a{color:var(--ink);font-size:15px}
 .small-print{margin-top:30px;font-size:14px}
 .lead.narrow{margin-left:auto;margin-right:auto}
+
+/* A clear outline for anyone using the keyboard */
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
