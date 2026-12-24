@@ -34,7 +34,8 @@
     document.querySelector(".looks").appendChild(b);
   });
 
-  // The rings, drawn the way the app draws them.
+  // Each ring is a line of made-up handwriting: loops, tall letters, tails and gaps between words. It never spells anything.
+  function chance(x) { var v = Math.sin(x * 78.233 + 11.7) * 43758.5453; return v - Math.floor(v); }
   function rings(canvas, n) {
     var c = canvas.getContext("2d"), W = canvas.width, at = 0, all = [];
     for (var i = 0; i < n; i++) {
@@ -42,24 +43,45 @@
       if (i) at += 1 + (seed > 0.78 ? 0.35 + seed * 0.4 : 0);
       all.push({ at: at, words: 40 + ((i * 137) % 1100), seed: seed });
     }
-    var unit = (W / 2) * 0.95 / Math.max(at + 1.2, 1.4 + 0.75 * Math.min(n, 5));
-    c.clearRect(0, 0, W, W); c.lineCap = "round";
+    var unit = (W / 2) * 0.92 / Math.max(at + 1.2, 1.4 + 0.75 * Math.min(n, 5));
+    c.clearRect(0, 0, W, W); c.lineCap = c.lineJoin = "round";
     all.forEach(function (r, i) {
       var heavy = Math.min(1, Math.log10(r.words + 1) / 3.6), R = unit * (r.at + 0.7), d = i * 0.05;
-      c.lineWidth = Math.max(1, unit * (0.16 + 0.5 * heavy));
+      var h = Math.min(W * 0.045, unit * (0.3 + 0.22 * heavy));
+      var letters = Math.max(9, Math.round(6.283 * R / Math.max(4, h * 1.1))), left = 3 + Math.floor(chance(i * 31) * 6), down = false;
+      c.lineWidth = Math.max(1.1, h * (0.12 + 0.2 * heavy));
       c.strokeStyle = i === n - 1 ? "#3E9C12" : "rgba(17,17,17," + (0.62 + 0.38 * heavy) + ")";
       c.beginPath();
-      for (var s = 0; s <= 160; s++) {
-        var a = r.seed * 6.283 + (6.283 - 0.1) * s / 160;
-        var q = R * (1 + 0.030 * Math.sin(2 * a + 0.7 + d) + 0.018 * Math.sin(3 * a + 2.1 - d) + 0.007 * Math.sin(7 * a + d * 2));
-        c[s ? "lineTo" : "moveTo"](W / 2 + Math.cos(a) * q, W / 2 + Math.sin(a) * q);
+      for (var k = 0; k < letters; k++) {
+        if (!left--) { left = 3 + Math.floor(chance(i * 31 + k) * 6); down = false; continue; }
+        var kind = chance(i * 57 + k * 3.7), rise = h * (kind > 0.78 ? 1.9 : kind < 0.12 ? -0.9 : 0.7 + kind * 0.5);
+        for (var s = down ? 1 : 0; s <= 8; s++) {
+          var t = s / 8, a = r.seed * 6.283 + 6.283 * (k + t + 0.32 * Math.sin(6.283 * t)) / letters;
+          var q = R * (1 + 0.030 * Math.sin(2 * a + 0.7 + d) + 0.018 * Math.sin(3 * a + 2.1 - d) + 0.007 * Math.sin(7 * a + d * 2));
+          q += rise * (1 - Math.cos(6.283 * t)) / 2;
+          c[down ? "lineTo" : "moveTo"](W / 2 + Math.cos(a) * q, W / 2 + Math.sin(a) * q);
+          down = true;
+        }
       }
       c.stroke();
     });
   }
   var days = $("days");
-  function draw() { rings($("rings"), +days.value); $("daysText").textContent = days.value === "1" ? "Your first day" : days.value + " days of writing"; }
-  days.addEventListener("input", draw);
+  // 25 years of writing days, an estimate: half the world is older than about 31, and writing starts near 6.
+  // The slider moves finely through the first weeks and faster later. Long spans share a ring, so the ink stays readable.
+  var MOST = 9125;
+  function draw() {
+    var n = Math.round(Math.pow(MOST, days.value / 1000));
+    var per = n <= 120 ? [1, ""] : n <= 840 ? [7, ", one ring a week"] : n <= 3650 ? [30, ", one ring a month"] : [365, ", one ring a year"];
+    var text = n === 1 ? "Your first day" : n.toLocaleString("en") + " days of writing" + per[1];
+    rings($("rings"), Math.ceil(n / per[0]));
+    $("daysText").textContent = text;
+    days.setAttribute("aria-valuetext", text);
+  }
+  var waiting = 0;
+  days.addEventListener("input", function () {
+    if (!waiting) waiting = requestAnimationFrame(function () { waiting = 0; draw(); });
+  });
   draw();
-  rings(document.querySelector(".mini"), 24);
+  rings(document.querySelector(".mini"), 16);
 })();
