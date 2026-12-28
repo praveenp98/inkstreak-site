@@ -312,7 +312,7 @@ footer{font-size:13px;color:var(--soft);padding-block:10px 30px}
     <details class="smenu"><summary aria-label="Menu">☰</summary>
   <div class="smenu-panel">
     <div><p class="smenu-h">Free on the web</p><a href="../write/">Write and track words</a><a href="../write/#paper">Count a paper page</a><a href="../write/#story">My Story, year by year</a><a href="../wrapped/">Writing Wrapped</a><a href="../guide/">Use your notes with AI</a></div>
-    <div><p class="smenu-h">The app</p><a href="../#features">How it works</a><a href="../#pricing">Pricing</a><a href="../write/#get-app">iPhone and Android</a><a href="../support.html">Help</a><a href="../privacy.html">Privacy</a></div>
+    <div><p class="smenu-h">The app</p><a href="../#ink">How it works</a><a href="../#price">Pricing</a><a href="../write/#get-app">iPhone and Android</a><a href="../support.html">Help</a><a href="../privacy.html">Privacy</a></div>
     <div class="smenu-theme"><p class="smenu-h">Theme</p><div class="smenu-seg" role="group" aria-label="Theme"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">☀️ Light</button><button type="button" data-th="dark">🌙 Dark</button></div><p class="smenu-note">Auto follows your phone or computer.</p></div>
     <div><p class="smenu-h">Guides</p><a href="../journal-prompts.html">228 journal prompts</a><a href="../journaling.html">Journaling</a><a href="../handwritten-journal.html">Handwritten journals</a><a href="../writers.html">For writers</a><a href="../students.html">For students</a></div>
   </div>
@@ -508,12 +508,12 @@ document.addEventListener("click",function(e){document.querySelectorAll(".smenu[
       <svg><use href="#inky"/></svg>
       <div>
         <h1 style="font-size:28px">Count every word you write, in every app</h1>
-        <p class="soft" style="margin-top:6px;max-width:60ch">This page counts what you write here. The Inkstreak app adds its own keyboard, so words you type in WhatsApp, Gmail, Notes and almost any other app count too. It stores only the numbers, never your text.</p>
+        <p class="soft" style="margin-top:6px;max-width:60ch">This page counts what you write here. The Inkstreak app adds its own keyboard, so words you type in WhatsApp, Gmail, Notes and almost any other app count too. It counts by itself and keeps text only when you tap its bookmark. There is a free Mac app too.</p>
         <ul class="feat">
-          <li>Live word count and streak right on the keyboard</li>
-          <li>Voice notes from the Lock Screen</li>
-          <li>Home Screen widgets and share cards</li>
-          <li>Streak buddies who keep you writing</li>
+          <li>Your goal on your Home Screen or Lock Screen</li>
+          <li>Voice notes in one tap, and scanned notebook pages you can search</li>
+          <li>Shadow keeps the prompts and messages you choose</li>
+          <li>Mirror answers questions from your own words</li>
         </ul>
       </div>
     </div>
@@ -537,7 +537,7 @@ document.addEventListener("click",function(e){document.querySelectorAll(".smenu[
 
     <div class="card">
       <h2>Your notes, everywhere</h2>
-      <p class="soft" style="font-size:14px;max-width:65ch;margin-top:4px">Soon you'll be able to export your Inkstreak notes and word counts from your phone and load them here with <b>Load a backup</b> on the Progress page. Your writing history stays in one place, and it still never touches our servers.</p>
+      <p class="soft" style="font-size:14px;max-width:65ch;margin-top:4px">On iPhone and Mac, notes can sync through your own iCloud. What you write on this page stays in this browser: use <b>Download backup</b> on the Progress page to keep a copy.</p>
     </div>
   </section>
 
@@ -926,7 +926,7 @@ function renderApp() {
   const ios = $("#iosBody");
   if (CONFIG.APP_STORE_URL) {
     $("#iosPill").textContent = "Out now"; $("#iosPill").className = "pill";
-    ios.innerHTML = `<p class="soft" style="font-size:14px">Free 7-day trial, then Inkstreak Plus.</p><div style="margin-top:12px"><a class="btn primary" href="${esc(CONFIG.APP_STORE_URL)}" target="_blank" rel="noopener">Get it on the App Store</a></div>`;
+    ios.innerHTML = `<p class="soft" style="font-size:14px">Free, no subscription. There is a free Mac app too.</p><div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:12px"><a class="btn primary" href="${esc(CONFIG.APP_STORE_URL)}" target="_blank" rel="noopener">Get it on the App Store</a> <a class="btn" href="../mac/Inkstreak.zip" download>Download for Mac</a></div>`;
   } else {
     ios.innerHTML = `<p class="soft" style="font-size:14px">Apple is reviewing Inkstreak now. Leave your email and we'll send one message the day it's live. No newsletter.</p>
       <form class="form" id="iosForm" autocomplete="on"><div class="row"><input id="iosEmail" type="email" placeholder="you@email.com" required style="flex:1" aria-label="Email address"><button class="btn primary" type="submit">Tell me</button></div><p class="msg" id="iosMsg" aria-live="polite"></p></form>`;
