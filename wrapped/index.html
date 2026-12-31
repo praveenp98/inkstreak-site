@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="How many words have you already written? Drop in a WhatsApp chat and see your total, your 2 AM thoughts, your most-used words and your writer type. Counted on your phone; nothing is uploaded.">
+<meta name="description" content="How many words have you already written? Drop in a WhatsApp chat or your ChatGPT export and see your total, your 2 AM thoughts, your most-used words and your writer type. Counted on your phone; nothing is uploaded.">
 <meta name="theme-color" content="#0F1A12">
 <link rel="canonical" href="https://inkstreak.app/wrapped/">
 <link rel="icon" href="../write/icon-192.png" type="image/png">
@@ -238,6 +238,14 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 
 // ---------- Places ----------
 const PLACES = [
+  { id: "chatgpt", name: "ChatGPT", time: "Wait for an email", how: [
+    "In ChatGPT, open <b>Settings › Data controls › Export data</b>.",
+    "Open the email they send you and download the .zip.",
+    "Choose that .zip here. We count only what <b>you</b> typed or said, never the replies."], accept: ".zip,.json" },
+  { id: "claude", name: "Claude", time: "Wait for an email", how: [
+    "On claude.ai, open <b>Settings › Privacy › Export data</b>.",
+    "Open the email they send you and download the .zip.",
+    "Choose that .zip here. We count only what <b>you</b> wrote, never the replies."], accept: ".zip,.json" },
   { id: "whatsapp", name: "WhatsApp", time: "1 min", how: [
     "Open a chat where you write a lot. Best pick: <b>Message yourself</b>, your chat with yourself.",
     "<b>iPhone:</b> tap the name at the top › <b>Export Chat</b> › <b>Without Media</b> › Save to Files.",
@@ -269,6 +277,14 @@ const PLACES = [
     "<b>Google Docs:</b> File › Download › .docx. <b>Notion:</b> ⋯ › Export › Markdown. <b>Day One:</b> Export › JSON. <b>Google Keep:</b> Google Takeout › Keep.",
     "Choose as many files as you like."], accept: ".docx,.md,.txt,.html,.htm,.json,.zip" }
 ];
+// A post about AI chats links here with ?from=chatgpt (or claude): the page then opens on that question.
+const AI = { chatgpt: "ChatGPT", claude: "Claude" };
+const from = (() => { try { const f = new URLSearchParams(location.search).get("from"); return Object.hasOwn(AI, f) ? f : ""; } catch (e) { return ""; } })();
+if (from) {
+  document.title = `How much have you told ${AI[from]}?`;
+  $("#hero").innerHTML = `<h1>How much have you told <em>${AI[from]}?</em></h1><p>Everything you ever typed to it can be counted: how many words, at what hour, and the ones you keep coming back to.</p>`;
+  PLACES.sort((a, b) => (b.id === from) - (a.id === from));
+}
 const placeName = id => (PLACES.find(p => p.id === id) || { name: id }).name;
 let current = null;
 function renderTiles() {
@@ -435,6 +451,28 @@ function parseLinkedIn(name, txt) {
   }
   return out;
 }
+// AI chat exports. Only the person's own messages; never the replies, and never hidden system text.
+function parseChats(list) {
+  const got = { chatgpt: [], claude: [] };
+  const add = (k, text, at) => { text = clean(text); if (text) got[k].push({ at: at && !isNaN(at) ? at : null, hasTime: !!at && !isNaN(at), text }); };
+  for (const c of list) {
+    if (!c || typeof c !== "object") continue;
+    if (c.mapping && typeof c.mapping === "object") {
+      for (const node of Object.values(c.mapping)) {
+        const m = node && node.message; if (!m || !m.author || m.author.role !== "user" || !m.content || !["text", "multimodal_text"].includes(m.content.content_type)) continue;
+        if (m.metadata && m.metadata.is_visually_hidden_from_conversation) continue;
+        const text = (m.content.parts || []).map(p => typeof p === "string" ? p : p && p.content_type === "audio_transcription" ? p.text || "" : "").filter(Boolean).join("\n");
+        const sec = m.create_time || c.create_time; add("chatgpt", text, sec ? new Date(sec * 1000) : null);
+      }
+    } else if (Array.isArray(c.chat_messages)) {
+      for (const m of c.chat_messages) {
+        if (!m || m.sender !== "human") continue;
+        add("claude", m.text || (m.content || []).map(p => p && p.text || "").filter(Boolean).join("\n"), m.created_at ? new Date(m.created_at) : null);
+      }
+    }
+  }
+  return got;
+}
 async function docxText(buf) { const z = await JSZip.loadAsync(buf); const f = z.file("word/document.xml"); if (!f) return ""; const x = await f.async("string"); return stripHtml(x.replace(/<\/w:p>/g, "\n\n").replace(/<w:tab\/>/g, " ")); }
 function genericJson(name, obj) {
   if (Array.isArray(obj.entries) && obj.entries.some(e => "text" in e)) // Day One
@@ -456,6 +494,10 @@ async function readAll(files) {
     if (base.endsWith(".csv")) { if (/(shares|comments|messages|articles)/.test(base)) return add("linkedin", "LinkedIn", name, parseLinkedIn(name, await getText())); return; }
     if (base.endsWith(".json")) {
       let obj; try { obj = JSON.parse(await getText()); } catch (e) { return; }
+      const chats = Array.isArray(obj) ? obj : obj && Array.isArray(obj.conversations) ? obj.conversations : null;
+      if (chats && chats.some(c => c && (c.mapping || c.chat_messages))) {
+        const got = parseChats(chats); add("chatgpt", "ChatGPT", name, got.chatgpt); add("claude", "Claude", name, got.claude); return;
+      }
       if (obj && (obj.messages || obj.chats) && (JSON.stringify(obj).slice(0, 4000).includes('"from"'))) return add("telegram", "Telegram", name, parseTelegram(obj));
       if (/(messages\/inbox|message_\d+\.json|your_instagram_activity|your_facebook_activity|threads|posts_\d|comments)/.test(low) || (obj && obj.messages && obj.participants)) {
         const label = /threads/.test(low) ? "Threads" : /instagram/.test(low) ? "Instagram" : /facebook|messenger/.test(low) ? "Facebook" : "Meta";
@@ -475,7 +517,9 @@ async function readAll(files) {
     if (/\.zip$/i.test(f.name) || /zip/.test(f.type)) {
       if (!window.JSZip) throw new Error("zip");
       const z = await JSZip.loadAsync(f);
-      for (const e of Object.values(z.files)) { if (e.dir || /__MACOSX|\/\./.test(e.name)) continue; await handle(e.name, () => e.async("string"), () => e.async("arraybuffer")); }
+      // An AI chat export also holds chat.html: the same chats again, with the replies. Read only the conversation files.
+      const all = Object.values(z.files), convo = all.filter(e => /(^|\/)conversations[^\/]*\.json$/i.test(e.name));
+      for (const e of convo.length ? convo : all) { if (e.dir || /__MACOSX|\/\./.test(e.name)) continue; await handle(e.name, () => e.async("string"), () => e.async("arraybuffer")); }
     } else await handle(f.name, () => f.text(), () => f.arrayBuffer());
   }
   return { batches: Object.values(batches), metaHtml };
@@ -597,6 +641,11 @@ function startSlides() {
   const nSrc = Object.keys(C.bySrc).length;
   slides = [];
   slides.push(`<div class="slide s-green"><span class="k">${C.first ? "Since " + monthYear(C.first) : "Everything you added"}</span><p class="say">You've written</p><p class="big num">${fmt(C.words)}</p><p class="mid">words.</p><p class="say">${nSrc > 1 ? `Across ${nSrc} places. Nobody was counting. Until now.` : "Nobody was counting. Until now."}</p><div class="foot">${foot}</div></div>`);
+  const ai = S.sources.filter(x => AI[x.kind] && x.items);
+  if (ai.length) {
+    const msgs = ai.reduce((a, x) => a + x.items, 0), days = new Set(ai.flatMap(x => Object.keys(x.byDay))).size, who = [...new Set(ai.map(x => AI[x.kind]))].join(" and ");
+    slides.push(`<div class="slide s-ink"><span class="k">You and ${who}</span><p class="big num">${fmt(msgs)}</p><p class="mid">${msgs === 1 ? "message" : "messages"} from you.</p><p class="say">${days ? `On ${fmt(days)} different ${days === 1 ? "day" : "days"}. ` : ""}Who else have you told this much?</p><div class="foot">${foot}</div></div>`);
+  }
   if (nSrc > 1) {
     const rows = Object.entries(C.bySrc).sort((a, b) => b[1] - a[1]), mx = rows[0][1];
     slides.push(`<div class="slide s-ink"><span class="k">Where your words live</span><div class="rows">${rows.map(([n, w]) => `<div class="row"><span>${esc(n)}</span><span class="num">${fmt(w)}</span><span class="bar" style="color:var(--green)"><i style="width:${Math.max(2, w / mx * 100)}%"></i></span></div>`).join("")}</div><p class="say">Scattered across ${nSrc} apps. This is the first time they've been added up.</p><div class="foot">${foot}</div></div>`);
@@ -639,7 +688,7 @@ async function makeCard() {
   inky(x, 80, 90, 1.1); x.fillStyle = "#F2F6EF"; x.font = `900 52px ${F}`; x.fillText("inkstreak", 210, 168);
   x.fillStyle = "#A7B4A9"; x.font = `800 40px ${F}`; x.fillText("My writing, wrapped", 82, 300);
   x.fillStyle = "#58CC22"; rr(x, 60, 340, W - 120, 560, 48); x.fill();
-  x.fillStyle = "#0B1A0D"; x.font = `800 44px ${F}`; x.fillText(C.first ? `Since ${monthYear(C.first)}, I've written` : "I've written", 110, 430);
+  x.fillStyle = "#0B1A0D"; x.font = `800 44px ${F}`; const only = Object.keys(C.bySrc), told = only.length === 1 && Object.values(AI).includes(only[0]) ? `I've told ${only[0]}` : "I've written"; x.fillText(C.first ? `Since ${monthYear(C.first)}, ${told}` : told, 110, 430);
   fitText(x, fmt(C.words), W - 220, 230, 900, F); x.fillText(fmt(C.words), 104, 660);
   x.font = `900 58px ${F}`; x.fillText(`words. About ${c.big === "1" ? "a" : c.big} ${c.unit}.`, 110, 780);
   const srcLine = Object.entries(C.bySrc).sort((a, b) => b[1] - a[1]).map(e => e[0]).slice(0, 4).join(" · ");
@@ -666,7 +715,7 @@ async function renderFinal() {
     <h2 style="font-size:24px">Your writing is scattered. Bring it into one place.</h2>
     <button class="btn" type="button" id="moreSrc">Add another place to my total</button>
     <a class="btn go" href="../write/" id="startWrite">Start writing in Inkstreak</a>
-    <p class="tiny">Write for 5 minutes a day. Free, no account, and your words stay on your phone.</p>${C.words >= 10000 ? `<a class="btn" href="../guide/">What can ${fmt(C.words)} words do for you?</a>` : ""}</div>`;
+    <p class="tiny">Write for 5 minutes a day. Free, no account, and your words stay on your phone.</p><a class="btn" href="https://apps.apple.com/app/id6824030366" id="getApp">Get the free iPhone app</a>${C.words >= 10000 ? `<a class="btn" href="../guide/">What can ${fmt(C.words)} words do for you?</a>` : ""}</div>`;
   card = await makeCard(); $("#cardImg").src = card.toDataURL("image/png");
   $("#saveCard").onclick = () => { try { const a = document.createElement("a"); a.href = card.toDataURL("image/png"); a.download = "my-writing-wrapped.png"; document.body.appendChild(a); a.click(); a.remove(); track("wrapped_download"); } catch (e) { toast("Press and hold the image to save it."); } };
   $("#shareCard").onclick = () => card.toBlob(async b => {
@@ -676,6 +725,7 @@ async function renderFinal() {
   });
   $("#moreSrc").onclick = () => { if (C.sample) { S.sources = S.sources.filter(s => !s.sample); } home(); };
   $("#startWrite").onclick = () => track("wrapped_to_write");
+  $("#getApp").onclick = () => track("wrapped_to_app");
 }
 
 // ---------- Save to Inkstreak notes ----------
@@ -710,6 +760,7 @@ function sampleItems() {
     if (i % 5 === 0) { const at = new Date(d); at.setHours(21, 15); xs.push({ at, hasTime: true, text: bank[(i * 3) % bank.length] }); }
     d = new Date(d.getTime() + (1 + (i % 3)) * 864e5); i++;
   }
+  if (from) return [{ kind: from, label: AI[from], detail: "example", items: wa }];
   return [{ kind: "whatsapp", label: "WhatsApp", detail: "example", items: wa }, { kind: "x", label: "X", detail: "example", items: xs }];
 }
 
