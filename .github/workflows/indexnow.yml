@@ -10,15 +10,27 @@ on:
         description: Send every page, not only the recently changed ones
         type: boolean
         default: false
-permissions: {}
+permissions:
+  statuses: read
 concurrency: indexnow
 jobs:
   submit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Wait for the deploy
-        run: sleep 180
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=pending
+          for i in $(seq 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context | startswith("Vercel")) | .state] | if length == 0 then "pending" elif all(. == "success") then "success" elif any(. == "failure" or . == "error") then "failure" else "pending" end' || echo pending)
+            [ "$state" = pending ] || break
+            sleep 15
+          done
+          echo "Vercel: $state"
+          [ "$state" = success ]
+          sleep 120  # inkstreak.app is on GitHub Pages, which has no Vercel status
       - name: Send changed pages
         env:
           SITES: "inkstreak.app=5178ff336dd750abd294bbd1d6e1777e shaadimovie.com=5178ff336dd750abd294bbd1d6e1777e"
@@ -32,7 +44,9 @@ jobs:
             const keyLocation = `https://${host}/${key}.txt`;
             const k = await fetch(keyLocation);
             if (!k.ok || (await k.text()).trim() !== key) { console.log(host, "key file missing", k.status); bad = 1; continue; }
-            const xml = await (await fetch(`https://${host}/sitemap.xml`)).text();
+            const sm = await fetch(`https://${host}/sitemap.xml`);
+            const xml = await sm.text();
+            if (!sm.ok || !xml.includes("<url>")) { console.log(host, "sitemap missing or empty", sm.status); bad = 1; continue; }
             const urlList = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)]
               .map((m) => [m[1].match(/<loc>([^<]+)/)?.[1], m[1].match(/<lastmod>([^<]+)/)?.[1] || ""])
               .filter(([u, d]) => u && (process.env.ALL === "true" || d.slice(0, 10) >= since)).map(([u]) => u);
