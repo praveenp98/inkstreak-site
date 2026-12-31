@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free wedding photography quotation maker for WhatsApp · Shaadi Movie</title>
+<meta name="description" content="Make a clean wedding photography quotation on your phone and send it on WhatsApp as an image. Free, no login, and your prices stay on your phone.">
+<link rel="canonical" href="https://shaadimovie.com/quote/">
+<meta property="og:title" content="Free wedding quotation maker">
+<meta property="og:description" content="Add your packages and prices, get a clean quote image for WhatsApp. No login.">
+<meta property="og:image" content="https://shaadimovie.com/movie/samples/hero.webp">
+<meta name="theme-color" content="#FBF6EC">
+<link rel="icon" type="image/png" sizes="32x32" href="/movie/brand/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/movie/brand/favicon-192.png"><link rel="apple-touch-icon" href="/movie/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/wedding/wedding.css">
+<link rel="stylesheet" href="/movie/movie.css">
+<style>
+.q{padding-top:24px;padding-bottom:72px}
+.q h1{font-family:var(--font-display);font-weight:400;font-size:clamp(2rem,7vw,2.8rem);line-height:1.12;margin:0 0 12px;max-width:18ch}
+.q h2{font-family:var(--font-display);font-weight:400;font-size:1.45rem;margin:32px 0 10px}
+.q p{color:var(--c-text-2);line-height:1.6;max-width:62ch}
+.q-grid{display:grid;gap:28px}
+.q-grid>*{min-width:0}
+@media (min-width:900px){.q-grid{grid-template-columns:1fr 400px;gap:48px}.q-out{position:sticky;top:76px;align-self:start}}
+.q-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.q-row{display:grid;grid-template-columns:28px minmax(0,1fr) 108px 44px;gap:8px;align-items:center;margin:0 0 8px}
+.q-row input[type=checkbox]{width:24px;height:24px;accent-color:var(--c-accent)}
+.q-row input[type=text]{min-height:48px;width:100%;margin:0}
+.q-row .amt{text-align:right;font-variant-numeric:tabular-nums}
+.q-row button{height:44px;border:0;background:none;color:var(--c-muted);font-size:22px;cursor:pointer}
+@media (max-width:480px){.q-row{grid-template-columns:26px minmax(0,1fr) 84px 32px;gap:6px}.q-film .q-row{grid-template-columns:26px minmax(0,1fr) 84px}.cine .q-row input[type=text]{padding-left:10px;padding-right:10px;font-size:16px;letter-spacing:-.01em}}
+.q-out img{width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px var(--c-line)}
+.q-add{background:none;border:0;color:var(--c-accent);font:600 1rem var(--font-ui);min-height:44px;padding:0;cursor:pointer}
+.q-film{background:var(--c-accent-soft);border-radius:18px;padding:18px;margin-top:20px}
+.q-film h3{font-family:var(--font-ui);font-size:1.1rem;font-weight:700;letter-spacing:0;margin:0 0 6px}
+.q-film .q-row{grid-template-columns:28px minmax(0,1fr) 108px;margin:12px 0 0}
+.q-film p{margin:0;font-size:.98rem}
+.q-film p+p,.q-film .q-row+p{margin-top:10px}
+.q-out canvas{width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px var(--c-line),0 14px 34px rgba(60,20,25,.12)}
+.q-acts{display:grid;gap:10px;margin-top:14px}
+.q-acts .btn+.btn{margin-top:0}
+.q-msg{min-height:1.5em;margin:8px 0 0;font-size:.95rem}
+.q-chk{display:flex;gap:10px;align-items:center;margin:14px 0 0;font-size:.98rem;color:var(--c-text-2)}
+.q-chk input{width:22px;height:22px;accent-color:var(--c-accent);flex:none}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="9b0f96f4-a4f7-4e36-b983-f07b50092b45"></script>
+</head>
+<body class="cine">
+<header class="wtop"><div class="wrap row">
+  <a class="wbrand" href="/"><svg class="lic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/><path d="M10.5 11.5v5l4-2.5z"/></svg><span>Shaadi Movie</span></a>
+  <a class="wa-help" aria-label="Email us" data-mail-help href="mailto:shaadimovieai@gmail.com?subject=Quote%20maker"><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Email us</span></a>
+</div></header>
+<main class="wrap q">
+  <h1>Send a clean wedding quote in two minutes</h1>
+  <p>Fill in your prices once. For each new couple, change the name and date, then send the picture on WhatsApp. Everything stays on your phone.</p>
+  <div class="q-grid">
+    <form id="f" onsubmit="return false">
+      <h2>You</h2>
+      <label class="field"><span>Studio name</span><input type="text" name="studio" maxlength="40" autocomplete="organization" placeholder="Your studio"></label>
+      <div class="q-two">
+        <label class="field"><span>Phone</span><input type="tel" name="phone" maxlength="20" autocomplete="tel"></label>
+        <label class="field"><span>Instagram</span><input type="text" name="insta" maxlength="32" autocapitalize="none" placeholder="@yourstudio"></label>
+      </div>
+      <h2>The couple</h2>
+      <label class="field"><span>Names</span><input type="text" name="couple" maxlength="40" placeholder="Names of the couple"></label>
+      <div class="q-two">
+        <label class="field"><span>Date</span><input type="text" name="date" maxlength="28" placeholder="14 to 16 Feb"></label>
+        <label class="field"><span>City</span><input type="text" name="city" maxlength="28"></label>
+      </div>
+      <h2>What's included</h2>
+      <p class="small">Tick what this couple needs and type your price. Leave a price empty to show it as included.</p>
+      <div id="rows"></div>
+      <button class="q-add" type="button" id="add">+ Add a line</button>
+
+      <div class="q-film">
+        <h3>One extra you don't have to shoot</h3>
+        <p>An animated film of their love story, made from two photos and a few answers. It costs you ₹1,799 for one minute with a creator code. You set the price. <a href="/creators/">Apply for a code</a>, it's free.</p>
+        <div class="q-row" id="film"><input type="checkbox" aria-label="Add the love-story film"><input type="text" value="Animated love-story film (1 min, made with AI)" maxlength="52" aria-label="Film line"><input class="amt" type="text" inputmode="numeric" placeholder="₹" aria-label="Film price"></div>
+        <p id="margin" aria-live="polite"></p>
+      </div>
+
+      <h2>Payment</h2>
+      <div class="q-two">
+        <label class="field"><span>Advance to book (%)</span><input type="text" inputmode="numeric" name="adv" maxlength="3"></label>
+        <label class="field"><span>Quote valid for (days)</span><input type="text" inputmode="numeric" name="valid" maxlength="3"></label>
+      </div>
+      <label class="field"><span>Note at the bottom</span><input type="text" name="note" maxlength="90" placeholder="Travel and stay outside the city are extra"></label>
+    </form>
+    <div class="q-out">
+      <canvas id="c" width="1080" height="1350" role="img" aria-label="Preview of your quote"></canvas>
+      <div class="q-acts">
+        <button class="btn wa" type="button" id="send">Send the picture</button>
+        <button class="btn ghost" type="button" id="txt">Copy as text</button>
+      </div>
+      <p class="q-msg" id="msg" role="status"></p>
+      <label class="q-chk"><input type="checkbox" id="mark" checked><span>Small "made with shaadimovie.com/quote" line. Untick to remove it.</span></label>
+      <div class="q-film" style="margin-top:24px">
+        <h3>Show the couple before they decide</h3>
+        <p>Upload their two photos and you get a free First Look poster of them in the film's style. Ask them before you upload.</p>
+        <p><a class="btn block" href="/?new=1">Make a free First Look</a></p>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="wfoot"><div class="wrap row"><span>© Shaadi Movie</span><nav><a href="/">Home</a><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a href="/shipping/">Delivery</a><a href="/contact/">Contact</a><a href="https://www.instagram.com/shaadimovie/" rel="me noopener" target="_blank">Instagram</a></nav></div></footer>
+<script src="/wedding/common.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), f = $("#f"), KEY = "sm-quote", COST = 1799;
+  const START = [["Traditional photography", 1], ["Candid photography", 1], ["Cinematic video", 1], ["Drone", 0], ["Pre-wedding shoot", 0], ["Printed album", 0]];
+  const num = (v) => Math.round(parseFloat((String(v).replace(/[\s,]/g, "").match(/\d+(\.\d+)?/) || [0])[0])) || 0, rs = (n) => "₹" + n.toLocaleString("en-IN");
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+
+  const addRow = (name = "", on = 1, amt = "") => {
+    const r = document.createElement("div"); r.className = "q-row";
+    r.innerHTML = '<input type="checkbox" aria-label="Include this line"><input type="text" maxlength="42" aria-label="What it is"><input class="amt" type="text" inputmode="numeric" placeholder="₹" aria-label="Price"><button type="button" aria-label="Remove this line">×</button>';
+    const [c, n, a, x] = r.children; c.checked = !!on; n.value = name; a.value = amt;
+    x.onclick = () => { r.remove(); draw(); };
+    $("#rows").append(r); return n;
+  };
+  (Array.isArray(saved.rows) ? saved.rows : START).forEach((r) => addRow(...r));
+  for (const k of ["studio", "phone", "insta", "couple", "date", "city", "adv", "valid", "note"]) f.elements[k].value = (saved.f || {})[k] ?? ({ adv: "30", valid: "7" }[k] || "");
+  $("#add").onclick = () => { addRow().focus(); draw(); };
+  const film = [...$("#film").children]; if (saved.film) { film[0].checked = !!saved.film[0]; film[2].value = saved.film[1] || ""; if (typeof saved.film[2] === "string") film[1].value = saved.film[2]; }
+  if (saved.mark === false) $("#mark").checked = false;
+
+  const state = () => {
+    const rows = [...$("#rows").children].map((r) => [r.children[1].value.trim(), r.children[0].checked ? 1 : 0, r.children[2].value.trim()]);
+    const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim()]));
+    const lines = rows.filter((r) => r[1] && r[0]).map((r) => [r[0], num(r[2])]);
+    if (film[0].checked && film[1].value.trim()) lines.push([film[1].value.trim(), num(film[2].value)]);
+    const total = lines.reduce((s, l) => s + l[1], 0);
+    return { rows, v, lines, total, adv: Math.min(100, num(v.adv)), mark: $("#mark").checked };
+  };
+
+  const cv = $("#c"), x = cv.getContext("2d");
+  const wrap = (t, w) => { const out = []; let l = ""; for (const word of t.split(/\s+/)) { const n = l ? l + " " + word : word; if (x.measureText(n).width > w && l) { out.push(l); l = word; } else l = n; } if (l) out.push(l); return out; };
+  const fit = (t, font, size, w) => { do { x.font = font.replace("$", size); } while (x.measureText(t).width > w && (size -= 2) > 20); };
+  const UI = '$px Mukta, "Noto Sans Devanagari", system-ui, sans-serif', DP = '$px "Rozha One", "Tiro Devanagari Hindi", Georgia, serif';
+  function draw() {
+    const old = $("#shot"); if (old) { old.remove(); cv.hidden = false; }
+    const s = state(), v = s.v, L = 84, R = 996, W = R - L, foot = [v.phone, v.insta].filter(Boolean).join("   ·   ");
+    x.font = UI.replace("$", 36);
+    const items = s.lines.map((l) => [wrap(l[0], W - 250), l[1]]);
+    const note = v.note ? (x.font = UI.replace("$", 30), wrap(v.note, W)) : [];
+    const rowsH = items.reduce((h, i) => h + i[0].length * 46 + 40, 0);
+    const H = Math.max(1350, 520 + rowsH + 330 + note.length * 40 + 150);
+    if (cv.height !== H) cv.height = H;
+    x.fillStyle = "#FFFDF8"; x.fillRect(0, 0, 1080, H);
+    x.fillStyle = "#7A1F2B"; x.fillRect(0, 0, 1080, 210);
+    x.textBaseline = "alphabetic"; x.textAlign = "left"; x.fillStyle = "#FFF4E2";
+    const st = v.studio || "Your studio"; fit(st, DP, 76, W); x.fillText(st, L, 132);
+    x.fillStyle = "#7A6A6C"; x.font = UI.replace("$", 32); x.fillText("Wedding quotation for", L, 292);
+    x.fillStyle = "#1F1416"; const cp = v.couple || "The couple"; fit(cp, DP, 66, W); x.fillText(cp, L, 368);
+    const dc = [v.date, v.city].filter(Boolean).join(", "); x.fillStyle = "#5E4E50"; x.font = UI.replace("$", 34); if (dc) x.fillText(dc, L, 424);
+    let y = 488; x.strokeStyle = "#E6D9C2"; x.lineWidth = 2;
+    const rule = () => { x.beginPath(); x.moveTo(L, y); x.lineTo(R, y); x.stroke(); };
+    rule();
+    for (const [t, a] of items) {
+      x.fillStyle = "#1F1416"; x.font = UI.replace("$", 36); t.forEach((q, i) => x.fillText(q, L, y + 54 + i * 46));
+      x.textAlign = "right"; x.fillStyle = a ? "#1F1416" : "#7A6A6C"; x.fillText(a ? rs(a) : "Included", R, y + 54); x.textAlign = "left";
+      y += t.length * 46 + 40; rule();
+    }
+    y += 100; x.fillStyle = "#1F1416"; x.font = "600 " + UI.replace("$", 42); x.fillText("Total", L, y);
+    x.textAlign = "right"; x.fillStyle = "#7A1F2B"; x.font = DP.replace("$", 80); x.fillText(s.total ? rs(s.total) : "₹0", R, y + 8); x.textAlign = "left";
+    y += 66; x.fillStyle = "#5E4E50"; x.font = UI.replace("$", 32);
+    if (s.total && s.adv) { x.fillText(`${rs(Math.round(s.total * s.adv / 100))} (${s.adv}%) to book your date`, L, y); y += 44; }
+    if (num(v.valid)) { x.fillText(`This quote is valid for ${num(v.valid)} days`, L, y); y += 44; }
+    x.font = UI.replace("$", 30); for (const n of note) { x.fillText(n, L, y); y += 40; }
+    x.fillStyle = "#1F1416"; if (foot) { x.font = "600 " + UI.replace("$", 34); x.fillText(foot, L, H - 96); }
+    if (s.mark) { x.fillStyle = "#7A6A6C"; x.font = UI.replace("$", 26); x.fillText("made with shaadimovie.com/quote", L, H - 48); }
+    const p = num(film[2].value);
+    $("#margin").textContent = p > COST ? `At ${rs(p)}, you keep ${rs(p - COST)} before tax.` : p ? `That is ${p === COST ? "exactly" : "below"} your cost of ${rs(COST)}.` : "";
+    try { localStorage.setItem(KEY, JSON.stringify({ rows: s.rows, f: v, film: [film[0].checked, film[2].value, film[1].value], mark: s.mark })); } catch {}
+  }
+  const track = (n) => { try { window.umami && window.umami.track(n); } catch {} };
+  const say = (t) => { $("#msg").textContent = t; };
+  const ready = () => { const s = state(); if (!s.lines.length) { say("Tick at least one line first."); return null; } if (!s.total) { say("Add at least one price first."); return null; } return s; };
+  f.addEventListener("input", (e) => { if (e.target === film[2] && num(film[2].value) && !film[0].checked) film[0].checked = true; draw(); });
+  $("#mark").addEventListener("change", draw);
+  $("#send").onclick = () => {
+    const s = ready(); if (!s) return; draw();
+    cv.toBlob(async (b) => {
+      const name = `quote-${(s.v.couple || "couple").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "couple"}.png`, file = new File([b], name, { type: "image/png" });
+      track(film[0].checked ? "quote-send-film" : "quote-send");
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); say("Pick WhatsApp and the couple's chat."); return; } catch (e) { if (e.name === "AbortError") return; } }
+      if (/Instagram|FBAN|FBAV|Threads|Barcelona/i.test(navigator.userAgent)) { // in-app browsers block downloads
+        let im = $("#shot"); if (!im) { im = Object.assign(document.createElement("img"), { id: "shot", alt: "Your quote" }); cv.after(im); }
+        im.src = cv.toDataURL("image/png"); cv.hidden = true; im.scrollIntoView({ block: "center" }); say("Press and hold the picture to save it, then send it on WhatsApp."); return;
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say("Saved. Attach the picture in WhatsApp.");
+    }, "image/png");
+  };
+  $("#txt").onclick = async () => {
+    const s = ready(); if (!s) return; const v = s.v;
+    const t = [`*${v.studio || "Wedding quotation"}*`, ["For " + (v.couple || "your wedding"), v.date, v.city].filter(Boolean).join(", "), "", ...s.lines.map((l) => `• ${l[0]}: ${l[1] ? rs(l[1]) : "included"}`), "", `*Total: ${rs(s.total)}*`,
+      s.adv ? `${rs(Math.round(s.total * s.adv / 100))} (${s.adv}%) to book your date` : "", num(v.valid) ? `Valid for ${num(v.valid)} days` : "", v.note || "", v.phone || ""].filter((l, i, a) => l || a[i - 1]).join("\n").trim();
+    try { await navigator.clipboard.writeText(t); say("Copied. Paste it in WhatsApp."); track("quote-text"); } catch { say("Copy was blocked. Use Send the picture instead."); }
+  };
+  draw(); if (document.fonts) Promise.all([document.fonts.load('40px "Rozha One"'), document.fonts.load("40px Mukta"), document.fonts.load("600 40px Mukta")]).then(draw, draw);
+})();
+</script>
+</body>
+</html>
