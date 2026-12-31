@@ -70,7 +70,7 @@
 <p>Credits and the export unlock are bought through Apple. Apple tells our server that a purchase is real, with a random number and no name, email or payment details. The Inkstreak Plus subscription in version 1.0 is handled by Apple too, and we never see your name, email or payment details.</p>
 <h2>Analytics, ads and tracking</h2>
 <p><b>In the app:</b> none. The Inkstreak app contains no analytics, advertising or tracking code.</p>
-<p><b>On this website:</b> we count visits with <a href="https://umami.is">Umami</a>, a privacy-friendly analytics tool that uses no cookies and doesn't identify you. It records pages visited, where visits come from (for example Instagram or Google), country, and device type, plus simple action names such as "made a replay video" or "shared a Wrapped card". It never receives anything you write, import or scan: your notes, chats and photos stay in your browser on your device.</p>
+<p><b>On this website:</b> we count visits with <a href="https://posthog.com">PostHog</a>, set up without cookies, profiles or recordings, so it doesn't identify you or follow you from page to page. It records pages visited, where visits come from (for example Instagram or Google), country (worked out from the internet address), and device type, plus simple action names such as "made a replay video" or "shared a Wrapped card". It never receives anything you write, import or scan: your notes, chats and photos stay in your browser on your device.</p>
 <h2>Children</h2><p>Inkstreak isn't made for children under 13, and we don't knowingly collect data from them.</p>
 <h2>Deleting your data</h2>
 <p>Delete notes in the app (they stay in Notes › Deleted for 30 days), or delete the app to remove everything on your iPhone. Stop sharing with friends in Settings › Friends.</p>
@@ -100,5 +100,6 @@ if(tz==="Asia/Kolkata"||tz==="Asia/Calcutta"){document.querySelectorAll("[data-i
 document.documentElement.classList.add("in");}}catch(e){}})();
 </script>
 <script id="menu-close">document.querySelectorAll(".menu a").forEach(function(a){a.addEventListener("click",function(){var d=a.closest("details");if(d)d.open=false;});});document.addEventListener("click",function(e){document.querySelectorAll(".menu[open]").forEach(function(d){if(!d.contains(e.target))d.open=false;});});</script>
+<script defer src="/count.js"></script>
 </body>
 </html>
