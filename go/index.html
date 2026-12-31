@@ -10,7 +10,7 @@
 // Sends the visitor on with utm_ tags so Umami can show which post brought them.
 (function () {
   var q = new URLSearchParams(location.search);
-  var pages = { write: "/write/", wrapped: "/wrapped/", guide: "/guide/", home: "/", paper: "/write/#paper", notes: "/write/#notes", app: "/write/#get-app" };
+  var pages = { write: "/write/", wrapped: "/wrapped/", chatgpt: "/wrapped/?from=chatgpt", claude: "/wrapped/?from=claude", guide: "/guide/", home: "/", paper: "/write/#paper", notes: "/write/#notes", app: "/write/#get-app" };
   var dest = pages[(q.get("to") || "write").toLowerCase()] || "/write/";
   var clean = function (v, d) { return (v || d).toLowerCase().replace(/[^a-z0-9_\-]/g, "").slice(0, 40) || d; };
   var ref = document.referrer || "";
