@@ -1,0 +1,46 @@
+# Tells Bing and the other IndexNow engines which pages are new or changed, after each deploy.
+# Google doesn't use IndexNow. Run by hand with "all" to send every page in the sitemap.
+name: IndexNow
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Send every page, not only the recently changed ones
+        type: boolean
+        default: false
+permissions: {}
+concurrency: indexnow
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait for the deploy
+        run: sleep 180
+      - name: Send changed pages
+        env:
+          SITES: "inkstreak.app=5178ff336dd750abd294bbd1d6e1777e shaadimovie.com=5178ff336dd750abd294bbd1d6e1777e"
+          ALL: ${{ inputs.all }}
+        run: |
+          cat > send.mjs <<'JS'
+          let bad = 0;
+          const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+          for (const s of process.env.SITES.split(" ")) {
+            const [host, key] = s.split("=");
+            const keyLocation = `https://${host}/${key}.txt`;
+            const k = await fetch(keyLocation);
+            if (!k.ok || (await k.text()).trim() !== key) { console.log(host, "key file missing", k.status); bad = 1; continue; }
+            const xml = await (await fetch(`https://${host}/sitemap.xml`)).text();
+            const urlList = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+              .map((m) => [m[1].match(/<loc>([^<]+)/)?.[1], m[1].match(/<lastmod>([^<]+)/)?.[1] || ""])
+              .filter(([u, d]) => u && (process.env.ALL === "true" || d.slice(0, 10) >= since)).map(([u]) => u);
+            if (!urlList.length) { console.log(host, "nothing changed"); continue; }
+            const r = await fetch("https://api.indexnow.org/indexnow", { method: "POST", headers: { "content-type": "application/json; charset=utf-8" }, body: JSON.stringify({ host, key, keyLocation, urlList }) });
+            console.log(host, urlList.length, "pages ->", r.status, await r.text());
+            if (r.status > 202) bad = 1;
+          }
+          process.exit(bad);
+          JS
+          node send.mjs
