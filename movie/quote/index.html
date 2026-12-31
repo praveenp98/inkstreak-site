@@ -107,7 +107,7 @@
 (() => {
   const $ = (s) => document.querySelector(s), f = $("#f"), KEY = "sm-quote", COST = 1799;
   const START = [["Traditional photography", 1], ["Candid photography", 1], ["Cinematic video", 1], ["Drone", 0], ["Pre-wedding shoot", 0], ["Printed album", 0]];
-  const num = (v) => parseInt(String(v).replace(/[^0-9]/g, ""), 10) || 0, rs = (n) => "₹" + n.toLocaleString("en-IN");
+  const num = (v) => Math.round(parseFloat((String(v).replace(/[\s,]/g, "").match(/\d+(\.\d+)?/) || [0])[0])) || 0, rs = (n) => "₹" + n.toLocaleString("en-IN");
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 
   const addRow = (name = "", on = 1, amt = "") => {
@@ -120,7 +120,7 @@
   (Array.isArray(saved.rows) ? saved.rows : START).forEach((r) => addRow(...r));
   for (const k of ["studio", "phone", "insta", "couple", "date", "city", "adv", "valid", "note"]) f.elements[k].value = (saved.f || {})[k] ?? ({ adv: "30", valid: "7" }[k] || "");
   $("#add").onclick = () => { addRow().focus(); draw(); };
-  const film = [...$("#film").children]; if (saved.film) { film[0].checked = !!saved.film[0]; film[2].value = saved.film[1] || ""; }
+  const film = [...$("#film").children]; if (saved.film) { film[0].checked = !!saved.film[0]; film[2].value = saved.film[1] || ""; if (typeof saved.film[2] === "string") film[1].value = saved.film[2]; }
   if (saved.mark === false) $("#mark").checked = false;
 
   const state = () => {
@@ -170,7 +170,7 @@
     if (s.mark) { x.fillStyle = "#7A6A6C"; x.font = UI.replace("$", 26); x.fillText("made with shaadimovie.com/quote", L, H - 48); }
     const p = num(film[2].value);
     $("#margin").textContent = p > COST ? `At ${rs(p)}, you keep ${rs(p - COST)} before tax.` : p ? `That is ${p === COST ? "exactly" : "below"} your cost of ${rs(COST)}.` : "";
-    try { localStorage.setItem(KEY, JSON.stringify({ rows: s.rows, f: v, film: [film[0].checked, film[2].value], mark: s.mark })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ rows: s.rows, f: v, film: [film[0].checked, film[2].value, film[1].value], mark: s.mark })); } catch {}
   }
   const track = (n) => { try { window.umami && window.umami.track(n); } catch {} };
   const say = (t) => { $("#msg").textContent = t; };
