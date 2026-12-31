@@ -161,7 +161,10 @@
       let fbc = cookie("_fbc");
       const click = new URLSearchParams(location.search).get("fbclid");
       if (!fbc && click) fbc = `fb.1.${Date.now()}.${click}`;
-      return { consent: true, fbp: cookie("_fbp"), fbc, url: location.origin + location.pathname };
+      // The ad's own tags go with the page address, so the admin page's "From ad" column can name the ad.
+      const page = new URL(location.origin + location.pathname), src = source();
+      for (const k of ["utm_campaign", "utm_content", "utm_source"]) if (src[k]) page.searchParams.set(k, String(src[k]).slice(0, 60));
+      return { consent: true, fbp: cookie("_fbp"), fbc, url: page.href };
     },
     /// The privacy page's switch. Where the banner is shown it asks again; elsewhere it turns measurement off or back on.
     reset() {
