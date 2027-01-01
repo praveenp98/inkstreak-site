@@ -703,8 +703,10 @@ function normalize(s) {
 }
 let storageOK = true;
 function load() {
-  try { const r = localStorage.getItem(KEY); if (r) return normalize(JSON.parse(r)); }
-  catch (e) { storageOK = false; }
+  let r = null;
+  try { r = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  // Saved writing we can't read is kept aside before a new page replaces it, never thrown away.
+  if (r) try { return normalize(JSON.parse(r)); } catch (e) { try { localStorage.setItem(KEY + ".damaged-" + Date.now(), r); } catch (e2) {} }
   return fresh();
 }
 let S = load();
@@ -1041,12 +1043,14 @@ function cleanNote(x) {
   return { id: String(x.id), title: String(x.title || ""), body: String(x.body || x.text || ""), tag: String(x.tag || x.category || ""),
     createdAt: +x.createdAt || Date.parse(x.createdAt) || Date.now(), updatedAt: +x.updatedAt || Date.parse(x.updatedAt) || Date.now(), deleted: !!x.deleted };
 }
+// Ids in a backup file go into the page, so only plain characters are let in.
+const safeId = id => String(id).replace(/[^\w.:-]/g, "").slice(0, 80) || uuid();
 function merge(inc) {
   if (!inc || typeof inc !== "object" || (!inc.days && !inc.notes)) throw new Error("not a backup");
   let notes = 0, dayCount = 0;
   (Array.isArray(inc.notes) ? inc.notes : []).forEach(x => {
     if (!x || !x.id) return;
-    const n = cleanNote(x), m = S.notes.find(y => y.id === n.id);
+    const n = cleanNote({ ...x, id: safeId(x.id) }), m = S.notes.find(y => y.id === n.id);
     if (!m) { S.notes.push(n); notes++; } else if (n.updatedAt > (m.updatedAt || 0)) { Object.assign(m, n); notes++; }
   });
   let days = inc.days || {};
@@ -1057,8 +1061,10 @@ function merge(inc) {
     if (typed > (+d.typed || 0) || logged > (+d.logged || 0)) dayCount++;
     d.typed = Math.max(+d.typed || 0, typed); d.logged = Math.max(+d.logged || 0, logged);
   });
-  (Array.isArray(inc.logs) ? inc.logs : []).forEach(l => { if (l && l.id && l.day && !S.logs.some(y => y.id === l.id)) S.logs.push(l); });
+  (Array.isArray(inc.logs) ? inc.logs : []).forEach(l => { if (!l || !l.id || !/^\d{4}-\d{2}-\d{2}$/.test(l.day)) return; const id = safeId(l.id); if (!S.logs.some(y => y.id === id)) S.logs.push({ ...l, id, words: +l.words || 0 }); });
   if (inc.story && inc.story.born) {
+    inc.story.years = Object.fromEntries(Object.entries(inc.story.years || {}).filter(([y, l]) => /^-?\d{1,4}$/.test(y) && Array.isArray(l))
+      .map(([y, l]) => [y, l.filter(m => m && m.id).map(m => ({ ...m, id: safeId(m.id) }))]));
     if (!S.story || !S.story.born) S.story = inc.story;
     else for (const [y, list] of Object.entries(inc.story.years || {})) { const mine = S.story.years[y] = S.story.years[y] || []; for (const m of list || []) { const ex = mine.find(x => x.id === m.id); if (!ex) mine.push(m); else if ((m.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, m); } }
   }
@@ -1259,7 +1265,7 @@ const fallbackTip = () => /Android/i.test(navigator.userAgent)
 let ocrLib = null, ocrBusy = false;
 function loadOcr() {
   if (window.Tesseract) return Promise.resolve();
-  if (!ocrLib) ocrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = res; sc.onerror = () => { ocrLib = null; rej(new Error("load")); }; document.head.appendChild(sc); });
+  if (!ocrLib) ocrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; sc.crossOrigin = "anonymous"; sc.onload = res; sc.onerror = () => { ocrLib = null; rej(new Error("load")); }; document.head.appendChild(sc); });
   return ocrLib;
 }
 async function readPhoto(blob) {
