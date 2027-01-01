@@ -717,6 +717,8 @@
     draw();
     return box;
   }
+  // off until they tick it, kept with their draft; nothing depends on it (wedding/common.js)
+  const keepLine = () => W.keepBox({ text: T(...W.keepWords), checked: state.keep === true, onchange: (on) => { state.keep = on; save(); } });
   const privacyLine = (text) => el("p", { class: "privacy" }, svg("lock", 20), L(text));
 
   // ---------- first screen: the sample film ----------
@@ -1028,7 +1030,8 @@
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."])];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."]),
+      keepLine()];
   }
 
   // Anniversary films: a recent photo of each of them, and their own wedding photo if they have one (old,
@@ -1048,7 +1051,8 @@
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["The photos stay on this phone until you ask for the free First Look or order. After that they're used only for this film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ इसी फ़ोन में रहती हैं। उसके बाद सिर्फ़ इस फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."])];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."]),
+      keepLine()];
   }
 
   // ---------- 4. styles: premade sample clips, the visitor's own photos beside each ----------

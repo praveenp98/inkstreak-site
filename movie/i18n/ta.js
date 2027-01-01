@@ -1907,4 +1907,5 @@ window.SM_I18N.ta = {
 "Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.": "கதை உங்களுடையது, உருவாக்கம் எங்களுடையது: 2 புகைப்படங்களிலிருந்து, நீங்கள் இருவரும் 3D அனிமேஷன் படத்தில். பணம் செலுத்தும் முன் இலவசமாகப் பாருங்கள்.",
 "On iPhone, tap Save, then \"Save Image\". On Android, choose Photos or Gallery.": "iPhone-இல் Save அழுத்தி, பிறகு \"Save Image\". Android-இல் Photos அல்லது Gallery தேர்வு செய்யுங்கள்.",
 "Made with Shaadi Movie: shaadimovie.com": "Shaadi Movie மூலம் உருவாக்கப்பட்டது: shaadimovie.com",
+"Optional: keep these photos instead of deleting them, to help make Shaadi Movie better. Everyone in them is an adult and agrees. Only our team sees them, and you can change your mind any time.": "விருப்பம்: இந்த போட்டோக்களை delete செய்யாமல் வைத்துக்கொள்ளலாம், Shaadi Movie-ஐ இன்னும் சிறப்பாக்க உதவும். இதில் உள்ள எல்லோரும் வயது வந்தவர்கள், சம்மதிக்கிறார்கள். எங்கள் team மட்டுமே பார்க்கும், நீங்கள் எப்போது வேண்டுமானாலும் மனதை மாற்றிக்கொள்ளலாம்.",
 };

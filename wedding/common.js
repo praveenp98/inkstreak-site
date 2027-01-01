@@ -51,9 +51,54 @@
     return configPromise;
   }
 
+  // ---------- "you can keep my photos": off unless they tick it, and nothing depends on it ----------
+  // The browser makes a random code the first time someone ticks it, and sends it with the photos. That code is how they
+  // can take it back later (the button on /privacy/), so it never leaves this browser any other way. Server: kept.js.
+  // Changing these words? Change WORDING there, the privacy page and movie/i18n too.
+  const keepWords = ["Optional: keep these photos instead of deleting them, to help make Shaadi Movie better. Everyone in them is an adult and agrees. Only our team sees them, and you can change your mind any time.",
+    "वैकल्पिक: इन फ़ोटो को हटाने के बजाय रख सकते हैं, ताकि Shaadi Movie और बेहतर बने। इनमें सभी बालिग हैं और सहमत हैं। इन्हें सिर्फ़ हमारी टीम देखती है, और आप कभी भी मना कर सकते हैं।",
+    "Optional: in photos ko delete karne ke bajay rakh sakte hain, taaki Shaadi Movie aur behtar bane. Inme sab adult hain aur agree karte hain. Inhe sirf hamari team dekhti hai, aur aap kabhi bhi mana kar sakte hain."];
+  const KEEP = "sm-keep", KEEP_SENT = "sm-keep-sent", KEEP_PATHS = ["movie", "movie-poster", "make", "studio"];
+  let keepOn = false;
+  const keepCode = (make) => {
+    try {
+      let t = localStorage.getItem(KEEP) || "";
+      if (!t && make) { t = [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(KEEP, t); if (localStorage.getItem(KEEP) !== t) t = ""; }
+      return t;
+    } catch { return ""; } // no storage: they couldn't take it back from here, so nothing is kept
+  };
+  const withKeep = (path, body) => {
+    if (!keepOn || !KEEP_PATHS.includes(path) || !(body.consent === true || body.action === "photo")) return body;
+    const t = keepCode(true); if (!t) return body;
+    try { localStorage.setItem(KEEP_SENT, "1"); } catch {}
+    return { ...body, improve: t };
+  };
+  /// Deletes what we kept from this browser. Returns how many sets; throws when it didn't work.
+  async function keepStop() {
+    keepOn = false;
+    const t = keepCode(false); if (!t) return 0;
+    const r = await api("keep", { body: { token: t, action: "stop" } });
+    try { localStorage.removeItem(KEEP_SENT); } catch {}
+    return r.removed || 0;
+  }
+  /// The box itself. Hidden until the server says it can keep photos. onchange gets true or false.
+  function keepBox({ text, checked = false, onchange } = {}) {
+    const words = el("span", text ? {} : { "data-hi": keepWords[1] }, text || tr(keepWords[0], keepWords[1])); if (!text) words.dataset.en = keepWords[0];
+    const box = el("input", { type: "checkbox", id: "keep-photos", checked, onchange: async () => {
+      keepOn = box.checked; onchange?.(keepOn);
+      if (keepOn) return;
+      let sent = false; try { sent = localStorage.getItem(KEEP_SENT) === "1"; } catch {}
+      if (sent) try { if (await keepStop()) toast(tr("Done. The photos you let us keep are deleted.", "हो गया। जो फ़ोटो आपने रखने दी थीं, वे हटा दी गई हैं।")); } catch (e) { toast(e.message, 6000); }
+    } });
+    const label = el("label", { class: "check keep-check", hidden: true }, box, words);
+    keepOn = false;
+    config().then((c) => { if (c.keepPhotos === true && box.isConnected !== false) { label.hidden = false; keepOn = box.checked; } });
+    return label;
+  }
+
   async function api(path, opts = {}) {
     const init = { method: opts.method || (opts.body ? "POST" : "GET"), headers: {} };
-    if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+    if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(withKeep(path, opts.body)); }
     let res;
     // a request that hangs gets a calm word (callers with their own waiting card pass quiet)
     const slow = opts.quiet ? 0 : setTimeout(() => toast(tr("Still working: this is taking a little longer than usual…", "काम चल रहा है: थोड़ा ज़्यादा समय लग रहा है…"), 6000), 12000);
@@ -1294,11 +1339,22 @@
     const [en, hi] = many ? ["By tapping, you confirm the people in these photos are okay with it.", "आगे बढ़कर आप पुष्टि करते हैं कि इन फ़ोटो के लोग इससे सहमत हैं।"]
       : ["By tapping, you confirm the people in this photo are okay with it.", "आगे बढ़कर आप पुष्टि करते हैं कि इस फ़ोटो के लोग इससे सहमत हैं।"];
     const p = el("p", { class: "consent-line", "data-hi": hi }, tr(en, hi)); p.dataset.en = en;
-    go.after(p);
+    go.after(p); p.after(keepBox());
   }
 
-  window.Wedding = { SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
-  const boot = () => { try { consentLine(); } catch {} setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
+  window.Wedding = { keepBox, keepWords, SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  /// "Delete the photos you kept" on the privacy page.
+  function keepButton(b) {
+    const say = el("p", { role: "status" }); b.after(say);
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { const n = await keepStop(); say.textContent = n ? tr("Done. The photos you let us keep are deleted.", "हो गया। जो फ़ोटो आपने रखने दी थीं, वे हटा दी गई हैं।") : tr("We're not keeping any photos from this browser. Used another phone or browser? Open this page there, or write to us.", "इस ब्राउज़र से हमने कोई फ़ोटो नहीं रखी है। दूसरा फ़ोन या ब्राउज़र था? यह पेज वहाँ खोलें, या हमें लिखें।"); }
+      catch (e) { say.textContent = e.message; }
+      b.disabled = false;
+    });
+  }
+
+  const boot = () => { try { consentLine(); } catch {} document.querySelectorAll("[data-keep-stop]").forEach(keepButton); setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
   }); };
