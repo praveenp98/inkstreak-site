@@ -317,8 +317,8 @@
   const rupees = (n) => (n ? `₹${Number(n).toLocaleString("en-IN")}` : "");
   const tierOf = (m) => OFFERS.find((t) => t.m === m) || TIERS.find((t) => t.pick);
   const inviteOn = () => Boolean(INVITE) && state.minutes === INVITE.m;
-  // Pay half now (test group a): films only, Razorpay only (the server charges half of the price it works out itself).
-  const halfAllowed = () => testGroup === "a" && !inviteOn() && cfg?.paymentProvider === "razorpay";
+  // Pay half now (test group a, and every creator, because /creators/ promises it to them): films only, Razorpay only (the server charges half of the price it works out itself).
+  const halfAllowed = () => (testGroup === "a" || creatorOn) && !inviteOn() && cfg?.paymentProvider === "razorpay";
   const halfOn = () => halfAllowed() && Boolean(state.half);
   const halfOf = (r) => Math.ceil((Number(r) || 0) / 2);
   // Film credit (server filmcredit.js): what they paid before for anything else (posters, portraits, cards, a website
@@ -1960,7 +1960,7 @@
     const drawPayline = () => { payline.textContent = halfOn()
       ? T("Half now, half after you watch · UPI or card · 7-day money-back guarantee", "आधा अभी, आधा देखने के बाद · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Aadha abhi, aadha dekhne ke baad · UPI ya card · 7 din ki paisa-wapsi guarantee")
       : T("One payment · UPI or card · 7-day money-back guarantee", "एक बार पेमेंट · UPI या कार्ड · 7 दिन की पैसे-वापसी गारंटी", "Ek baar payment · UPI ya card · 7 din ki paisa-wapsi guarantee"); };
-    // Pay in full, or half now and the rest after watching a watermarked preview (test group a, films only, Razorpay only)
+    // Pay in full, or half now and the rest after watching a watermarked preview (test group a and creators, films only, Razorpay only)
     const splitBox = el("div");
     const drawSplit = () => {
       drawPayline(); payBtn.textContent = payLabel();
