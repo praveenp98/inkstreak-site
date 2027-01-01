@@ -59,7 +59,10 @@
     "वैकल्पिक: इन फ़ोटो को हटाने के बजाय रख सकते हैं, ताकि Shaadi Movie और बेहतर बने। इनमें सभी बालिग हैं और सहमत हैं। इन्हें सिर्फ़ हमारी टीम देखती है, और आप कभी भी मना कर सकते हैं।",
     "Optional: in photos ko delete karne ke bajay rakh sakte hain, taaki Shaadi Movie aur behtar bane. Inme sab adult hain aur agree karte hain. Inhe sirf hamari team dekhti hai, aur aap kabhi bhi mana kar sakte hain."];
   const KEEP = "sm-keep", KEEP_SENT = "sm-keep-sent", KEEP_PATHS = ["movie", "movie-poster", "make", "studio"];
-  let keepOn = false;
+  let keepOn = 0; // when they ticked it; 0: not ticked
+  // Taking it back counts everywhere in this browser: other open tabs and a film they come back to later.
+  const KEEP_OFF = "sm-keep-off", keepOff = () => { try { return Number(localStorage.getItem(KEEP_OFF)) || 0; } catch { return 0; } };
+  const keepUntick = () => { keepOn = 0; try { localStorage.setItem(KEEP_OFF, String(Date.now())); } catch {} };
   const keepCode = (make) => {
     try {
       let t = localStorage.getItem(KEEP) || "";
@@ -68,31 +71,33 @@
     } catch { return ""; } // no storage: they couldn't take it back from here, so nothing is kept
   };
   const withKeep = (path, body) => {
-    if (!keepOn || !KEEP_PATHS.includes(path) || !(body.consent === true || body.action === "photo")) return body;
+    if (!(keepOn > keepOff()) || !KEEP_PATHS.includes(path) || !(body.consent === true || body.action === "photo")) return body;
     const t = keepCode(true); if (!t) return body;
     try { localStorage.setItem(KEEP_SENT, "1"); } catch {}
     return { ...body, improve: t };
   };
   /// Deletes what we kept from this browser. Returns how many sets; throws when it didn't work.
   async function keepStop() {
-    keepOn = false;
+    keepUntick();
     const t = keepCode(false); if (!t) return 0;
     const r = await api("keep", { body: { token: t, action: "stop" } });
     try { localStorage.removeItem(KEEP_SENT); } catch {}
     return r.removed || 0;
   }
-  /// The box itself. Hidden until the server says it can keep photos. onchange gets true or false.
-  function keepBox({ text, checked = false, onchange } = {}) {
+  /// The box itself. Hidden until the server says it can keep photos. onchange gets when they ticked it, or 0; give that back as `checked` to show it again.
+  function keepBox({ text, checked = 0, onchange } = {}) {
     const words = el("span", text ? {} : { "data-hi": keepWords[1] }, text || tr(keepWords[0], keepWords[1])); if (!text) words.dataset.en = keepWords[0];
-    const box = el("input", { type: "checkbox", id: "keep-photos", checked, onchange: async () => {
-      keepOn = box.checked; onchange?.(keepOn);
+    const box = el("input", { type: "checkbox", id: "keep-photos", checked: Number(checked) > keepOff(), onchange: async () => {
+      if (box.checked) keepOn = Date.now(); else keepUntick();
+      onchange?.(keepOn);
       if (keepOn) return;
       let sent = false; try { sent = localStorage.getItem(KEEP_SENT) === "1"; } catch {}
       if (sent) try { if (await keepStop()) toast(tr("Done. The photos you let us keep are deleted.", "हो गया। जो फ़ोटो आपने रखने दी थीं, वे हटा दी गई हैं।")); } catch (e) { toast(e.message, 6000); }
     } });
     const label = el("label", { class: "check keep-check", hidden: true }, box, words);
-    keepOn = false;
-    config().then((c) => { if (c.keepPhotos === true && box.isConnected !== false) { label.hidden = false; keepOn = box.checked; } });
+    addEventListener("storage", (e) => { if (e.key === KEEP_OFF && box.checked && e.newValue) { box.checked = false; keepOn = 0; if (box.isConnected) onchange?.(0); } }); // taken back in another tab
+    keepOn = 0;
+    config().then((c) => { if (c.keepPhotos === true && box.isConnected !== false) { label.hidden = false; keepOn = box.checked ? keepOn || Number(checked) || Date.now() : 0; } });
     return label;
   }
 
