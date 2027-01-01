@@ -703,8 +703,10 @@ function normalize(s) {
 }
 let storageOK = true;
 function load() {
-  try { const r = localStorage.getItem(KEY); if (r) return normalize(JSON.parse(r)); }
-  catch (e) { storageOK = false; }
+  let r = null;
+  try { r = localStorage.getItem(KEY); } catch (e) { storageOK = false; }
+  // Saved writing we can't read is kept aside before a new page replaces it, never thrown away.
+  if (r) try { return normalize(JSON.parse(r)); } catch (e) { try { localStorage.setItem(KEY + ".damaged-" + Date.now(), r); } catch (e2) {} }
   return fresh();
 }
 let S = load();
@@ -829,7 +831,7 @@ const noteTitle = n => (n.title || "").trim() || (n.body || "").trim().split("\n
 function renderNotes() {
   const q = $("#search").value.trim().toLowerCase();
   const list = liveNotes().filter(n => !q || (n.title + " " + n.body + " " + n.tag).toLowerCase().includes(q));
-  $("#notes").innerHTML = list.length ? list.map(n => `<button class="note-i" type="button" data-id="${n.id}" aria-current="${n.id === S.activeId}"><b>${esc(noteTitle(n))}</b><span class="num">${fmt(wc(n.body))} words · ${esc(n.tag || "")}${n.tag ? " · " : ""}${new Date(n.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span></button>`).join("")
+  $("#notes").innerHTML = list.length ? list.map(n => `<button class="note-i" type="button" data-id="${esc(n.id)}" aria-current="${n.id === S.activeId}"><b>${esc(noteTitle(n))}</b><span class="num">${fmt(wc(n.body))} words · ${esc(n.tag || "")}${n.tag ? " · " : ""}${new Date(n.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span></button>`).join("")
     : `<p class="soft" style="font-size:14px;padding:6px">${q ? "No notes match." : "No notes yet."}</p>`;
 }
 let lastWc = 0;
@@ -910,7 +912,7 @@ function renderProgress() {
 
   // Logs
   const logs = [...S.logs].sort((a, b) => b.createdAt - a.createdAt).slice(0, 60);
-  $("#logs").innerHTML = logs.length ? logs.map(l => `<div class="li"><b class="num">+${fmt(l.words)}</b><span class="grow soft">${parseDay(l.day).toLocaleDateString(undefined, { day: "numeric", month: "short" })}${l.note ? " · " + esc(l.note) : ""}</span><button class="btn small ghost danger" type="button" data-dellog="${l.id}">Remove</button></div>`).join("")
+  $("#logs").innerHTML = logs.length ? logs.map(l => `<div class="li"><b class="num">+${fmt(l.words)}</b><span class="grow soft">${parseDay(l.day).toLocaleDateString(undefined, { day: "numeric", month: "short" })}${l.note ? " · " + esc(l.note) : ""}</span><button class="btn small ghost danger" type="button" data-dellog="${esc(l.id)}">Remove</button></div>`).join("")
     : `<p class="soft" style="font-size:14px">Nothing logged yet.</p>`;
 
   // Settings fields
@@ -1041,6 +1043,7 @@ function cleanNote(x) {
   return { id: String(x.id), title: String(x.title || ""), body: String(x.body || x.text || ""), tag: String(x.tag || x.category || ""),
     createdAt: +x.createdAt || Date.parse(x.createdAt) || Date.now(), updatedAt: +x.updatedAt || Date.parse(x.updatedAt) || Date.now(), deleted: !!x.deleted };
 }
+// Ids in a backup are kept exactly as they are (changing them could merge two notes); they are escaped wherever the page draws them.
 function merge(inc) {
   if (!inc || typeof inc !== "object" || (!inc.days && !inc.notes)) throw new Error("not a backup");
   let notes = 0, dayCount = 0;
@@ -1057,8 +1060,10 @@ function merge(inc) {
     if (typed > (+d.typed || 0) || logged > (+d.logged || 0)) dayCount++;
     d.typed = Math.max(+d.typed || 0, typed); d.logged = Math.max(+d.logged || 0, logged);
   });
-  (Array.isArray(inc.logs) ? inc.logs : []).forEach(l => { if (l && l.id && l.day && !S.logs.some(y => y.id === l.id)) S.logs.push(l); });
+  (Array.isArray(inc.logs) ? inc.logs : []).forEach(l => { if (!l || !l.id || !/^\d{4}-\d{2}-\d{2}$/.test(l.day)) return; const id = String(l.id); if (!S.logs.some(y => String(y.id) === id)) S.logs.push({ ...l, id, words: +l.words || 0 }); });
   if (inc.story && inc.story.born) {
+    inc.story.years = Object.fromEntries(Object.entries(inc.story.years || {}).filter(([y, l]) => /^-?\d{1,4}$/.test(y) && Array.isArray(l))
+      .map(([y, l]) => [y, l.filter(m => m && m.id).map(m => ({ ...m, id: String(m.id) }))]));
     if (!S.story || !S.story.born) S.story = inc.story;
     else for (const [y, list] of Object.entries(inc.story.years || {})) { const mine = S.story.years[y] = S.story.years[y] || []; for (const m of list || []) { const ex = mine.find(x => x.id === m.id); if (!ex) mine.push(m); else if ((m.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, m); } }
   }
@@ -1203,7 +1208,7 @@ function renderAllNotes() {
   list.sort(by);
   $("#nGrid").innerHTML = list.length ? list.map(n => {
     const body = (n.body || "").trim(), first = (n.title || "").trim() ? body : body.split("\n").slice(1).join(" ");
-    return `<button class="ncard" type="button" data-open="${n.id}">${n.photo ? `<img data-thumb="${n.id}" alt="">` : ""}<b>${esc(noteTitle(n))}</b><span class="meta num">${new Date(n.createdAt || n.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} · ${fmt(wc(n.body))} words${n.tag ? " · " + esc(n.tag) : ""}</span>${first.trim() ? `<span class="snip">${esc(first.slice(0, 280))}</span>` : ""}</button>`;
+    return `<button class="ncard" type="button" data-open="${esc(n.id)}">${n.photo ? `<img data-thumb="${esc(n.id)}" alt="">` : ""}<b>${esc(noteTitle(n))}</b><span class="meta num">${new Date(n.createdAt || n.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} · ${fmt(wc(n.body))} words${n.tag ? " · " + esc(n.tag) : ""}</span>${first.trim() ? `<span class="snip">${esc(first.slice(0, 280))}</span>` : ""}</button>`;
   }).join("") : `<p class="nempty">${q || nTag ? "No notes match." : "No notes yet. Tap + New note to start."}</p>`;
   document.querySelectorAll("[data-thumb]").forEach(async img => {
     try { const b = await photoDB.get(img.dataset.thumb); if (b) { const u = URL.createObjectURL(b); thumbUrls.push(u); img.src = u; } else img.remove(); } catch (e) { img.remove(); }
@@ -1259,7 +1264,7 @@ const fallbackTip = () => /Android/i.test(navigator.userAgent)
 let ocrLib = null, ocrBusy = false;
 function loadOcr() {
   if (window.Tesseract) return Promise.resolve();
-  if (!ocrLib) ocrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload = res; sc.onerror = () => { ocrLib = null; rej(new Error("load")); }; document.head.appendChild(sc); });
+  if (!ocrLib) ocrLib = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; sc.crossOrigin = "anonymous"; sc.onload = res; sc.onerror = () => { ocrLib = null; rej(new Error("load")); }; document.head.appendChild(sc); });
   return ocrLib;
 }
 async function readPhoto(blob) {
@@ -1394,7 +1399,7 @@ function renderStory() {
     flushGap();
     const age = y - st.born;
     rows.push(`<li class="ty${ms.length ? " has" : ""}"><div class="ty-h"><b class="num">${y}</b><span class="soft num">${age === 0 ? "born" : "age " + age}</span><span class="grow"></span><button class="btn small ghost" type="button" data-addyear="${y}">+ Add</button>${ms.length ? `<button class="btn small ghost" type="button" data-shareyear="${y}">Share</button>` : ""}</div>
-      ${ms.map(m => `<button class="mo" type="button" data-mo="${m.id}" data-y="${y}"><span class="em">${esc(m.emoji || "⭐")}</span><span class="mo-b"><b>${esc(m.title || "Untitled")}${m.month ? ` <small class="soft">${MONTHS_S[m.month - 1]}</small>` : ""}</b>${m.text ? `<span class="mo-t">${esc(m.text)}</span>` : ""}${m.noteId ? `<small class="soft">📝 from a note</small>` : ""}</span></button>`).join("")}
+      ${ms.map(m => `<button class="mo" type="button" data-mo="${esc(m.id)}" data-y="${y}"><span class="em">${esc(m.emoji || "⭐")}</span><span class="mo-b"><b>${esc(m.title || "Untitled")}${m.month ? ` <small class="soft">${MONTHS_S[m.month - 1]}</small>` : ""}</b>${m.text ? `<span class="mo-t">${esc(m.text)}</span>` : ""}${m.noteId ? `<small class="soft">📝 from a note</small>` : ""}</span></button>`).join("")}
       ${nn ? `<p class="ty-notes soft">📝 ${nn} ${nn === 1 ? "note" : "notes"} written this year · <button class="linkish" type="button" data-addyear="${y}" data-fromnote="1">add one to your story</button></p>` : ""}</li>`);
   }
   flushGap();
@@ -1412,7 +1417,7 @@ function openMoment(opts) {
   moEmo = m.emoji || opts.emoji || "⭐"; $("#moHint").textContent = opts.q || "";
   $("#moTitle").placeholder = opts.title ? opts.title : "Got my first job";
   const notes = liveNotes().filter(n => wc(n.body));
-  $("#moNote").innerHTML = `<option value="">Choose a note…</option>` + notes.map(n => `<option value="${n.id}"${(m.noteId || opts.noteId) === n.id ? " selected" : ""}>${esc(noteTitle(n).slice(0, 60))} · ${new Date(n.createdAt || n.updatedAt).getFullYear()}</option>`).join("");
+  $("#moNote").innerHTML = `<option value="">Choose a note…</option>` + notes.map(n => `<option value="${esc(n.id)}"${(m.noteId || opts.noteId) === n.id ? " selected" : ""}>${esc(noteTitle(n).slice(0, 60))} · ${new Date(n.createdAt || n.updatedAt).getFullYear()}</option>`).join("");
   $("#moNoteRow").hidden = !notes.length;
   $("#moDel").hidden = !opts.id;
   renderEmo(); $("#momentModal").hidden = false;
