@@ -248,7 +248,7 @@
         el("p", {}, T(`Your film (${L(tierOf(state.minutes).name)}): `, `आपकी फ़िल्म (${L(tierOf(state.minutes).name)}): `, `Aapki film (${L(tierOf(state.minutes).name)}): `),
           el("s", {}, rupees(p.was)), " ", el("b", {}, rupees(p.rupees)), T(` with code ${r.code}.`, `, कोड ${r.code} के साथ।`, `, code ${r.code} ke saath.`)),
         use,
-        el("button", { type: "button", class: "linkbtn", onclick: () => done(true) }, T("No thanks", "नहीं, धन्यवाद", "Nahi, thanks"))));
+        el("button", { type: "button", class: "linkbtn", onclick: () => { done(true); setTimeout(() => W.askWhy(sku, { offered: off }), 400); } }, T("No thanks", "नहीं, धन्यवाद", "Nahi, thanks"))));
     document.body.append(box);
     document.addEventListener("keydown", esc);
     use.focus();
@@ -1887,7 +1887,7 @@
         track("movie_pay_split", { half: halfOn(), group: testGroup });
         await W.buy(sku, { movie: order.id, key: order.key, ...(halfOn() ? { half: true } : {}), ...(state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
-        if (e.cancelled && !forFamily) exitOffer();
+        if (e.cancelled && !forFamily && !(await exitOffer())) W.askWhy(tierOf(state.minutes).sku); // the offer asks by itself after "No thanks"
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));

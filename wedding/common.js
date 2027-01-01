@@ -591,9 +591,38 @@
     ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(order.amount || (cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
     sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
-    if (order.razorpay) return payInPage(order, back);
+    if (order.razorpay) return payInPage(order, back).catch((e) => {
+      if (e.cancelled && !FILM_SKU.test(sku)) setTimeout(() => askWhy(sku), 500); // films ask after their own exit offer (movie.js)
+      throw e;
+    });
     location.assign(order.checkoutUrl);
     return new Promise(() => {}); // the page is leaving for the payment page
+  }
+
+  /// They closed the payment window without paying: one question, one tap, asked once per phone. Only the chosen label
+  /// is counted (never words of their own), and closing it or "No thanks" is always fine. Nobody is asked who turned
+  /// analytics off, because the answer would go nowhere.
+  const FILM_SKU = /^movie_(30s|45s|1|2|3|invite)$/, WHYKEY = "sm-why-asked";
+  const WHY = [
+    ["price", "It costs too much", "कीमत ज़्यादा है"],
+    ["result", "Not sure how it will turn out", "पता नहीं कैसा बनेगा"],
+    ["ask_family", "I want to ask my partner or family first", "पहले पार्टनर या परिवार से पूछना है"],
+    ["payment", "I couldn't pay the way I wanted", "जैसे पेमेंट करना था, वैसे नहीं हो पाया"],
+    ["looking", "Just looking for now", "अभी बस देख रहे हैं"],
+  ];
+  function askWhy(sku, more = {}) {
+    if (!SM || noTrack() || document.querySelector(".why-list, .exit-sheet, .pay-cover")) return false;
+    try { if (localStorage.getItem(WHYKEY)) return false; localStorage.setItem(WHYKEY, String(Date.now())); } catch { return false; }
+    const about = { sku, ...more };
+    const s = sheet(tr("What stopped you?", "किस वजह से रुके?"),
+      el("p", { class: "small" }, tr("One tap helps us make this better. Nothing was charged.", "एक टैप से हमें इसे बेहतर बनाने में मदद मिलती है। कोई पैसा नहीं कटा।")),
+      el("div", { class: "why-list" }, WHY.map(([reason, en, hi]) => el("button", { type: "button", class: "btn ghost block", onclick: () => {
+        track("not_bought_reason", { reason, ...about });
+        s.close(); toast(tr("Thank you, that helps.", "धन्यवाद, इससे मदद मिलेगी।"));
+      } }, tr(en, hi)))),
+      el("button", { type: "button", class: "linkbtn why-skip", onclick: () => s.close() }, tr("No thanks", "रहने दें")));
+    track("not_bought_asked", about);
+    return true;
   }
 
   let rzpScript = null;
@@ -1297,7 +1326,7 @@
     go.after(p);
   }
 
-  window.Wedding = { SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
+  window.Wedding = { SM, waitPanel, helpLine, helpMail, PATHS, brand, source, lx, loadLang, REGIONAL, THEMES, inviteText, siteLink, qrCanvas, directionsUrl, mapEmbedUrl, calendarUrl, API, SITE, MOVIE_SITE, MOVIE_BASE, device, config, api, track, tally, uiLang, tr, applyLang, setupLangToggle, el, toast, sheet, busy, SHARE, shareMessage, waLink, openWhatsApp, shareImage, download, copy, shrinkImage, photoInput, keepPics, loadImage, formatDate, formatTime, getPass, setPass, credits, buy, askWhy, buySheet, payNote, payHow, emailField, savedMail, filmCredit, addFcProof, fcNote, filmUpsell, finishPurchase, ads, shareCard, rememberedCode, view, pageKey };
   const boot = () => { try { consentLine(); } catch {} setupAds().catch(() => {}).finally(finishPurchase); setupPosthog().catch(() => {}); try { measurePage(); } catch {} try { alive(); } catch {} document.querySelectorAll("[data-cookie-settings]").forEach((b) => {
     if (!askFirst()) b.textContent = adsOn() ? tr("Turn off ads measurement", "विज्ञापन मापन बंद करें") : tr("Turn ads measurement back on", "विज्ञापन मापन फिर चालू करें");
     b.addEventListener("click", (e) => { e.preventDefault(); ads.reset(); });
