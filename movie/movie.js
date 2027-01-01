@@ -718,7 +718,7 @@
     return box;
   }
   // off until they tick it, kept with their draft; nothing depends on it (wedding/common.js)
-  const keepLine = () => W.keepBox({ text: T(...W.keepWords), checked: state.keep === true, onchange: (on) => { state.keep = on; save(); } });
+  const keepLine = () => W.keepBox({ text: T(...W.keepWords), checked: Number(state.keep) || 0, onchange: (on) => { state.keep = on; save(); } });
   const privacyLine = (text) => el("p", { class: "privacy" }, svg("lock", 20), L(text));
 
   // ---------- first screen: the sample film ----------

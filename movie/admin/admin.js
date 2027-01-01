@@ -177,7 +177,7 @@
       el("ul", {},
         el("li", {}, h.lastSweep ? `Last full check of payments, films and emails: ${when(h.lastSweep.at)}${Object.keys(h.lastSweep.errors || {}).length ? `. Trouble with: ${Object.entries(h.lastSweep.errors).map(([k, v]) => `${k} (${v})`).join("; ")}` : ", no trouble"}.` : "No check has run yet."),
         el("li", {}, h.paidWaiting ? `${h.paidWaiting} paid order(s) are still being unlocked.` : "Every paid order is unlocked."),
-        el("li", {}, h.backupOn ? (h.lastBackup ? el("span", {}, `Last backup: ${when(h.lastBackup.at)}, ${h.lastBackup.keys} records. `, el("a", { href: h.lastBackup.url }, "file (locked)")) : "No backup yet.") : "Daily backup is off (MOVIE_BACKUP=1 on Vercel turns it on).")),
+        el("li", {}, h.backupOn ? (h.lastBackup ? el("span", {}, `Last backup: ${when(h.lastBackup.at)}, ${h.lastBackup.keys} records${h.lastBackup.checkedAt ? ", restored into a test copy to check it" : ", not checked yet"}. `, el("a", { href: h.lastBackup.url }, "file (locked)")) : "No backup yet.") : "Daily backup is off (MOVIE_BACKUP is 0 on Vercel, or there is no file store).")),
       el("h2", {}, "What was done on this page"), log);
     const a = await call("movie-admin?audit=1");
     log.replaceChildren(...(a.rows.length ? a.rows.slice(0, 60).map((x) => el("li", {}, `${when(x.at)} · ${x.action}${x.field ? ` ${x.field}` : ""} · ${x.id || ""} · ${x.where}`)) : [el("li", {}, "Nothing yet.")]));
