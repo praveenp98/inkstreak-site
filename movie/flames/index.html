@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* Names in a shared link sit after the #, which is never sent to a server. Read them, then clear the address before analytics loads. */
+try{window.FL=decodeURIComponent(location.hash.slice(1));if(FL)history.replaceState(null,"",location.pathname+location.search)}catch(e){window.FL=""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLAMES game: what did your school notebook say? · Shaadi Movie</title>
+<meta name="description" content="Play FLAMES with two names, the way you did on the last page of your maths notebook. Watch the letters get crossed out, then post the page. Free, no login.">
+<link rel="canonical" href="https://shaadimovie.com/flames/">
+<meta property="og:title" content="What did the last page of your notebook say?">
+<meta property="og:description" content="Two names. One pen. FLAMES, the way you played it in school.">
+<meta property="og:image" content="https://shaadimovie.com/movie/flames/og.png">
+<meta property="og:url" content="https://shaadimovie.com/flames/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#C39458">
+<link rel="icon" type="image/png" sizes="32x32" href="/movie/brand/favicon-32.png"><link rel="apple-touch-icon" href="/movie/brand/apple-touch-icon.png">
+<style>
+@font-face{font-family:Kalam;font-weight:400;font-display:swap;src:url(/movie/fonts/kalam-latin-400.woff2) format("woff2")}
+@font-face{font-family:Kalam;font-weight:700;font-display:swap;src:url(/movie/fonts/kalam-latin-700.woff2) format("woff2")}
+@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(/movie/fonts/mukta-latin-400.woff2) format("woff2")}
+@font-face{font-family:Mukta;font-weight:600;font-display:swap;src:url(/movie/fonts/mukta-latin-600.woff2) format("woff2")}
+:root{color-scheme:light;--kraft:#C39458;--brown:#2A1808;--blue:#1E3C9E;--red:#C41F30;--paper:#FDFCF6;--rule:#BBCDE8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--brown);font:17px/1.55 Mukta,system-ui,sans-serif;overflow-x:clip;background:var(--kraft) repeating-linear-gradient(91deg,rgba(70,35,5,.05) 0 2px,transparent 2px 7px)}
+a{color:inherit}
+.in{max-width:1080px;margin:0 auto;padding:0 18px}
+header a{display:inline-block;padding:14px 0;font-weight:600;text-decoration:none}
+.top{display:grid;gap:26px;padding-bottom:44px}
+h1{font:700 clamp(2.05rem,8.4vw,3.3rem)/1.08 Kalam,cursive;margin:6px 0 18px;max-width:15ch;text-wrap:balance}
+h2{font:700 1.75rem/1.15 Kalam,cursive;margin:0 0 10px}
+.label{background:var(--paper);border-radius:10px;padding:18px 18px 20px;box-shadow:inset 0 0 0 5px var(--paper),inset 0 0 0 7px var(--red),0 3px 0 rgba(60,30,5,.28)}
+.label label,.ask{display:block;font-weight:600;font-size:.95rem}
+.label input{display:block;width:100%;font:700 1.55rem/1.2 Kalam,cursive;color:var(--blue);background:none;border:0;border-bottom:2px solid var(--rule);border-radius:0;padding:4px 2px 2px;margin:0 0 14px;min-height:46px}
+input::placeholder{color:#8E97AE;opacity:1}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px;border:0;padding:0}
+.chips span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--rule);border-radius:22px;cursor:pointer}
+.chips input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0}
+.chips :checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+.chips :focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+button,.btn{font:600 1.06rem Mukta,sans-serif;min-height:50px;padding:0 20px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.go{width:100%;background:var(--red);color:#fff}
+.alt{background:var(--paper);color:var(--brown)}
+.small{font-size:.95rem;margin:12px 0 0}
+.page{position:relative;transform:rotate(.6deg)}
+canvas,#shot{display:block;width:100%;height:auto;border-radius:4px;background:var(--paper);box-shadow:0 2px 0 #e7e2d2,0 4px 0 #cfc7b0,0 6px 0 #e7e2d2,0 18px 30px rgba(50,25,5,.35)}
+.acts{display:grid;gap:10px;margin-top:22px}
+.acts .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts .two:not(:has(:nth-child(2):not([hidden]))){grid-template-columns:1fr}
+#msg{min-height:1.6em;margin:10px 0 0;font-weight:600}
+.film{background:var(--brown);color:#FFF3DF;padding:38px 0 42px}
+.film .in{display:grid;gap:36px}
+.film p{max-width:52ch;margin:0 0 16px}
+.film .btn{background:#FFD98A;color:var(--brown)}
+.odds{background:var(--paper);padding:40px 0}
+.bar{display:grid;grid-template-columns:6.2em minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:9px 0;font-weight:600}
+.bar i{display:block;height:24px;background:var(--rule);border-radius:3px;min-width:3px}
+.bar.me i{background:var(--red)}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.more{padding:40px 0 60px}
+.more .in{display:grid;gap:34px}
+.more p,.more ol{max-width:60ch;margin:0 0 12px}.more ol{padding-left:1.3em}
+.studio{display:flex;flex-wrap:wrap;gap:10px;max-width:520px}
+.studio input{flex:1 1 220px;min-height:50px;border:2px solid var(--brown);border-radius:10px;padding:0 14px;font:400 17px Mukta,sans-serif;background:var(--paper);color:var(--brown)}
+footer{padding:0 0 40px;font-size:.95rem}footer a{margin-right:16px;display:inline-block;padding:8px 0}
+@media(min-width:860px){.top{grid-template-columns:minmax(0,1fr) 440px;gap:56px;align-items:start}.left{position:sticky;top:20px}.label{max-width:460px}.film .in,.more .in{grid-template-columns:1fr 1fr;gap:56px}}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="9b0f96f4-a4f7-4e36-b983-f07b50092b45"></script>
+</head>
+<body>
+<header class="in"><a href="/">Shaadi Movie</a></header>
+<main>
+<div class="in top">
+  <div class="left">
+    <h1 id="h">What did the last page of your notebook say?</h1>
+    <form class="label" id="f">
+      <label for="a">Your name</label><input id="a" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="First name" required>
+      <label for="b">Their name</label><input id="b" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="First name" required>
+      <span class="ask" id="ask">And the truth is</span>
+      <div class="chips" role="radiogroup" aria-labelledby="ask" id="st"></div>
+      <button class="go">Play FLAMES</button>
+      <p class="small">The names stay on your phone. We never see them.</p>
+    </form>
+  </div>
+  <div>
+    <div class="page"><canvas id="c" width="1080" height="1350" role="img" aria-label="A maths notebook page with a game of FLAMES"></canvas></div>
+    <p id="live" aria-live="polite" style="position:absolute;left:-9999px"></p>
+    <div class="acts" id="acts" hidden>
+      <button class="go" id="send">Post this page</button>
+      <div class="two"><button class="alt" id="link">Copy link for them</button><button class="alt" id="vid" hidden>Save as video</button></div>
+      <button class="alt" id="fix" hidden>Change the spelling until it says Marriage</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </div>
+</div>
+<section class="film" id="film"><div class="in">
+  <div><h2 id="fh">The notebook gave you one word</h2><p id="fp">Your story deserves longer. Put in two photos and see a free First Look of your own love story film, drawn with AI.</p><a class="btn" id="fa" href="/?utm_source=flames&utm_medium=page&utm_campaign=flames">See my First Look, free</a></div>
+  <div><h2>Shoot weddings?</h2><p>Put your studio name on the page. Send the link to your couples, and every page they post carries your name.</p>
+    <form class="studio" id="sf"><input id="studio" maxlength="26" aria-label="Studio name or Instagram handle" placeholder="@yourstudio" autocapitalize="none"><button class="btn">Copy my studio link</button></form><p class="small" id="smsg" role="status"></p></div>
+</div></section>
+<section class="odds"><div class="in">
+  <h2>Its favourite answer is Enemies</h2>
+  <p>We played all 70,973 pairs from a list of 260 male and 273 female Indian first names. This is what came up.</p>
+  <div id="bars"></div>
+  <p class="small">Our own count, January 1, 2027. Names from the open-source Faker list for India. Everyone remembers getting Siblings. It came up in about 1 pair in 1,000.</p>
+</div></section>
+<section class="more"><div class="in">
+  <div><h2>How FLAMES works</h2><ol><li>Write both names.</li><li>Cross out every letter they share, one for one.</li><li>Count the letters left.</li><li>Count along F, L, A, M, E, S and cross out where you land. Keep going from there until one letter is left.</li></ol><p>F is Friends, L is Love, A is Affection, M is Marriage, E is Enemies and S is Siblings.</p></div>
+  <div><h2>Is it real?</h2><p>No. It only counts letters, so a nickname or one extra A changes everything. Please don't pick a wedding date with it.</p><p>The link you copy carries both names after a # sign. Browsers don't send that part to us, but anyone you give the link to can see the names.</p></div>
+</div></section>
+</main>
+<footer class="in"><a href="/">Wedding films</a><a href="/quote/">Free quote maker</a><a href="/creators/">For photographers</a><a href="/privacy">Privacy</a></footer>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$("c"),x=cv.getContext("2d"),W=1080,H=1350;
+const WORD={F:"Friends",L:"Love",A:"Affection",M:"Marriage",E:"Enemies",S:"Siblings"};
+const ODDS={E:37.6,A:21.8,M:19.5,F:10.8,L:10.2,S:.1};
+const ST=[["married","We're married"],["soon","Getting married"],["together","Together"],["crush","It's a crush"],["friends","Just friends"]];
+const LINE={
+F:{married:"“Just friends.” Ask our wedding photographer.",soon:"“Just friends.” The hall is already booked.",together:"“Just friends.” That's what we tell our parents.",crush:"Friend-zoned by a maths notebook.",friends:"For once, it got one right."},
+L:{married:"It knew before we did.",soon:"It knew. The cards are at the printer.",together:"My first correct answer in maths.",crush:"Someone please tell them.",friends:"Nobody show this to anybody."},
+A:{married:"Still don't know what this one means. Got married anyway.",soon:"Affection. And 400 guests.",together:"Nobody in class knew what this one meant.",crush:"Affection? I'll take it.",friends:"Fine. We like each other a little."},
+M:{married:"Class 6 called it.",soon:"Pandit ji, even the notebook agrees.",together:"Act normal. Don't show our parents.",crush:"I'm keeping this page forever.",friends:"We're both changing our names."},
+E:{married:"Also correct. Got married anyway.",soon:"Too late. The cards are printed.",together:"Explains the fights. Still not leaving.",crush:"Enemies to lovers. I've read this one.",friends:"Enemies who share one plate of momos."},
+S:{married:"We don't talk about this page.",soon:"Tear this page out.",together:"Tear this page out.",crush:"Rakhi. It's over.",friends:"Basically, yes."}};
+const track=(n,d)=>{try{umami.track(n,d)}catch(e){}};
+const low=s=>s.normalize("NFD").replace(/[^a-z]/gi,"").toLowerCase();
+const clean=s=>String(s||"").normalize("NFD").replace(/[^a-z .'-]/gi,"").replace(/\s+/g," ").trim().slice(0,18);
+
+// The game. Returns crossed-out pairs, letters left and the order FLAMES letters go.
+function play(a,b){
+  const A=[...a],B=[...b],used=new Set,pairs=[];
+  A.forEach((c,i)=>{if(!low(c))return;const j=B.findIndex((d,k)=>!used.has(k)&&low(d)===low(c));if(j>=0){used.add(j);pairs.push([i,j])}});
+  const n=low(a).length+low(b).length-2*pairs.length,left=[0,1,2,3,4,5],out=[];
+  if(n){let i=0;while(left.length>1){i=(i+n-1)%left.length;out.push(left.splice(i,1)[0])}}
+  return{pairs,n,out,win:n?left[0]:-1,r:n?"FLAMES"[left[0]]:""};
+}
+// Fewest doubled letters that turn the answer into Marriage.
+function respell(a,b){
+  const seen=new Set;let q=[[a,b,[]]];
+  for(let d=0;d<5;d++){const nx=[];
+    for(const[p,r,add]of q)for(const w of[0,1]){const s=[p,r][w];
+      for(let i=s.length-1;i>0;i--){if(!low(s[i])||low(s[i])===low(s[i-1])&&low(s[i])===low(s[i-2]||""))continue;
+        const t=s.slice(0,i+1)+s[i].toLowerCase()+s.slice(i+1),P=w?[p,t]:[t,r],k=P.join("|").toLowerCase();
+        if(seen.has(k)||t.length>18)continue;seen.add(k);const ad=[...add,s[i].toUpperCase()];
+        if(play(...P).r==="M")return[...P,ad];nx.push([...P,ad])}}
+    q=nx.slice(0,900)}
+  return null;
+}
+
+const BLUE="#1E3C9E",RED="#C41F30",GREY="#8B8F99";
+const ease=t=>t<0?0:t>1?1:1-(1-t)**3,rnd=i=>{const v=Math.sin(i*127.1+11.7)*43758.5;return v-Math.floor(v)};
+let G=null,raf=0,now=0,line2="";
+function lay(s,y,max){let z=150;x.font=`700 ${z}px Kalam`;const gap=()=>z*.1;const w=()=>[...s].reduce((t,c)=>t+x.measureText(c).width+gap(),0);while(w()>max&&z>40){z-=4;x.font=`700 ${z}px Kalam`}
+  let p=165;return{z,y,ch:[...s].map(c=>{const q=x.measureText(c).width,o={c,x:p+q/2,w:q};p+=q+gap();return o}),end:p}}
+function wrap(t,max){const o=[];let l="";for(const w of t.split(" ")){const n=l?l+" "+w:w;if(x.measureText(n).width>max&&l){o.push(l);l=w}else l=n}o.push(l);return o}
+function setup(a,b,st,studio,note){
+  const g=play(a,b);Object.assign(g,{a,b,st,studio,A:lay(a,395,820),B:lay(b,545,820)});
+  g.line=note||LINE[g.r]?.[st]||"";let t=0;
+  g.tw=t;t+=(a.length+b.length)*60+250;g.tp=t;g.dp=Math.min(380,2200/Math.max(1,g.pairs.length));t+=g.pairs.length*g.dp+200;
+  g.tn=t;t+=800;g.tf=t;g.df=430;t+=g.out.length*g.df+150;g.tc=t;t+=450;g.tr=t;t+=600;g.tl=t;t+=500;g.end=t;return g}
+function stroke(x1,y1,x2,y2,p,c,w,s){if(p<=0)return;x.strokeStyle=c;x.lineWidth=w;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);const mx=(x1+x2)/2,my=(y1+y2)/2+(rnd(s)-.5)*14;for(let i=1;i<=12;i++){const t=i/12*p,u=1-t;x.lineTo(u*u*x1+2*u*t*mx+t*t*x2,u*u*y1+2*u*t*my+t*t*y2)}x.stroke()}
+function put(t,px,py,rot,c,f,al="center"){x.save();x.translate(px,py);x.rotate(rot);x.fillStyle=c;x.font=f;x.textAlign=al;x.fillText(t,0,0);x.restore()}
+function paper(){x.fillStyle="#FDFCF6";x.fillRect(0,0,W,H);x.strokeStyle="#BBCDE8";x.lineWidth=2;for(let y=170;y<H;y+=75){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}
+  x.strokeStyle="#E39AA2";x.lineWidth=3;x.beginPath();x.moveTo(120,0);x.lineTo(120,H);x.moveTo(128,0);x.lineTo(128,H);x.stroke();
+  x.globalAlpha=.75;put("Q.7",62,160,-.03,GREY,"400 44px Kalam");put("(a + b)² = a² + 2ab +",165,160,-.008,GREY,"400 50px Kalam","left");put("Maths, last page",1040,62,0,GREY,"400 30px Kalam","right");x.globalAlpha=1;
+  // a bored doodle: graph with a curve that gives up
+  x.save();x.translate(890,128);x.strokeStyle=GREY;x.lineWidth=4;x.globalAlpha=.7;x.beginPath();x.moveTo(0,-20);x.lineTo(0,95);x.lineTo(150,95);x.stroke();x.beginPath();x.moveTo(6,90);x.bezierCurveTo(50,85,60,10,90,15);x.bezierCurveTo(120,20,105,60,128,70);x.stroke();x.restore()}
+function row(L,t,o,k){L.ch.forEach((q,i)=>{const p=ease((t-G.tw-(o+i)*60)/160);if(p<=0)return;x.globalAlpha=p;put(q.c,q.x,L.y+(rnd(i+k)-.5)*8,(rnd(i*3+k)-.5)*.07,BLUE,`700 ${L.z}px Kalam`);x.globalAlpha=1})}
+function draw(t){
+  now=t;paper();x.textBaseline="alphabetic";const g=G;if(!g)return;
+  row(g.A,t,0,1);row(g.B,t,g.a.length,40);
+  const cut=(L,i,p,s)=>{const q=L.ch[i],h=L.z*.36;stroke(q.x-q.w*.5-10,L.y+6,q.x+q.w*.5+12,L.y-h*1.9,p,RED,9,s)};
+  g.pairs.forEach(([i,j],k)=>{const u=(t-g.tp-k*g.dp)/g.dp;cut(g.A,i,ease(u*2),k);cut(g.B,j,ease(u*2-.7),k+30)});
+  const pn=ease((t-g.tn)/350);if(pn>0&&g.n){x.globalAlpha=pn;put(g.n+(g.n===1?" letter left":" letters left"),165,632,-.012,BLUE,"400 52px Kalam","left");x.globalAlpha=1}
+  const pf=ease((t-g.tn-300)/400),fx=i=>225+i*138,fy=795;
+  if(pf>0&&g.n){x.globalAlpha=pf;[..."FLAMES"].forEach((c,i)=>put(c,fx(i),fy+(rnd(i+70)-.5)*8,(rnd(i+80)-.5)*.08,BLUE,"700 128px Kalam"));x.globalAlpha=1;
+    g.out.forEach((i,k)=>stroke(fx(i)-50,fy+4,fx(i)+50,fy-94,ease((t-g.tf-k*g.df)/260),RED,10,i+50));
+    const pc=ease((t-g.tc)/420);if(pc>0){x.strokeStyle=RED;x.lineWidth=9;x.beginPath();for(let k=0;k<=40*pc;k++){const an=-2+k/40*6.7,rr=1+k/40*.07;x.lineTo(fx(g.win)+Math.cos(an)*72*rr,fy-44+Math.sin(an)*74*rr)}x.stroke()}}
+  const pr=ease((t-g.tr)/450);if(pr>0){const w=g.n?WORD[g.r]+"!":"Same name!";x.globalAlpha=pr;put(w,590,985,-.035,RED,`700 ${Math.round((w.length>8?158:190)*(1.25-.25*pr))}px Kalam`);x.globalAlpha=1}
+  const pl=ease((t-g.tl)/450);if(pl>0&&g.line){x.globalAlpha=pl;x.font="700 66px Kalam";wrap(g.line,870).slice(0,2).forEach((l,i)=>put(l,165,1096+i*75,-.006,BLUE,"700 66px Kalam","left"));x.globalAlpha=1}
+  x.globalAlpha=Math.max(pl,.9);put("Your turn: shaadimovie.com/flames",165,1318,0,"#5A4A3A","400 38px Kalam","left");if(g.studio)put("From "+g.studio,165,1262,0,"#5A4A3A","700 40px Kalam","left");x.globalAlpha=1;
+}
+const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+function run(done){cancelAnimationFrame(raf);if(still()&&!done){draw(G.end);finish();return}let t0=0;const f=T=>{t0=t0||T;const t=T-t0;draw(Math.min(t,G.end));if(t<G.end+(done?1800:0))raf=requestAnimationFrame(f);else done?done():finish()};raf=requestAnimationFrame(f)}
+function finish(){
+  const g=G;draw(g.end);$("acts").hidden=false;$("shot")?.remove();cv.hidden=false;
+  const say=g.n?`${g.a} and ${g.b}: ${WORD[g.r]}. ${g.line}`:"Same letters in both names, so nothing is left to count. Try a nickname.";
+  $("live").textContent=say;cv.setAttribute("aria-label",say);$("fix").hidden=!g.n||g.r==="M";$("send").hidden=!g.n;$("msg").textContent=g.n?"":say;
+  bars(g.r);if(["married","soon","together"].includes(g.st)){$("fh").textContent=g.st==="married"?"You got married. Where's the film?":g.st==="soon"?"Play your story at the sangeet":"The notebook gave you one word"}else{$("fh").textContent="Know a couple getting married?";$("fp").textContent="Send them here. Two photos make a free First Look of their own love story film, drawn with AI. Ask them before you use their photos.";$("fa").textContent="See a First Look, free";return}
+  $("fp").textContent="Put in two photos and see a free First Look of your own love story film, drawn with AI.";$("fa").textContent="See my First Look, free"}
+function bars(r){$("bars").innerHTML=Object.entries(ODDS).map(([k,v])=>`<div class="bar${k===r?" me":""}"><span>${WORD[k]}</span><i style="width:${v/37.6*100}%"></i><b>${v<1?v:Math.round(v)}%</b></div>`).join("")}
+const status=()=>document.querySelector("[name=st]:checked").value;
+$("st").innerHTML=ST.map(([v,l],i)=>`<label><input type="radio" name="st" value="${v}"${i?"":" checked"}><span>${l}</span></label>`).join("");
+function start(note){const a=clean($("a").value),b=clean($("b").value);if(!low(a)||!low(b)){$("msg").textContent="Type both names in English letters, the way the notebook had them.";$(low(a)?"b":"a").focus();return}
+  dropVideo();cancelAnimationFrame(raf);$("acts").hidden=true;$("msg").textContent="";$("shot")?.remove();cv.hidden=false;
+  G=setup(a,b,status(),clean2($("studio").value),note);try{localStorage.setItem("sm-flames-studio",$("studio").value)}catch(e){}
+  if(innerWidth<860)cv.scrollIntoView({block:"start",behavior:still()?"auto":"smooth"});run();track("flames-play",{result:G.r||"same",truth:G.st,fixed:!!note})}
+const clean2=s=>String(s||"").replace(/[^\w@. &'-]/g,"").trim().slice(0,26);
+$("f").onsubmit=e=>{e.preventDefault();document.activeElement?.blur();start()};
+cv.onclick=()=>{if(G&&now<G.end&&raf&&!rec){cancelAnimationFrame(raf);finish()}};
+document.querySelectorAll("[name=st]").forEach(r=>r.onchange=()=>{if(G&&!G.demo&&!$("acts").hidden){dropVideo();cancelAnimationFrame(raf);G=setup(G.a,G.b,status(),G.studio);finish()}});
+$("fix").onclick=()=>{const r=respell(G.a,G.b);if(!r){$("msg").textContent="Even a numerologist can't save this one.";return}$("a").value=r[0];$("b").value=r[1];const c={};r[2].forEach(l=>c[l]=(c[l]||0)+1);
+  const NUM=["","one","two","three","four","five"],p=Object.entries(c).map(([l,n])=>`${NUM[n]} extra ${l}`);start(`Added ${p.length>1?p.slice(0,-1).join(", ")+" and "+p.at(-1):p[0]}. Problem solved.`)};
+const url=(a,b,s,st)=>"https://shaadimovie.com/flames/#"+encodeURIComponent(JSON.stringify([a,b,s,st]));
+const inApp=()=>window.PREVIEW||/Instagram|FBAN|FBAV|Threads|Barcelona/i.test(navigator.userAgent);
+const copy=async(t,ok,el)=>{try{await navigator.clipboard.writeText(t);el.textContent=ok}catch(e){el.textContent="Copy was blocked. Here it is: "+t}};
+async function give(blob,name,text){
+  const file=new File([blob],name,{type:blob.type});
+  if(!window.PREVIEW&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],text});return}catch(e){if(e.name==="AbortError")return}}
+  if(inApp()&&blob.type==="image/png"){$("shot")?.remove();const im=new Image;im.id="shot";im.alt=cv.getAttribute("aria-label");im.src=cv.toDataURL("image/png");cv.after(im);cv.hidden=true;$("msg").textContent="Press and hold the page to save it.";im.scrollIntoView({block:"center"});return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("msg").textContent="Saved. Now post it."}
+const cap=()=>`The notebook said ${WORD[G.r]}. What did yours say? shaadimovie.com/flames`;
+$("send").onclick=()=>{dropVideo();cancelAnimationFrame(raf);draw(G.end);track("flames-send",{result:G.r,truth:G.st});cv.toBlob(b=>give(b,"flames.png",cap()),"image/png")};
+$("link").onclick=()=>{track("flames-link");copy(url(G.a,G.b,G.studio,G.st),"Link copied. It opens with your two names in it.",$("msg"))};
+$("sf").onsubmit=e=>{e.preventDefault();const s=clean2($("studio").value);if(!s){$("smsg").textContent="Type your studio name first.";return}track("flames-studio");copy(url("","",s,"soon"),"Copied. Send it to a couple, and your name sits on their page.",$("smsg"))};
+// Video: replay the page and record it. Only offered where the phone can make an H.264 MP4: others put VP9 in the file, which WhatsApp and Instagram may refuse.
+const mime=["video/mp4;codecs=avc1.42E01E",.../apple/i.test(navigator.vendor)?["video/mp4"]:[]].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||window.TESTMIME||"";
+$("vid").hidden=!mime||!cv.captureStream||inApp();
+let rec=null,film=null; // rec: recording now. film: a finished video and its caption, for this game only.
+function dropVideo(){if(rec){const r=rec;rec=null;r.onstop=null;r.stop()}film=null;$("vid").disabled=false;$("vid").textContent="Save as video"}
+$("vid").onclick=async()=>{const b=$("vid");if(film){const f=film;await give(f.blob,"flames."+(mime.includes("mp4")?"mp4":"webm"),f.text);if(film===f)dropVideo();return}
+  b.disabled=true;$("msg").textContent="Recording the page, about ten seconds. Stay here.";const ch=[],text=cap(),r=rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});
+  r.ondataavailable=e=>e.data.size&&ch.push(e.data);r.onstop=()=>{rec=null;film={blob:new Blob(ch,{type:mime.split(";")[0]}),text};b.disabled=false;b.textContent="Share the video";$("msg").textContent="Video ready. Tap Share the video."};
+  track("flames-video");r.start();run(()=>rec===r&&r.stop())};
+// Start: a shared link, or a sample page.
+let got=null;try{got=JSON.parse(window.FL||"null")}catch(e){}
+try{$("studio").value=localStorage.getItem("sm-flames-studio")||""}catch(e){}
+bars("E");
+const demo=()=>{G=setup("Raj","Simran","soon","","Friends? Somebody tell her about the train.");G.demo=1;draw(G.end)};
+if(Array.isArray(got)){if(got[2])$("studio").value=clean2(got[2]);const s=document.querySelector(`[name=st][value="${ST.some(q=>q[0]===got[3])?got[3]:"married"}"]`);s.checked=true;
+  if(clean(got[0])&&clean(got[1])){$("a").value=clean(got[0]);$("b").value=clean(got[1]);$("h").textContent="Somebody wrote two names on the last page"}
+  track("flames-open-link")}
+demo();Promise.all([document.fonts.load("700 60px Kalam"),document.fonts.load("400 60px Kalam")]).then(()=>{if(G.demo)demo()});
+window.__f={play,respell,frame(a,b,st,t,note,studio){G=setup(a,b,st,studio||"",note);G.demo=1;draw(Math.min(t,G.end));return G}}; // used to make images and videos from the same page
+}
+</script>
+</body>
+</html>
