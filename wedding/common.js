@@ -611,7 +611,7 @@
     ["looking", "Just looking for now", "अभी बस देख रहे हैं"],
   ];
   function askWhy(sku, more = {}) {
-    if (!SM || noTrack() || document.querySelector(".why-list, .exit-sheet, .pay-cover")) return false;
+    if (!SM || !adsOn() || document.querySelector(".why-list, .exit-sheet, .pay-cover")) return false;
     try { if (localStorage.getItem(WHYKEY)) return false; localStorage.setItem(WHYKEY, String(Date.now())); } catch { return false; }
     const about = { sku, ...more };
     const s = sheet(tr("What stopped you?", "किस वजह से रुके?"),
