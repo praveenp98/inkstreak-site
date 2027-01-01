@@ -225,7 +225,7 @@
   // Exit offer: the discount in config.exitCode, offered once per phone when someone is about to leave the
   // order screen (closes the payment pop-up, taps Back, or on a computer moves to close the tab). No timer, no fake deadline.
   const EXIT_KEY = "sm-exit-offer";
-  async function exitOffer(after) {
+  async function exitOffer(after, declined) { // declined: only for "No thanks", told how big the offer was
     const code = cfg.exitCode;
     if (!code || state.code || STEPS[at]?.id !== "order" || document.querySelector(".exit-sheet")) return false;
     try { if (localStorage.getItem(EXIT_KEY)) return false; } catch { return false; }
@@ -248,7 +248,7 @@
         el("p", {}, T(`Your film (${L(tierOf(state.minutes).name)}): `, `आपकी फ़िल्म (${L(tierOf(state.minutes).name)}): `, `Aapki film (${L(tierOf(state.minutes).name)}): `),
           el("s", {}, rupees(p.was)), " ", el("b", {}, rupees(p.rupees)), T(` with code ${r.code}.`, `, कोड ${r.code} के साथ।`, `, code ${r.code} ke saath.`)),
         use,
-        el("button", { type: "button", class: "linkbtn", onclick: () => done(true) }, T("No thanks", "नहीं, धन्यवाद", "Nahi, thanks"))));
+        el("button", { type: "button", class: "linkbtn", onclick: () => { done(true); declined?.(off); } }, T("No thanks", "नहीं, धन्यवाद", "Nahi, thanks"))));
     document.body.append(box);
     document.addEventListener("keydown", esc);
     use.focus();
@@ -717,6 +717,8 @@
     draw();
     return box;
   }
+  // off until they tick it, kept with their draft; nothing depends on it (wedding/common.js)
+  const keepLine = () => W.keepBox({ text: T(...W.keepWords), checked: state.keep === true, onchange: (on) => { state.keep = on; save(); } });
   const privacyLine = (text) => el("p", { class: "privacy" }, svg("lock", 20), L(text));
 
   // ---------- first screen: the sample film ----------
@@ -1028,7 +1030,8 @@
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["Your photos stay on this phone until you ask for your free First Look or order. After that they're used only for your film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ आपके फ़ोन में रहती हैं। उसके बाद सिर्फ़ आपकी फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."])];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf aapke phone mein rehti hai. Uske baad sirf aapki film ke liye, 30 din mein delete."]),
+      keepLine()];
   }
 
   // Anniversary films: a recent photo of each of them, and their own wedding photo if they have one (old,
@@ -1048,7 +1051,8 @@
       el("label", { class: "check" }, el("input", { type: "checkbox", checked: state.consent, onchange: (e) => { state.consent = e.target.checked; save(); syncFoot(); } }), el("span", {}, agree)),
       privacyLine(["The photos stay on this phone until you ask for the free First Look or order. After that they're used only for this film and deleted in 30 days.",
         "जब तक आप मुफ़्त पहली झलक नहीं माँगते या ऑर्डर नहीं करते, फ़ोटो सिर्फ़ इसी फ़ोन में रहती हैं। उसके बाद सिर्फ़ इस फ़िल्म के लिए, 30 दिन में डिलीट।",
-        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."])];
+        "Jab tak aap free Pehli Jhalak nahi maangte ya order nahi karte, photo sirf isi phone mein rehti hai. Uske baad sirf is film ke liye, 30 din mein delete."]),
+      keepLine()];
   }
 
   // ---------- 4. styles: premade sample clips, the visitor's own photos beside each ----------
@@ -1887,7 +1891,10 @@
         track("movie_pay_split", { half: halfOn(), group: testGroup });
         await W.buy(sku, { movie: order.id, key: order.key, ...(halfOn() ? { half: true } : {}), ...(state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
-        if (e.cancelled && !forFamily) exitOffer();
+        if (e.cancelled && !forFamily) { // what stopped them: after the offer's "No thanks", or now if there is no offer
+          const sku = tierOf(state.minutes).sku;
+          if (!(await exitOffer(null, (off) => setTimeout(() => W.askWhy(sku, { offered: off }), 400)))) W.askWhy(sku);
+        }
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
         status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));

@@ -252,9 +252,11 @@
     // RSVP dashboard
     const yes = rsvps.filter((x) => x.attending === "yes"), maybe = rsvps.filter((x) => x.attending === "maybe"), no = rsvps.filter((x) => x.attending === "no");
     const people = yes.reduce((n, x) => n + (x.guests || 1), 0);
+    // guests type these: a cell starting with = + - @ would run as a formula in Excel, so it gets an apostrophe
+    const cell = (c) => String(c ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""');
     const csv = () => {
       const rows = [["Name", "Attending", "Guests", "Phone", "Events", "Message", "Replied at"], ...rsvps.map((x) => [x.name, x.attending, x.guests, x.phone, (x.events || []).join("; "), x.note, new Date(x.at).toLocaleString("en-IN")])];
-      const text = "﻿" + rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const text = "﻿" + rows.map((r) => r.map((c) => `"${cell(c)}"`).join(",")).join("\n");
       W.download(new Blob([text], { type: "text/csv" }), `rsvp-${slug}.csv`);
     };
     const rsvpSec = sec(W.tr("RSVPs", "जवाब (RSVP)"),
