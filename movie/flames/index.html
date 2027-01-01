@@ -194,13 +194,13 @@ function bars(r){$("bars").innerHTML=Object.entries(ODDS).map(([k,v])=>`<div cla
 const status=()=>document.querySelector("[name=st]:checked").value;
 $("st").innerHTML=ST.map(([v,l],i)=>`<label><input type="radio" name="st" value="${v}"${i?"":" checked"}><span>${l}</span></label>`).join("");
 function start(note){const a=clean($("a").value),b=clean($("b").value);if(!low(a)||!low(b)){$("msg").textContent="Type both names in English letters, the way the notebook had them.";$(low(a)?"b":"a").focus();return}
-  cancelAnimationFrame(raf);$("acts").hidden=true;$("msg").textContent="";$("shot")?.remove();cv.hidden=false;
+  dropVideo();cancelAnimationFrame(raf);$("acts").hidden=true;$("msg").textContent="";$("shot")?.remove();cv.hidden=false;
   G=setup(a,b,status(),clean2($("studio").value),note);try{localStorage.setItem("sm-flames-studio",$("studio").value)}catch(e){}
   if(innerWidth<860)cv.scrollIntoView({block:"start",behavior:still()?"auto":"smooth"});run();track("flames-play",{result:G.r||"same",truth:G.st,fixed:!!note})}
 const clean2=s=>String(s||"").replace(/[^\w@. &'-]/g,"").trim().slice(0,26);
 $("f").onsubmit=e=>{e.preventDefault();document.activeElement?.blur();start()};
-cv.onclick=()=>{if(G&&now<G.end&&raf){cancelAnimationFrame(raf);finish()}};
-document.querySelectorAll("[name=st]").forEach(r=>r.onchange=()=>{if(G&&!G.demo&&!$("acts").hidden){G=setup(G.a,G.b,status(),G.studio);finish()}});
+cv.onclick=()=>{if(G&&now<G.end&&raf&&!rec){cancelAnimationFrame(raf);finish()}};
+document.querySelectorAll("[name=st]").forEach(r=>r.onchange=()=>{if(G&&!G.demo&&!$("acts").hidden){dropVideo();cancelAnimationFrame(raf);G=setup(G.a,G.b,status(),G.studio);finish()}});
 $("fix").onclick=()=>{const r=respell(G.a,G.b);if(!r){$("msg").textContent="Even a numerologist can't save this one.";return}$("a").value=r[0];$("b").value=r[1];const c={};r[2].forEach(l=>c[l]=(c[l]||0)+1);
   const NUM=["","one","two","three","four","five"],p=Object.entries(c).map(([l,n])=>`${NUM[n]} extra ${l}`);start(`Added ${p.length>1?p.slice(0,-1).join(", ")+" and "+p.at(-1):p[0]}. Problem solved.`)};
 const url=(a,b,s,st)=>"https://shaadimovie.com/flames/#"+encodeURIComponent(JSON.stringify([a,b,s,st]));
@@ -212,15 +212,18 @@ async function give(blob,name,text){
   if(inApp()&&blob.type==="image/png"){$("shot")?.remove();const im=new Image;im.id="shot";im.alt=cv.getAttribute("aria-label");im.src=cv.toDataURL("image/png");cv.after(im);cv.hidden=true;$("msg").textContent="Press and hold the page to save it.";im.scrollIntoView({block:"center"});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("msg").textContent="Saved. Now post it."}
 const cap=()=>`The notebook said ${WORD[G.r]}. What did yours say? shaadimovie.com/flames`;
-$("send").onclick=()=>{draw(G.end);track("flames-send",{result:G.r,truth:G.st});cv.toBlob(b=>give(b,"flames.png",cap()),"image/png")};
+$("send").onclick=()=>{dropVideo();cancelAnimationFrame(raf);draw(G.end);track("flames-send",{result:G.r,truth:G.st});cv.toBlob(b=>give(b,"flames.png",cap()),"image/png")};
 $("link").onclick=()=>{track("flames-link");copy(url(G.a,G.b,G.studio,G.st),"Link copied. It opens with your two names in it.",$("msg"))};
 $("sf").onsubmit=e=>{e.preventDefault();const s=clean2($("studio").value);if(!s){$("smsg").textContent="Type your studio name first.";return}track("flames-studio");copy(url("","",s,"soon"),"Copied. Send it to a couple, and your name sits on their page.",$("smsg"))};
-// Video: replay the page and record it. Only offered where the phone can make an MP4.
-const mime=["video/mp4;codecs=avc1.42E01E","video/mp4"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||window.TESTMIME||"";
+// Video: replay the page and record it. Only offered where the phone can make an H.264 MP4: others put VP9 in the file, which WhatsApp and Instagram may refuse.
+const mime=["video/mp4;codecs=avc1.42E01E",.../apple/i.test(navigator.vendor)?["video/mp4"]:[]].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||window.TESTMIME||"";
 $("vid").hidden=!mime||!cv.captureStream||inApp();
-$("vid").onclick=()=>{const b=$("vid");b.disabled=true;$("msg").textContent="Recording the page, about ten seconds. Stay here.";const ch=[],r=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});
-  r.ondataavailable=e=>e.data.size&&ch.push(e.data);r.onstop=()=>{const v=new Blob(ch,{type:mime.split(";")[0]});b.disabled=false;$("msg").textContent="";const k=$("vid");k.textContent="Share the video";const old=k.onclick;k.onclick=()=>give(v,"flames."+(mime.includes("mp4")?"mp4":"webm"),cap()).finally(()=>{k.textContent="Save as video";k.onclick=old});$("msg").textContent="Video ready. Tap Share the video."};
-  track("flames-video");r.start();run(()=>r.stop())};
+let rec=null,film=null; // rec: recording now. film: a finished video and its caption, for this game only.
+function dropVideo(){if(rec){const r=rec;rec=null;r.onstop=null;r.stop()}film=null;$("vid").disabled=false;$("vid").textContent="Save as video"}
+$("vid").onclick=async()=>{const b=$("vid");if(film){const f=film;await give(f.blob,"flames."+(mime.includes("mp4")?"mp4":"webm"),f.text);if(film===f)dropVideo();return}
+  b.disabled=true;$("msg").textContent="Recording the page, about ten seconds. Stay here.";const ch=[],text=cap(),r=rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6});
+  r.ondataavailable=e=>e.data.size&&ch.push(e.data);r.onstop=()=>{rec=null;film={blob:new Blob(ch,{type:mime.split(";")[0]}),text};b.disabled=false;b.textContent="Share the video";$("msg").textContent="Video ready. Tap Share the video."};
+  track("flames-video");r.start();run(()=>rec===r&&r.stop())};
 // Start: a shared link, or a sample page.
 let got=null;try{got=JSON.parse(window.FL||"null")}catch(e){}
 try{$("studio").value=localStorage.getItem("sm-flames-studio")||""}catch(e){}
