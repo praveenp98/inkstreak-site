@@ -216,6 +216,7 @@
   const pickTag = () => el("span", { class: "tier-tag" }, T("⭐ Our pick", "⭐ हमारी सलाह", "⭐ Hamari salah"));
   // Discount code (typed on the order screen or from a ?code= link). The server prices it; we only show it.
   let codePrices = null; // { sku: { rupees, was } } while a code is applied
+  let creatorOn = false; // the code on this phone is a creator's: they order for their clients, at their own price
   let stickyPay = null; // the order screen's Pay button (and its one line), kept in the fixed bar at the bottom
   const price = (sku) => codePrices?.[sku]?.rupees || cfg?.prices?.[sku]?.rupees;
   const wasPrice = (sku) => (codePrices?.[sku] ? codePrices[sku].was : 0);
@@ -261,13 +262,13 @@
     try {
       const r = await W.api(`code?code=${encodeURIComponent(code)}`);
       if (!r.ok) throw new Error(r.error);
-      codePrices = r.prices; state.code = r.code; save();
+      codePrices = r.prices; state.code = r.code; creatorOn = Boolean(r.creator); save();
       // A creator's code (shaadimovie.com/creators/) stays on this phone for every film they make.
       if (r.creator) try { localStorage.setItem("sm-partner", JSON.stringify({ ...JSON.parse(localStorage.getItem("sm-partner") || "{}"), code: r.code, at: Date.now() })); } catch {}
       track("movie_code_applied", { code: r.code });
       return "";
     } catch (e) {
-      codePrices = null; if (!quiet || state.code === code) { state.code = ""; save(); }
+      codePrices = null; creatorOn = false; if (!quiet || state.code === code) { state.code = ""; save(); }
       return e.message || T("That code doesn't work.", "यह कोड काम नहीं कर रहा।", "Yeh code kaam nahi kar raha.");
     }
   }
@@ -336,6 +337,7 @@
       child: T("A gift for your son or daughter's wedding 🎁", "बेटे या बेटी की शादी का तोहफ़ा 🎁", "Bete ya beti ki shaadi ka tohfa 🎁"),
       sibling: T("A gift for your brother or sister's wedding 🎁", "भाई या बहन की शादी का तोहफ़ा 🎁", "Bhai ya behen ki shaadi ka tohfa 🎁"),
       friend: T("A gift for your friend's wedding 🎁", "दोस्त की शादी का तोहफ़ा 🎁", "Dost ki shaadi ka tohfa 🎁"),
+      client: T("For your client's wedding 📸", "आपके क्लाइंट की शादी के लिए 📸", "Aapke client ki shaadi ke liye 📸"),
       parents: T("A gift for Mummy-Papa's anniversary 🎁", "मम्मी-पापा की सालगिरह का तोहफ़ा 🎁", "Mummy-Papa ki saalgirah ka tohfa 🎁"),
       grandparents: T("A gift for your grandparents' anniversary 🎁", "दादी-दादा या नानी-नाना की सालगिरह का तोहफ़ा 🎁", "Dadi-Dada ya Nani-Nana ki saalgirah ka tohfa 🎁"),
     };
@@ -435,13 +437,15 @@
     { id: "who", type: "pick", field: "forWhom", top: true, group: 0,
       title: () => T("Who is this film for?", "ये फ़िल्म किसके लिए है?", "Ye film kiske liye hai?"),
       // Is the wedding still ahead, or already done? Everything after speaks in the right tense ("will look" / "looked").
-      opts: [
+      // A creator (photographer, planner) is also offered "My client's wedding".
+      opts: () => [
+        ...(creatorOn || state.picks.who === "client" ? [["client", "📸", "My client's wedding", "मेरे क्लाइंट की शादी के लिए", "Mere client ki shaadi ke liye"]] : []),
         ["us", "💑", "Our wedding is coming up", "हमारी शादी होने वाली है", "Hamari shaadi hone wali hai"],
         ["usdone", "💍", "We're already married", "हमारी शादी हो चुकी है", "Hamari shaadi ho chuki hai"],
         ["child", "👪", "Son or daughter", "बेटे या बेटी के लिए", "Bete ya beti ke liye", "A gift", "तोहफ़ा", "Gift"],
         ["sibling", "🎁", "Brother or sister", "भाई या बहन के लिए", "Bhai ya behen ke liye", "A gift", "तोहफ़ा", "Gift"],
         ["friend", "🤗", "A friend", "दोस्त के लिए", "Dost ke liye", "A gift", "तोहफ़ा", "Gift"]],
-      answer: { us: "The couple themselves, before their wedding", usdone: "The couple themselves, already married", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift" } },
+      answer: { us: "The couple themselves, before their wedding", usdone: "The couple themselves, already married", child: "A parent of the bride or groom, as a gift", sibling: "A brother or sister of the bride or groom, as a gift", friend: "A friend of the couple, as a gift", client: "Their wedding photographer or planner, for the couple" } },
     // The conversation: who it's for → their names (and tradition) → a photo of each (and how they looked/will look)
     // → the film's feel → where to send it → their story → the free First Look → the film.
     { id: "names", render: renderNames, group: 0,
@@ -1773,7 +1777,7 @@
       if (state.code && codePrices) return codeBox.replaceChildren(el("p", { class: "hint small code-on" },
         fits ? T(`Code ${state.code} applied.`, `कोड ${state.code} लग गया।`, `Code ${state.code} lag gaya.`)
           : T(`Code ${state.code} works on: ${which}.`, `कोड ${state.code} इन पर चलता है: ${which}।`, `Code ${state.code} in par chalta hai: ${which}.`), " ",
-        el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
+        el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; creatorOn = false; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
       if (!open) return codeBox.replaceChildren(el("button", { type: "button", class: "linkbtn inline", onclick: () => drawCode(true) }, T("Have a discount code?", "डिस्काउंट कोड है?", "Discount code hai?")));
       const input = el("input", { type: "text", inputmode: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", maxlength: "24", value: typed, "aria-label": T("Discount code", "डिस्काउंट कोड", "Discount code"), placeholder: T("Code", "कोड", "Code") });
       const go = el("button", { type: "button", class: "btn ghost small" }, T("Apply", "लगाएँ", "Lagayein"));
@@ -1918,7 +1922,8 @@
           : T("Your film comes as a link by email: download the MP4 and share it anywhere.", "फ़िल्म ईमेल पर लिंक से आती है: MP4 डाउनलोड करें और कहीं भी शेयर करें।", "Film email pe link se aati hai: MP4 download karein aur kahin bhi share karein.")))].filter(Boolean)); };
     const howBox = el("div"), promiseWrap = el("div");
     const drawHow = () => { drawMail(); promiseWrap.replaceChildren(promiseBox()); howBox.replaceChildren(...[
-      inviteOn() ? null : waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
+      // Not for a creator: the link shows their code and their own price to the couple they're charging.
+      inviteOn() || creatorOn ? null : waBtn(T("Send payment link to family", "पेमेंट लिंक घरवालों को भेजें", "Payment link gharwalon ko bhejo"), shareLink, true),
       el("p", { class: "hint small", style: "margin-top:var(--sp-3)" }, inviteOn()
         ? T("Your invite is made from your photos and arrives by email in about 2 hours: download it and send it on WhatsApp. Want the full film later? What you paid for the invite comes off its price.", "आपका निमंत्रण आपकी फ़ोटो से बनता है और लगभग 2 घंटे में ईमेल पर आता है: डाउनलोड करके WhatsApp पर भेजिए। बाद में पूरी फ़िल्म चाहिए? निमंत्रण के पैसे उसके दाम से कम हो जाएँगे।", "Aapka invite aapki photos se banta hai aur lagbhag 2 ghante mein email pe aata hai: download karke WhatsApp pe bhejiye. Baad mein poori film chahiye? Invite ke paise uske daam se kam ho jayenge.")
         : T("About an hour after you pay, you see the two of you as you'll look in the film. Approve them, or ask for changes, free, until it's you; then we make your film, ready a few hours later.", "पेमेंट के लगभग एक घंटे बाद आप देखेंगे कि आप दोनों फ़िल्म में कैसे दिखेंगे। मंज़ूर करें, या जब तक आप जैसे न लगें मुफ़्त बदलाव माँगें; फिर हम फ़िल्म बनाते हैं, कुछ घंटों में तैयार।", "Payment ke lagbhag ek ghante baad aap dekhenge ki aap dono film mein kaise dikhenge. Approve karein, ya jab tak aap jaise na lagein free changes maangein; phir hum film banate hain, kuch ghanton mein ready."), cfg?.paymentProvider ? ` ${W.payNote(cfg)}` : "")].filter(Boolean)); };
@@ -1964,7 +1969,8 @@
     // A gift: for whom, and who it's from (written on the film's last scene, server cards.js)
     const giftBox = gift() ? el("div", { class: "notice gift-box" },
       el("b", {}, giftLine()),
-      el("p", {}, T("We send the film to you, so you can surprise them with it.", "फ़िल्म हम आपको भेजते हैं, ताकि आप उन्हें सरप्राइज़ दे सकें।", "Film hum aapko bhejte hain, taaki aap unhe surprise de sakein.")),
+      el("p", {}, state.picks.who === "client" ? T("We send the film to you, and you give it to your couple. Add your studio's name below if you like.", "फ़िल्म हम आपको भेजते हैं, और आप अपने कपल को देते हैं। चाहें तो नीचे अपने स्टूडियो का नाम लिखें।", "Film hum aapko bhejte hain, aur aap apne couple ko dete hain. Chahein toh neeche apne studio ka naam likhein.")
+        : T("We send the film to you, so you can surprise them with it.", "फ़िल्म हम आपको भेजते हैं, ताकि आप उन्हें सरप्राइज़ दे सकें।", "Film hum aapko bhejte hain, taaki aap unhe surprise de sakein.")),
       field(["From (written on the last scene, optional)", "किसकी ओर से (आख़िरी सीन पर लिखा होगा, वैकल्पिक)", "Kiski taraf se (aakhri scene pe likha hoga, optional)"], "giftFrom",
         { ph: ANNIV ? ["Rahul, Priya and family", "राहुल, प्रिया और परिवार", "Rahul, Priya aur parivaar"] : ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"], max: 40 })) : null;
     // Real counts from our server (First Looks made, films ordered): shown only when the numbers are big enough.
@@ -2065,6 +2071,7 @@
       usdone: T("Lovely! 💍 Let's turn your wedding into a film.", "वाह! 💍 चलिए आपकी शादी को फ़िल्म बनाते हैं।", "Waah! 💍 Chaliye aapki shaadi ko film banate hain."),
       child: T("What a gift for your child's wedding. 🎁", "बच्चों की शादी का कितना प्यारा तोहफ़ा। 🎁", "Bachchon ki shaadi ka kitna pyaara tohfa. 🎁"),
       sibling: T("The best gift for a brother or sister's wedding. 🎁", "भाई या बहन की शादी का सबसे प्यारा तोहफ़ा। 🎁", "Bhai ya behen ki shaadi ka sabse pyaara tohfa. 🎁"),
+      client: T("Great, a film for your couple. 📸", "बढ़िया, आपके कपल के लिए एक फ़िल्म। 📸", "Badhiya, aapke couple ke liye ek film. 📸"),
       friend: T("A gift your friend will never forget. 🎁", "ऐसा तोहफ़ा जो दोस्त कभी नहीं भूलेगा। 🎁", "Aisa tohfa jo dost kabhi nahi bhoolega. 🎁"),
     })[who] || "";
     if (s.id === "photos" && names && !gift()) return T(`Hi ${names}! 👋`, `नमस्ते ${names}! 👋`, `Hi ${names}! 👋`);
@@ -2480,7 +2487,7 @@
   const startCode = linkCode || state.code || partner.code || "";
   if (startCode) applyCode(startCode, true).then((err) => {
     if (err && startCode === partner.code) { partner.code = ""; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
-    if (!err && ["order"].includes(STEPS[at]?.id) && !document.getElementById("wizard").hidden) show(at); drawTiers();
+    if (!err && (STEPS[at]?.id === "order" || (creatorOn && STEPS[at]?.id === "who")) && !document.getElementById("wizard").hidden) show(at); drawTiers();
   });
 
   cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 999 } };
