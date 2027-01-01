@@ -44,6 +44,7 @@
       el("p", { class: "muted" }, `${orders.length} recent · ${waiting} need you · ${paid.length} paid · ₹${revenue.toLocaleString("en-IN")} taken`,
         " · ", el("a", { href: "#", style: "font-weight:700", onclick: (e) => { e.preventDefault(); sales(); } }, "All sales (photos, videos, films)"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); leads(); } }, "First Look leads"),
+        " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); learning().catch((x) => alert(x.message)); } }, "Learning"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); partners(); } }, "Partner payouts"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); creators(); } }, "Creators"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); photos(); } }, "Photos"),
@@ -66,7 +67,7 @@
     try {
       const d = await call("movie-admin", { action: "erasecheck", kind, id });
       if (!d.found) return alert("Nothing is left to delete for this one.");
-      if (!confirm(`Delete everything about this customer? ${d.records} records, ${d.files} files and the copies of ${d.aiJobs} AI jobs. Their film, photos and links stop working. The sale (amount and date, no name) stays for your accounts. This can't be undone.`)) return;
+      if (!confirm(`Delete everything about this customer? ${d.records} records, ${d.files} files, ${d.keptPhotos || 0} sets of photos they let us keep, ${d.notes || 0} learning notes and the copies of ${d.aiJobs} AI jobs. Their film, photos and links stop working. The sale (amount and date, no name) stays for your accounts. This can't be undone.`)) return;
       if (prompt("Type DELETE to go ahead.") !== "DELETE") return;
       const r = await call("movie-admin", { action: "erase", kind, id });
       alert(r.erased ? `Deleted.${r.problems?.length ? ` One thing to know: ${r.problems.join("; ")}.` : ""} The photos they uploaded to our AI provider delete themselves within 60 days.` : `Not deleted, try again: ${(r.problems || []).join("; ")}`);
@@ -99,6 +100,30 @@
         ...d.rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, el("div", {}, kind(r)), el("div", { class: "small muted" }, r.label || "")), el("td", {}, r.rupees ? rs(r.rupees) : "", r.refunded ? el("div", { class: "small over" }, `${rs(r.refunded)} refunded`) : null),
           el("td", {}, r.email || el("span", { class: "muted" }, "none given")), el("td", { class: "small" }, state(r)), el("td", { class: "small muted" }, r.ads || ""), el("td", { class: "small muted" }, r.id, r.own ? el("div", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); eraseData(r.own.kind, r.own.id); } }, "delete their data")) : null))))
         : el("p", {}, "No sales yet."));
+  }
+
+  // What the orders teach us (api learn.js: notes without names) and the photos people let us keep (kept.js).
+  async function learning() {
+    clearTimeout(timer);
+    const app = document.getElementById("app"); app.replaceChildren(el("p", {}, "Loading…"));
+    const d = await call("movie-admin?learn=1"), k = d.kept;
+    const tags = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t.replace("_", " or ")} ${n}`).join(", ");
+    const find = el("input", { type: "text", placeholder: "email, or the id in their link", style: "max-width:260px" });
+    const kind = el("select", {}, ...[["mail", "Email (kept photos only)"], ["film", "Film id"], ["lead", "First Look id"], ["make", "Video app id"], ["pass", "Photo pass"]].map(([v, t]) => el("option", { value: v }, t)));
+    app.replaceChildren(
+      el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
+      el("h1", { style: "font-size:2rem" }, "Learning"),
+      el("p", { class: "muted" }, `${d.total} notes since ${when(d.from)}, kept with no end date. No names, contacts, links or photos in them. Films and First Looks are noted a few times a day.`),
+      d.groups.length ? el("div", { style: "overflow-x:auto" }, el("table", { class: "a-list" }, el("tr", {}, ...["What", "Style", "How many", "Paid", "Faces right", "Faces wrong", "What was wrong", "Made again", "Failed", "Where it ended"].map((t) => el("th", {}, t))),
+        ...d.groups.map((g) => el("tr", {}, ...[`${g.what}: ${g.app}`, g.style, g.n, g.paid || "", g.liked || "", g.notLiked || "", tags(g.wrong), g.again || "", g.failed || "", tags(g.end)].map((x) => el("td", { class: "small" }, g.style === "all" ? el("b", {}, String(x)) : String(x)))))))
+        : el("p", {}, "No notes yet."),
+      el("p", {}, el("button", { class: "btn small ghost", type: "button", onclick: () => { const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(d.rows, null, 1)], { type: "application/json" })), download: "shaadi-notes.json" }); a.click(); } }, "Download the notes")),
+      el("h2", {}, "Photos people let us keep"),
+      el("p", { class: "muted" }, k.on ? `${k.total} sets, ${k.mb} of ${k.maxMb} MB. Only from people who ticked the box. For making Shaadi Movie better only: don't share them, post them or use them in ads.` : "Off: there is no file store connected, or MOVIE_KEEP_PHOTOS is 0."),
+      ...k.rows.map((r) => { const box = el("div", { class: "panel", style: "padding:12px;margin-bottom:8px" }, `${when(r.at)} · ${r.app} · ${r.n} pictures `, el("button", { class: "btn small ghost", type: "button", onclick: async (e) => { e.target.disabled = true; try { const o = await call(`movie-admin?kept=${r.id}`); e.target.remove(); box.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" }, ...o.photos.map((p) => el("figure", { style: "margin:0" }, el("img", { src: p.src, style: "width:150px;height:190px;object-fit:cover;border-radius:8px" }), el("figcaption", { class: "small muted" }, p.role))))); } catch (x) { alert(x.message); e.target.disabled = false; } } }, "Show")); return box; }),
+      el("h2", {}, "Someone asks us to delete theirs"),
+      el("p", { class: "muted" }, "For people whose order is already gone from the lists. Everyone else: use \"delete their data\" next to their order, which also deletes these."),
+      el("p", {}, kind, " ", find, " ", el("button", { class: "btn small ghost", type: "button", onclick: () => find.value.trim() && eraseData(kind.value, find.value.trim()) }, "Look and delete")));
   }
 
   // Every photo-product attempt from the last 30 days: what was uploaded, what the AI made, or why it failed.

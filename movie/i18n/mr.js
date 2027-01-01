@@ -1915,4 +1915,5 @@ window.SM_I18N.mr = {
 "Your story, our creation: you two in a 3D animated film, from 2 photos. See yourselves in it free before you pay.": "कहाणी तुमची, निर्मिती आमची: तुम्ही दोघे 3D ॲनिमेटेड फिल्ममध्ये, 2 फोटोंमधून. पैसे देण्याआधी स्वतःला मोफत पाहा.",
 "On iPhone, tap Save, then \"Save Image\". On Android, choose Photos or Gallery.": "iPhone वर Save दाबा, मग \"Save Image\". Android वर Photos किंवा Gallery निवडा.",
 "Made with Shaadi Movie: shaadimovie.com": "Shaadi Movie ने बनवले: shaadimovie.com",
+"Optional: keep these photos instead of deleting them, to help make Shaadi Movie better. Everyone in them is an adult and agrees. Only our team sees them, and you can change your mind any time.": "ऐच्छिक: हे फोटो delete करण्याऐवजी ठेवू शकता, म्हणजे Shaadi Movie आणखी चांगलं होईल. यातले सगळे सज्ञान आहेत आणि सहमत आहेत. ते फक्त आमची टीम पाहते, आणि तुम्ही कधीही नकार देऊ शकता.",
 };
