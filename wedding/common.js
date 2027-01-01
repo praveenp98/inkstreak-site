@@ -95,6 +95,7 @@
       if (sent) try { if (await keepStop()) toast(tr("Done. The photos you let us keep are deleted.", "हो गया। जो फ़ोटो आपने रखने दी थीं, वे हटा दी गई हैं।")); } catch (e) { toast(e.message, 6000); }
     } });
     const label = el("label", { class: "check keep-check", hidden: true }, box, words);
+    addEventListener("storage", (e) => { if (e.key === KEEP_OFF && box.checked && e.newValue) { box.checked = false; keepOn = 0; if (box.isConnected) onchange?.(0); } }); // taken back in another tab
     keepOn = 0;
     config().then((c) => { if (c.keepPhotos === true && box.isConnected !== false) { label.hidden = false; keepOn = box.checked ? keepOn || Number(checked) || Date.now() : 0; } });
     return label;
