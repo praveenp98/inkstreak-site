@@ -72,10 +72,33 @@
   const NOTRACK = "ink-no-track";
   try {
     const q = new URLSearchParams(location.search).get("notrack");
-    if (q === "1" || /^\/movie\/admin/.test(location.pathname)) { localStorage.setItem(NOTRACK, "1"); localStorage.setItem("umami.disabled", "1"); }
+    if (q === "1" || /^\/(movie\/)?admin(\/|$)/.test(location.pathname)) { localStorage.setItem(NOTRACK, "1"); localStorage.setItem("umami.disabled", "1"); }
     else if (q === "0") { localStorage.removeItem(NOTRACK); localStorage.removeItem("umami.disabled"); }
   } catch {}
   const noTrack = () => { try { return localStorage.getItem(NOTRACK) === "1"; } catch { return false; } };
+
+  // ---------- private links stay private ----------
+  // Some addresses are keys: #id=..&key=.. opens a film, #pass=.. a photo order, ?id=mk_.. a video, #edit=..&key=.. a
+  // wedding page. Whoever has the address has the thing, so no analytics or ads service may ever see one. Every
+  // address that leaves for them goes through cleanUrl first: only the ad and language tags listed here are kept.
+  const OPEN_TAGS = /^(utm_[a-z]+|fbclid|gclid|s|l|p|tg|ref|code|home|template|task|format|occasion)$/;
+  function cleanUrl(u) {
+    try {
+      const bare = !/^[a-z][a-z0-9+.-]*:/i.test(u), x = new URL(u, location.origin);
+      for (const k of [...x.searchParams.keys()]) if (!OPEN_TAGS.test(k)) x.searchParams.delete(k);
+      if (!/^#[a-z0-9_-]{1,24}$/i.test(x.hash)) x.hash = ""; // a step name like #story stays
+      return bare ? x.pathname + x.search + x.hash : x.href;
+    } catch { return ""; }
+  }
+  const privateUrl = () => cleanUrl(location.href) !== new URL(location.href).href && /[?&#](id|key|pass|pay|edit|lead|ink_order)=/.test(location.search + location.hash);
+  /// Every address inside an event, however deep, cleaned.
+  function cleanEvent(x, depth = 0) {
+    if (typeof x === "string") return /^https?:\/\//i.test(x) ? cleanUrl(x) : /[?&#](id|key|pass|pay|edit|lead|ink_order)=/.test(x) ? cleanUrl(x) : x;
+    if (!x || typeof x !== "object" || depth > 5 || x instanceof Date) return x;
+    for (const k of Object.keys(x)) x[k] = cleanEvent(x[k], depth + 1);
+    return x;
+  }
+  window.inkCleanBeat = (type, payload) => cleanEvent(payload); // Umami calls this before it sends (data-before-send)
 
   // ---------- analytics (Umami, cookieless; never sends names or photos) ----------
   // Each event also goes to PostHog on the Shaadi Movie pages (see "product analytics" below). Only the
@@ -93,7 +116,7 @@
       const old = JSON.parse(localStorage.getItem(SRC) || "null");
       if (old && !Object.keys(tags).length) return;
       let ref = ""; try { const r = new URL(document.referrer); if (r.host !== location.host) ref = r.origin + r.pathname; } catch {}
-      localStorage.setItem(SRC, JSON.stringify({ ...tags, landing: (location.pathname + location.search).slice(0, 120), referrer: ref.slice(0, 120), at: Date.now() }));
+      localStorage.setItem(SRC, JSON.stringify({ ...tags, landing: cleanUrl(location.pathname + location.search).slice(0, 120), referrer: ref.slice(0, 120), at: Date.now() }));
     } catch {}
   })();
   const source = () => { try { return JSON.parse(localStorage.getItem(SRC) || "null") || {}; } catch { return {}; } };
@@ -129,7 +152,7 @@
   let pixelOn = false;
   const pendingAds = []; // held until the visitor accepts and the pixel loads; dropped if they say no
   function loadPixel(id) {
-    if (pixelOn || !id) return;
+    if (pixelOn || !id || privateUrl()) return; // Meta reads the page address by itself: never on a private link (the server still reports the sale)
     pixelOn = true;
     /* Meta's standard loader: queues calls until fbevents.js arrives. */
     const f = window;
@@ -140,6 +163,8 @@
       const t = document.createElement("script"); t.async = true; t.src = "https://connect.facebook.net/en_US/fbevents.js";
       document.head.append(t);
     }
+    f.fbq.disablePushState = true; // no page views by itself when the address changes
+    f.fbq("set", "autoConfig", false, id); // and no reading of buttons or forms
     f.fbq("init", id);
     f.fbq("track", "PageView");
     for (const a of pendingAds.splice(0)) f.fbq("track", ...a); // events from before the pixel was ready
@@ -152,6 +177,7 @@
       // Purchase), with only the film length, price and currency: never names, emails or phones.
       phCapture(name, { ...params, ...(eventId ? { event_id: eventId } : {}) });
       const args = [name, params, eventId ? { eventID: eventId } : undefined];
+      if (privateUrl()) return;
       if (!pixelOn || !window.fbq) { if (adsChoice() !== "no" && pendingAds.length < 20) pendingAds.push(args); return; }
       try { window.fbq("track", ...args); } catch {}
     },
@@ -242,6 +268,7 @@
     ph.init(key, {
       api_host: host,
       person_profiles: "identified_only",
+      before_send: (e) => cleanEvent(e), // no private link ever leaves (see cleanUrl)
       autocapture: false,              // only our named events, never clicks or typed text
       capture_pageview: true,
       capture_pageleave: true,
