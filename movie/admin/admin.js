@@ -61,6 +61,24 @@
   }
 
   // Everything sold, every product, newest first (api sales.js). Films also have the list above, with their controls.
+  /// "Please delete my data": shows what would go, asks, then deletes. Can't be undone.
+  async function eraseData(kind, id) {
+    try {
+      const d = await call("movie-admin", { action: "erasecheck", kind, id });
+      if (!d.found) return alert("Nothing is left to delete for this one.");
+      if (!confirm(`Delete everything about this customer? ${d.records} records, ${d.files} files and the copies of ${d.aiJobs} AI jobs. Their film, photos and links stop working. The sale (amount and date, no name) stays for your accounts. This can't be undone.`)) return;
+      if (prompt("Type DELETE to go ahead.") !== "DELETE") return;
+      const r = await call("movie-admin", { action: "erase", kind, id });
+      alert(r.erased ? `Deleted.${r.problems?.length ? ` One thing to know: ${r.problems.join("; ")}.` : ""} The photos they uploaded to our AI provider delete themselves within 60 days.` : `Not deleted, try again: ${(r.problems || []).join("; ")}`);
+      list();
+    } catch (e) { alert(e.message); }
+  }
+  async function retryMake(id, btn) {
+    btn.disabled = true;
+    try { const r = await call("movie-admin", { action: "makeretry", id }); btn.replaceWith(el("span", {}, `started again (${r.make.status})`)); }
+    catch (e) { alert(e.message); btn.disabled = false; }
+  }
+
   async function sales() {
     clearTimeout(timer);
     app.replaceChildren(el("p", {}, "Loading…"));
@@ -70,16 +88,16 @@
     const state = (r) => {
       if (r.product === "studio" || r.product === "create") return el("span", {}, `${r.made} made · ${r.left} left of ${r.credits}`, r.link ? el("div", {}, el("a", { href: `${r.link}&view=1`, target: "_blank", rel: "noopener" }, "open their order page")) : null);
       if (r.film) return el("a", { href: "#", onclick: (e) => { e.preventDefault(); detail(r.film); } }, `${r.status || "film"}${r.names ? ` · ${r.names}` : ""}`);
-      if (r.link) return el("span", {}, r.status || "", " ", el("a", { href: r.link, target: "_blank", rel: "noopener" }, `open the ${r.what || "video"}`));
+      if (r.link) return el("span", {}, r.status || "", " ", r.status === "failed" && r.own ? el("button", { class: "btn small", type: "button", onclick: (e) => retryMake(r.own.id, e.currentTarget) }, "Retry") : null, " ", el("a", { href: r.link, target: "_blank", rel: "noopener" }, `open the ${r.what || "video"}`));
       return r.site ? `website ${r.site}` : "";
     };
     app.replaceChildren(
       el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "All sales"),
-      el("p", { class: "muted" }, `Today ${rs(d.today)} · last 7 days ${rs(d.week)} · last 30 days ${rs(d.month)}. Every paid order of every product, newest first. Order details are kept 30 days.`),
+      el("p", { class: "muted" }, `Today ${rs(d.today)} · last 7 days ${rs(d.week)} · last 30 days ${rs(d.month)}. Every paid order of every product, newest first. Names and links are kept 30 days; the amount and date stay.`),
       d.rows.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Paid", "What", "₹", "Email", "Delivered", "From ad", "Order id"].map((t) => el("th", {}, t))),
-        ...d.rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, el("div", {}, kind(r)), el("div", { class: "small muted" }, r.label || "")), el("td", {}, r.rupees ? rs(r.rupees) : ""),
-          el("td", {}, r.email || el("span", { class: "muted" }, "none given")), el("td", { class: "small" }, state(r)), el("td", { class: "small muted" }, r.ads || ""), el("td", { class: "small muted" }, r.id))))
+        ...d.rows.map((r) => el("tr", {}, el("td", {}, when(r.at)), el("td", {}, el("div", {}, kind(r)), el("div", { class: "small muted" }, r.label || "")), el("td", {}, r.rupees ? rs(r.rupees) : "", r.refunded ? el("div", { class: "small over" }, `${rs(r.refunded)} refunded`) : null),
+          el("td", {}, r.email || el("span", { class: "muted" }, "none given")), el("td", { class: "small" }, state(r)), el("td", { class: "small muted" }, r.ads || ""), el("td", { class: "small muted" }, r.id, r.own ? el("div", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); eraseData(r.own.kind, r.own.id); } }, "delete their data")) : null))))
         : el("p", {}, "No sales yet."));
   }
 
@@ -111,7 +129,7 @@
     clearTimeout(timer);
     app.replaceChildren(el("p", {}, "Loading…"));
     const h = await call("movie-admin?health=1");
-    const out = el("div", {});
+    const out = el("div", {}), log = el("ul", { class: "small muted" });
     const row = (name, ok, extra = "") => el("tr", {}, el("td", {}, name), el("td", {}, ok ? "✓" : "✗ missing"), el("td", { class: "small muted" }, extra));
     const test = el("button", { class: "btn", type: "button", onclick: async () => {
       test.disabled = true; test.textContent = "Testing… (up to a minute)";
@@ -129,7 +147,15 @@
       el("div", { class: `notice ${h.usingBackup ? "bad" : ""}` }, h.usingBackup ? `Films are being made on the backup (Replicate) because fal failed: ${h.falDownBecause || "switched on by hand"}` : "Films are made on fal.ai. If fal fails, they move to the backup by themselves."),
       el("table", { class: "a-list" }, el("tr", {}, ...["Key", "", ""].map((t) => el("th", {}, t))),
         ...Object.entries(h.set).map(([k, ok]) => row(k, ok, k === "REPLICATE_API_TOKEN" ? "the backup for fal (replicate.com)" : k === "BLOB_READ_WRITE_TOKEN" ? "file storage for the backup" : ""))),
-      el("p", { style: "margin-top:16px" }, test), out);
+      el("p", { style: "margin-top:16px" }, test), out,
+      el("h2", {}, "Running by itself"),
+      el("ul", {},
+        el("li", {}, h.lastSweep ? `Last full check of payments, films and emails: ${when(h.lastSweep.at)}${Object.keys(h.lastSweep.errors || {}).length ? `. Trouble with: ${Object.entries(h.lastSweep.errors).map(([k, v]) => `${k} (${v})`).join("; ")}` : ", no trouble"}.` : "No check has run yet."),
+        el("li", {}, h.paidWaiting ? `${h.paidWaiting} paid order(s) are still being unlocked.` : "Every paid order is unlocked."),
+        el("li", {}, h.backupOn ? (h.lastBackup ? el("span", {}, `Last backup: ${when(h.lastBackup.at)}, ${h.lastBackup.keys} records. `, el("a", { href: h.lastBackup.url }, "file (locked)")) : "No backup yet.") : "Daily backup is off (MOVIE_BACKUP=1 on Vercel turns it on).")),
+      el("h2", {}, "What was done on this page"), log);
+    const a = await call("movie-admin?audit=1");
+    log.replaceChildren(...(a.rows.length ? a.rows.slice(0, 60).map((x) => el("li", {}, `${when(x.at)} · ${x.action}${x.field ? ` ${x.field}` : ""} · ${x.id || ""} · ${x.where}`)) : [el("li", {}, "Nothing yet.")]));
   }
 
 
@@ -221,14 +247,14 @@
     const today = day(Date.now());
     const lastPaid = (r) => (r.payouts.length ? r.payouts[r.payouts.length - 1] : null);
     const csv = () => {
-      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const q = (v) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`; // no cell may run as a formula
       const head = ["Partner", "Link", "Paid orders", "Couples paid (Rs)", "Refunded", "Still in 7-day window or not delivered", `Earned ${pct}% (Rs)`, "Paid to partner (Rs)", "Owed now (Rs)", "Last payout date", "Last payout (Rs)", "All payouts"];
       const lines = [head, ...rows.map((r) => [r.ref, `https://shaadimovie.com/?ref=${r.ref}&code=SHAADI10`, r.orders, r.paidRupees, r.refunded, r.waiting, r.earned, r.paidOut, r.owed, lastPaid(r)?.date || "", lastPaid(r)?.rupees || "", r.payouts.map((p) => `${p.date} Rs ${p.rupees}${p.note ? ` (${p.note})` : ""}`).join("; ")])];
       const blob = new Blob([lines.map((l) => l.map(q).join(",")).join("\r\n")], { type: "text/csv" });
       const a = el("a", { href: URL.createObjectURL(blob), download: `partner-payouts-${today}.csv` }); document.body.append(a); a.click(); a.remove();
     };
     const salesCsv = () => {
-      const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const q = (v) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`; // no cell may run as a formula
       const lines = [["Partner", "Film", "Couple", "Kind", "Length (min)", "Code", "Paid (Rs)", "Paid on", "Delivered on", "Refunded on", "Counts?", `Partner ${pct}% (Rs)`],
         ...rows.flatMap((r) => r.sales.map((x) => [r.ref, x.id, x.names, x.kind, x.minutes, x.code, x.rupees, day(x.paidAt), day(x.deliveredAt), day(x.refundedAt), x.state, x.commission]))];
       const blob = new Blob([lines.map((l) => l.map(q).join(",")).join("\r\n")], { type: "text/csv" });
@@ -572,6 +598,7 @@
         o.paidAt && !o.deliveredAt && !o.lateOff ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Stop the late-film emails for this order (the couple's 'extra care' email and your reminders)? Use this if you refunded them or sorted it out another way.") && act(e.currentTarget, { action: "lateoff" }, "Late-film emails stopped") }, "Stop late-film emails") : null,
         o.lateOff ? el("span", { class: "small muted" }, "Late-film emails stopped") : null,
         el("a", { class: "btn small ghost", href: statusLink, target: "_blank", rel: "noopener" }, "Couple's page"),
+        el("button", { class: "btn small ghost", type: "button", onclick: () => eraseData("film", o.id) }, "Delete their data"),
         mailto ? el("a", { class: "btn small", href: mailto }, `Email the link to ${email}`) : null,
         waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
 

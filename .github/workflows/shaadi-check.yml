@@ -1,0 +1,32 @@
+# Shaadi Movie, every 10 minutes, day and night: starts the sweep that finds missed payments and films that stopped
+# (print repo, api/_wedding/settle.js) and checks that the website, the prices and the payment keys answer.
+# When something stays broken for 3 tries this run fails, and GitHub emails the repository's owner.
+name: Shaadi Movie check
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: shaadi-check, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ask each part if it is well
+        run: |
+          ask() { # name, address, what the answer must contain
+            for try in 1 2 3; do
+              out=$(curl -sS --max-time 30 -w '\n%{http_code}' "$2" 2>&1 || true)
+              code=$(printf '%s' "$out" | tail -n1)
+              if [ "$code" = 200 ] && printf '%s' "$out" | grep -q "$3"; then echo "ok: $1"; return 0; fi
+              [ "$try" = 3 ] || sleep 45
+            done
+            echo "::error::$1 is not well ($code): $(printf '%s' "$out" | head -c 300)"; return 1
+          }
+          bad=0
+          ask "website" https://shaadimovie.com/ "Shaadi Movie" || bad=1
+          ask "prices and checkout" https://print.inkstreak.app/api/wedding/config '"movie_1"' || bad=1
+          ask "sweep" https://print.inkstreak.app/api/wedding/tick '"ok":true' || bad=1
+          ask "Claude and payment keys" https://print.inkstreak.app/api/health '"ok":true' || bad=1
+          exit $bad
