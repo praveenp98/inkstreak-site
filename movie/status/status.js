@@ -52,7 +52,7 @@
     catch (e) { return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")), el("p", { class: "hint" }, tr("Ask the couple to send the payment link again.", "जोड़े से पेमेंट लिंक फिर से भेजने को कहें।"))); }
     if (!p) return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")));
     const names = p.kind === "anniversary" && !(p.names.bride || p.names.groom) ? p.names.nicknames : [p.names.bride, p.names.groom].filter(Boolean).join(" & ");
-    const [sku, en, hi] = PRICE[p.minutes] || PRICE[2];
+    const [sku, len, hi] = PRICE[p.minutes] || PRICE[2], en = tr(len, hi);
     const parts = [el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")), el("h1", {}, names || tr("A Shaadi film", "एक शादी फ़िल्म"))];
     if (p.paid) {
       parts.push(el("div", { class: "notice" }, tr("This film is paid for. Thank you! The couple gets the film by email as soon as it's ready.", "इस फ़िल्म का पेमेंट हो चुका है। धन्यवाद! फ़िल्म तैयार होते ही जोड़े को ईमेल पर मिल जाएगी।")));
@@ -121,7 +121,7 @@
     const fl = draft.jhalak?.image && ["ok", "limit"].includes(draft.jhalak.status) ? draft.jhalak.image : "";
     const gift = m.client || (Boolean(draft.picks?.who) && draft.picks.who !== "us");
     const cfg = await W.config().catch(() => ({}));
-    const [sku, en, hi] = PRICE[m.minutes] || PRICE[1];
+    const [sku, len, hi] = PRICE[m.minutes] || PRICE[1], en = tr(len, hi);
     const invite = Boolean(m.invite);
     // The code this film was saved with (the studio's own, from the server; else the one typed on this phone): the
     // price here must be the price they saw on the order screen. The server prices it again.

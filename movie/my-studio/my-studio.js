@@ -14,7 +14,7 @@
 
   const LEN = { 0.25: ["Video invite", "वीडियो निमंत्रण"], 0.5: ["30 seconds", "30 सेकंड"], 0.75: ["45 seconds", "45 सेकंड"], 1: ["1 minute", "1 मिनट"], 2: ["2 minutes", "2 मिनट"], 3: ["3 minutes", "3 मिनट"] };
   const SKUS = [["movie_30s", 0.5], ["movie_45s", 0.75], ["movie_1", 1], ["movie_2", 2], ["movie_3", 3]];
-  const day = (ms) => new Date(ms).toLocaleDateString(W.uiLang() === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" });
+  const day = (ms) => new Date(ms).toLocaleDateString(({ hi: "hi-IN", mr: "mr-IN-u-nu-latn", bn: "bn-IN-u-nu-latn", ta: "ta-IN" })[W.uiLang()] || "en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" });
   const filmLink = (f) => `${HOME}/status/#id=${encodeURIComponent(f.id)}&key=${encodeURIComponent(f.key)}`;
   const DAY = 86400000; // files are deleted 30 days after they're made (the privacy page), which can be a little before delivery: we say 28
 
