@@ -35,7 +35,14 @@
     const { orders } = await call("movie-admin?list=1");
     // films the automatic check is still handling don't need anyone
     const autoBusy = (o) => ["check", "checking", "assembling"].includes(o.auto);
-    const waiting = orders.filter((o) => ["changes", "failed"].includes(o.status) || (["review", "ready"].includes(o.status) && !autoBusy(o))).length;
+    // what each paid film needs from you, most urgent first; the same things are emailed, but emails get lost
+    const DAY = 864e5, ago = (t) => { const d = Math.floor((Date.now() - t) / DAY); return d < 1 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+    const why = (o) => (!o.paidAt || o.refunded ? "" : o.refundReq ? `Asked for a refund ${ago(o.refundReq.at)}`
+      : o.status === "failed" ? "The film failed" : o.changes && o.status !== "delivered" ? `Asked for changes ${o.askedAt ? ago(o.askedAt) : ""}`
+      : ["review", "ready"].includes(o.status) && !autoBusy(o) ? "Held: look at it, then deliver" : o.photoAsk?.length ? "Waiting for another photo from them"
+      : o.status === "approval" && Date.now() - (o.approvalAt || Date.now()) > 2 * DAY ? `Hasn't approved the characters; they were ready ${ago(o.approvalAt)}`
+      : o.status === "delivered" && o.due > 0 && Date.now() - (o.deliveredAt || Date.now()) > 3 * DAY && Date.now() - o.deliveredAt < 30 * DAY ? `₹${o.due} still to come; delivered ${ago(o.deliveredAt)}` : "");
+    const needs = orders.map((o) => [o, why(o)]).filter(([, w]) => w), waiting = needs.length;
     const paid = orders.filter((o) => o.paidAt);
     const revenue = paid.reduce((sum, o) => sum + (o.amount || 0), 0) / 100;
     const refs = {};
@@ -50,6 +57,7 @@
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); photos(); } }, "Photos"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); where(); } }, "Where from"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
+      needs.length ? el("div", { class: "notice bad" }, el("b", {}, "These need you"), ...needs.map(([o, w]) => el("div", { style: "margin-top:6px" }, el("a", { href: "#", style: "font-weight:700", onclick: (e) => { e.preventDefault(); detail(o.id); } }, o.names), ` · ${w}`))) : null,
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
