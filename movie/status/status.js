@@ -12,7 +12,7 @@
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
-  let timer, hintTimer, lateSeen = false;
+  let timer, hintTimer, lateSeen = false, drawn = "", draftChecks = 0;
   const SHOW_REFUND_FORM = false;
   // What each step really does, shown one line at a time under the step that's running (no made-up progress).
   const HINTS = {
@@ -52,7 +52,7 @@
     catch (e) { return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")), el("p", { class: "hint" }, tr("Ask the couple to send the payment link again.", "जोड़े से पेमेंट लिंक फिर से भेजने को कहें।"))); }
     if (!p) return root.replaceChildren(el("h2", {}, tr("This link doesn't work", "यह लिंक काम नहीं कर रहा")));
     const names = p.kind === "anniversary" && !(p.names.bride || p.names.groom) ? p.names.nicknames : [p.names.bride, p.names.groom].filter(Boolean).join(" & ");
-    const [sku, en, hi] = PRICE[p.minutes] || PRICE[2];
+    const [sku, len, hi] = PRICE[p.minutes] || PRICE[2], en = tr(len, hi);
     const parts = [el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")), el("h1", {}, names || tr("A Shaadi film", "एक शादी फ़िल्म"))];
     if (p.paid) {
       parts.push(el("div", { class: "notice" }, tr("This film is paid for. Thank you! The couple gets the film by email as soon as it's ready.", "इस फ़िल्म का पेमेंट हो चुका है। धन्यवाद! फ़िल्म तैयार होते ही जोड़े को ईमेल पर मिल जाएगी।")));
@@ -121,14 +121,19 @@
     const fl = draft.jhalak?.image && ["ok", "limit"].includes(draft.jhalak.status) ? draft.jhalak.image : "";
     const gift = m.client || (Boolean(draft.picks?.who) && draft.picks.who !== "us");
     const cfg = await W.config().catch(() => ({}));
-    const [sku, en, hi] = PRICE[m.minutes] || PRICE[1];
+    const [sku, len, hi] = PRICE[m.minutes] || PRICE[1], en = tr(len, hi);
     const invite = Boolean(m.invite);
     // The code this film was saved with (the studio's own, from the server; else the one typed on this phone): the
     // price here must be the price they saw on the order screen. The server prices it again.
     let code = "", creator = false, was = 0, full = cfg?.prices?.[sku]?.rupees || 0;
     let kept = ""; try { kept = JSON.parse(localStorage.getItem("sm-partner") || "{}")?.code || ""; } catch {}
     const maybe = m.code || (draft.order?.id === id ? draft.code : "") || kept;
-    if (maybe && !invite) try { const r = await W.api(`code?code=${encodeURIComponent(maybe)}`), p = r.ok && r.prices[sku]; if (p) { code = r.code; creator = Boolean(r.creator); was = p.was; full = p.rupees; } } catch {}
+    let gone = "";
+    for (let i = 0; maybe && !invite && i < 3; i++) try {
+      const r = await W.api(`code?code=${encodeURIComponent(maybe)}`, { quiet: true }), p = r.ok && r.prices[sku];
+      if (p) { code = r.code; creator = Boolean(r.creator); was = p.was; full = p.rupees; } else if (m.code) gone = m.code;
+      break;
+    } catch { if (i < 2) await new Promise((ok) => setTimeout(ok, 1500)); else { code = maybe; creator = Boolean(m.code); } } // can't check it now: it still goes with the payment, and the server prices it
     const status = el("div");
     const pay = async (btn, half) => {
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
@@ -180,7 +185,8 @@
         el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
         invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
       liveLine(), fcBox, bonusLine(m, anniv, cfg),
-      code ? el("p", { class: "hint" }, creator ? tr(`Studio price with ${code}: `, `${code} के साथ स्टूडियो कीमत: `) : tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, rs(was)), ` ${rs(full)}`) : null,
+      gone ? el("p", { class: "hint" }, tr(`Code ${gone} isn't working any more, so this is the normal price. Write to shaadimovieai@gmail.com.`, `कोड ${gone} अब काम नहीं कर रहा, इसलिए यह सामान्य कीमत है। shaadimovieai@gmail.com पर लिखें।`)) : null,
+      code && was ? el("p", { class: "hint" }, creator ? tr(`Studio price with ${code}: `, `${code} के साथ स्टूडियो कीमत: `) : tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, rs(was)), ` ${rs(full)}`) : null,
       fullBtn, halfBtn, creator ? null : famBtn, status, // the family link would show a couple their studio's code and price
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
@@ -198,7 +204,7 @@
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
       W.track("movie_balance_pay", { rupees: m.due.rupees });
       try { await W.buy("movie_balance", { movie: id, key, back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
-      catch (e) { status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
+      catch (e) { if (/already fully paid/.test(e.data?.error || "")) return load(); status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
       finally { W.busy(btn, false); }
     };
     return el("div", { class: "notice due-box" },
@@ -216,15 +222,24 @@
     } catch {}
   }
 
+  // What is on the screen: the film, the language, and whether that language's words have arrived yet.
+  const seen = (m) => `${W.uiLang()}${window.SM_I18N?.[W.uiLang()] ? 1 : 0}${JSON.stringify(m)}`;
   async function load() {
     clearTimeout(timer);
     if (id && payKey && !key) return loadPay();
     if (!id || !key) return root.replaceChildren(el("h2", {}, tr("This link is incomplete", "यह लिंक अधूरा है")), el("p", { class: "hint" }, tr("Open the private link from your order or WhatsApp.", "ऑर्डर या WhatsApp वाला प्राइवेट लिंक खोलें।")));
-    let m;
-    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`); m = r.movie; if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
-    catch (e) { root.replaceChildren(el("div", { class: "notice bad" }, e.message)); timer = setTimeout(load, 30000); return; }
+    let m, same = false;
+    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`, drawn ? { quiet: true } : {}); m = r.movie; const now = seen(m); same = now === drawn; drawn = now;
+      if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
+    catch (e) { // the internet dropped for a moment: what's on the screen stays, and it tries again
+      if (!drawn) root.replaceChildren(el("div", { class: "notice bad" }, e.message));
+      timer = setTimeout(load, drawn ? 10000 : 30000); return;
+    }
     if (m.paid) rememberPaid(m);
-    draw(m);
+    // Nothing new: leave the page alone, so a note being typed or a film being watched isn't interrupted.
+    if (!same) draw(m);
+    // Not paid yet: a UPI payment can arrive a little after they come back, so look for it for ten minutes.
+    if (m.status === "draft" && draftChecks++ < 40) timer = setTimeout(load, 15000);
     if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes", "approval"].includes(m.status) || m.final ? 60000 : 15000);
   }
 
@@ -271,9 +286,13 @@
       return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.status === "draft") { draftView(m, parts); return; }
+    if (m.gone) { // 30 days after delivery the files are deleted: no dead player, and nothing left to pay for
+      parts.push(el("div", { class: "notice" }, tr("This film was deleted 30 days after we delivered it, as promised. Please don't pay anything more for it. Questions? Write to shaadimovieai@gmail.com.", "वादे के मुताबिक, डिलीवरी के 30 दिन बाद यह फ़िल्म हटा दी गई है। कृपया इसके लिए और पैसे न दें। कोई सवाल? shaadimovieai@gmail.com पर लिखें।")));
+      return root.replaceChildren(...parts.filter(Boolean));
+    }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
-      parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
+      parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll email you when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही ईमेल करेंगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("a", { class: "btn block", href: m.final, download: fileName, target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox());
@@ -294,6 +313,7 @@
     }
     const gate = Boolean(m.characters), making = gate && !m.characters.approved;
     if (m.status === "approval" && gate) { parts.push(charactersBox(m), refundBox(m)); return root.replaceChildren(...parts.filter(Boolean)); }
+    if (m.photoAsk && m.status === "filming") { parts.push(photoBox(m)); return root.replaceChildren(...parts.filter(Boolean)); }
     if (m.paid && m.status !== "failed") parts.push(payCard(true));
     // The running step shimmers; under it, one line at a time of what it's doing (filming shows the real count).
     const key = ["assembling", "ready", "review"].includes(m.status) ? "review" : m.status;
@@ -328,6 +348,21 @@
   }
 
 
+
+  // ---------- the AI couldn't use one of their photos: another one, right here ----------
+  function photoBox(m) {
+    const who = m.photoAsk[0], anniv = m.kind === "anniversary", name = m.names[who] || (who === "bride" ? (anniv ? tr("the wife", "पत्नी") : tr("the bride", "दुल्हन")) : anniv ? tr("the husband", "पति") : tr("the groom", "दूल्हा"));
+    const status = el("div", { role: "status" }), input = el("input", { type: "file", accept: "image/*", style: "position:absolute;opacity:0;width:1px;height:1px" });
+    const pick = el("label", { class: "btn block" }, tr(`Add a photo of ${name}`, `${name} की फ़ोटो जोड़ें`), input);
+    W.photoInput(input, async (image) => {
+      status.replaceChildren(el("p", { class: "hint" }, tr("Sending the photo…", "फ़ोटो भेजी जा रही है…")));
+      try { const r = await W.api("movie", { body: { action: "newphoto", id, key, who, image } }); W.track("movie_photo_replaced", {}); W.toast(tr("Thank you! We've carried on with your film.", "धन्यवाद! हम आपकी फ़िल्म पर आगे बढ़ गए हैं।"), 4000); drawn = seen(r.movie); draw(r.movie); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+    }, { maxSide: 1280, quality: 0.86 });
+    return el("div", { class: "chars" }, el("h2", {}, tr("We need one more photo", "हमें एक और फ़ोटो चाहिए")),
+      el("p", { class: "hint" }, tr(`The AI couldn't use the photo of ${name}. Please add another one: the face clear and close, looking at the camera, nobody else in it, no sunglasses. We carry on by ourselves right after.`, `AI ${name} की फ़ोटो इस्तेमाल नहीं कर पाया। कृपया दूसरी फ़ोटो जोड़ें: चेहरा साफ़ और पास से, कैमरे की तरफ़, कोई और न हो, धूप का चश्मा न हो। उसके बाद हम अपने आप आगे बढ़ जाएँगे।`)),
+      pick, status, el("p", { class: "hint small" }, tr("Your payment is safe and nothing more is charged.", "आपका पेमेंट सुरक्षित है और दोबारा कुछ नहीं कटेगा।")));
+  }
 
   // ---------- past the time we gave them: say so plainly, why (in general terms), and by when ----------
   // The server decides it's late (m.late) and the day it now promises, the same day as the "extra care" email.
@@ -440,7 +475,7 @@
     const status = el("div");
     const post = async (body, btn) => {
       status.replaceChildren(); W.busy(btn, true, tr("Sending…", "भेजा जा रहा है…"));
-      try { const r = await W.api("movie", { body: { id, key, ...body } }); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      try { const r = await W.api("movie", { body: { id, key, ...body } }); drawn = seen(r.movie); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
       catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
       finally { W.busy(btn, false); }
     };
@@ -476,9 +511,55 @@
   // A web page can't post into Instagram or WhatsApp by itself: on a phone each button opens the phone's share sheet with
   // the video attached (the person picks the app there). Phones allow that only right after a tap, so the film is
   // fetched in the background first and a tap shares it at once.
-  let filmFile = null, filmFetch = null;
-  const getFilm = (url) => (filmFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
-    .then((b) => (filmFile = new File([b], inviteMode ? "our-wedding-invite.mp4" : fileName, { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
+  // Fetches a film once per address (a changed film has a new one) and remembers it. A dropped connection carries on from
+  // where it stopped. `on` hears how much has arrived, 0 to 100, when the size is known.
+  const files = new Map();
+  function getFile(url, name, on) {
+    const f = files.get(url) || { on: new Set() }; files.set(url, f);
+    if (on) f.on.add(on);
+    return (f.going ||= pull(url, (n) => f.on.forEach((x) => x(n))).then((b) => (f.file = new File([b], name, { type: "video/mp4" }))).catch((e) => { f.going = null; throw e; }).finally(() => f.on.clear()));
+  }
+  async function pull(url, on) {
+    let parts = [], got = 0, total = 0;
+    for (let miss = 0; ;) {
+      const from = got;
+      try {
+        const stop = new AbortController(); let quiet = setTimeout(() => stop.abort(), 30000); // nothing for 30 seconds: start the connection again
+        try {
+          const r = await fetch(url, { signal: stop.signal, ...(got ? { headers: { range: `bytes=${got}-` } } : {}) });
+          if (!r.ok) throw Object.assign(new Error("fetch"), { gone: r.status >= 400 && r.status < 500 });
+          if (r.status !== 206) { parts = []; got = 0; total = Number(r.headers.get("content-length")) || 0; }
+          for (const read = r.body.getReader(); ;) {
+            const { done, value } = await read.read(); clearTimeout(quiet);
+            if (done) break;
+            quiet = setTimeout(() => stop.abort(), 30000);
+            parts.push(value); got += value.length; if (total) on(Math.min(99, Math.floor((got / total) * 100)));
+          }
+        } finally { clearTimeout(quiet); }
+        if (total && got < total) throw new Error("cut short");
+        return new Blob(parts, { type: "video/mp4" });
+      } catch (e) {
+        miss = got > from ? 0 : miss + 1; // it is moving, just slowly: keep going
+        if (e.gone || miss > 3) throw e;
+        if (miss > 1) { parts = []; got = 0; } // carrying on doesn't work here: from the start
+        await new Promise((ok) => setTimeout(ok, 1000 * (miss + 1)));
+      }
+    }
+  }
+  // Saves a film and says how far it is. If it can't be fetched here, a plain link they tap themselves (a window opened by us would be blocked).
+  async function saveFilm(url, name, btn, line) {
+    if (btn.disabled) return false;
+    btn.disabled = true; btn.setAttribute("aria-busy", "true");
+    const say = (n) => { line.textContent = n ? tr(`Getting your film: ${n}%. Keep this page open.`, `फ़िल्म आ रही है: ${n}%। यह पेज खुला रखें।`) : tr("Getting your film. Keep this page open.", "फ़िल्म आ रही है। यह पेज खुला रखें।"); };
+    try {
+      if (!files.get(url)?.file) say(0);
+      W.download(await getFile(url, name, say), name); line.textContent = "";
+      return true;
+    } catch {
+      line.replaceChildren(tr("It didn't come through. Check your internet and tap Save again, or", "फ़िल्म नहीं आ पाई। इंटरनेट देखकर फिर से सेव दबाएँ, या"), " ", el("a", { href: url, target: "_blank", rel: "noopener" }, tr("open the film and save it from there", "फ़िल्म खोलकर वहाँ से सेव करें")), ".");
+      return false;
+    } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+  }
   const canShareFiles = () => { try { return Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "x.mp4", { type: "video/mp4" })] })); } catch { return false; } };
   const ICONS = {
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>',
@@ -489,28 +570,27 @@
   function shareRow(m, names) {
     const text = m.invite ? W.tr(`You're invited to our wedding 💌 ${names}`, `आप हमारी शादी में सादर आमंत्रित हैं 💌 ${names}`)
       : client ? tr(`Your film is ready 🎬 ${names}`, `आपकी फ़िल्म तैयार है 🎬 ${names}`) : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
-    const files = canShareFiles();
-    if (files) getFilm(m.final).catch(() => {});
-    const saveFile = async () => {
-      try { W.download(filmFile || (await getFilm(m.final)), m.invite ? "our-wedding-invite.mp4" : fileName); }
-      catch { window.open(m.final, "_blank", "noopener"); }
-    };
+    const canShare = canShareFiles(), name = m.invite ? "our-wedding-invite.mp4" : fileName, url = m.final;
+    const line = el("p", { class: "hint small", role: "status" });
+    if (canShare) getFile(url, name).catch(() => {});
     const go = async (to, btn) => {
       W.track("movie_share", { to });
-      if (to === "save") { W.toast(tr("Saving your film…", "फ़िल्म सेव हो रही है…")); return saveFile(); }
-      if (files) {
-        if (!filmFile) { // still downloading: wait, then ask for one more tap (phones need a fresh tap to share)
+      if (to === "save") { if (await saveFilm(url, name, btn, line)) W.toast(tr("Film saved to your downloads.", "फ़िल्म डाउनलोड में सेव हो गई।"), 3500); return; }
+      if (canShare) {
+        const file = files.get(url)?.file;
+        if (!file) { // still downloading: wait, then ask for one more tap (phones need a fresh tap to share)
           const wait = (on) => { btn.disabled = on; btn.setAttribute("aria-busy", String(on)); };
-          wait(true); try { await getFilm(m.final); } catch { wait(false); return fallback(to); } wait(false);
+          const say = (n) => { line.textContent = tr(`Getting your film: ${n}%. Keep this page open.`, `फ़िल्म आ रही है: ${n}%। यह पेज खुला रखें।`); };
+          wait(true); try { await getFile(url, name, say); } catch { wait(false); return fallback(to, btn); } wait(false); line.textContent = "";
           return W.toast(tr("Your film is ready to share. Tap again.", "फ़िल्म शेयर के लिए तैयार है। फिर से टैप करें।"), 3500);
         }
-        try { await navigator.share({ files: [filmFile], text: to === "instagram" ? undefined : text }); return; }
+        try { await navigator.share({ files: [file], text: to === "instagram" ? undefined : text }); return; }
         catch (e) { if (e?.name === "AbortError") return; if (e?.name === "NotAllowedError") return W.toast(tr("Tap again to share.", "शेयर करने के लिए फिर से टैप करें।")); }
       }
-      return fallback(to);
+      return fallback(to, btn);
     };
-    const fallback = async (to) => { // a computer, or a phone browser that can't share videos: save it, then say how
-      await saveFile();
+    const fallback = async (to, btn) => { // a computer, or a phone browser that can't share videos: save it, then say how
+      if (!(await saveFilm(url, name, btn, line))) return;
       if (to === "whatsapp") { W.toast(tr("Film saved. Attach it in WhatsApp from your files or gallery.", "फ़िल्म सेव हो गई। WhatsApp में गैलरी या फ़ाइल से लगाइए।"), 5000); setTimeout(() => W.openWhatsApp(text), 800); }
       else if (to === "instagram") W.toast(tr("Film saved. In Instagram, tap + and pick it from your gallery as a Reel or Story.", "फ़िल्म सेव हो गई। Instagram में + दबाइए और गैलरी से Reel या Story चुनिए।"), 6000);
       else W.toast(tr("Film saved to your downloads.", "फ़िल्म डाउनलोड में सेव हो गई।"), 3500);
@@ -522,35 +602,30 @@
     };
     return el("div", { class: "share-box" },
       el("p", { class: "label" }, me("Share your film", "अपनी फ़िल्म शेयर करें", "Send the film to your couple", "फ़िल्म अपने कपल को भेजें")),
-      el("div", { class: "share-row" }, tile("whatsapp", "WhatsApp"), tile("instagram", "Instagram"), tile("more", tr("More", "और")), tile("save", tr("Save", "सेव करें"))));
+      el("div", { class: "share-row" }, tile("whatsapp", "WhatsApp"), tile("instagram", "Instagram"), tile("more", tr("More", "और")), tile("save", tr("Save", "सेव करें"))), line);
   }
 
   // ---------- the film without music, for adding a Bollywood song inside Instagram ----------
   // We can't put film songs in the film ourselves (they need a licence from the music label). Instagram has those
   // licences for Reels, so the couple adds the song there, from Instagram's own music library.
-  let silentFile = null, silentFetch = null;
-  const getSilent = (url) => (silentFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
-    .then((b) => (silentFile = new File([b], "our-shaadi-movie-no-music.mp4", { type: "video/mp4" }))).catch((e) => { silentFetch = null; throw e; }));
   function songBox(m) {
-    const files = canShareFiles();
+    const canShare = canShareFiles(), name = "our-shaadi-movie-no-music.mp4", url = m.silent, line = el("p", { class: "hint small", role: "status" });
+    const save = async () => { if (await saveFilm(url, name, btn, line)) W.toast(tr("Saved. Now open Instagram and follow the steps above.", "सेव हो गया। अब Instagram खोलकर ऊपर के स्टेप करें।"), 4500); };
     const btn = el("button", { type: "button", class: "btn ghost block", onclick: async () => {
       W.track("movie_share", { to: "no_music" });
-      if (files) {
-        if (!silentFile) {
+      if (canShare) {
+        const file = files.get(url)?.file;
+        if (!file) {
           W.busy(btn, true, tr("Getting it ready…", "तैयार हो रही है…"));
-          try { await getSilent(m.silent); } catch { W.busy(btn, false); return save(); }
+          try { await getFile(url, name); } catch { W.busy(btn, false); return save(); }
           W.busy(btn, false);
           return W.toast(tr("Ready. Tap again to share it to Instagram.", "तैयार है। Instagram पर शेयर करने के लिए फिर टैप करें।"), 3500);
         }
-        try { await navigator.share({ files: [silentFile] }); return; }
+        try { await navigator.share({ files: [file] }); return; }
         catch (e) { if (e?.name === "AbortError") return; }
       }
       return save();
     } }, tr("Get the version without music", "बिना म्यूज़िक वाला वर्ज़न लें"));
-    const save = async () => {
-      try { W.download(silentFile || (await getSilent(m.silent)), "our-shaadi-movie-no-music.mp4"); W.toast(tr("Saved. Now open Instagram and follow the steps above.", "सेव हो गया। अब Instagram खोलकर ऊपर के स्टेप करें।"), 4500); }
-      catch { window.open(m.silent, "_blank", "noopener"); }
-    };
     return el("details", { class: "song-box" },
       el("summary", {}, tr("Want your favourite Bollywood song on it?", "अपना पसंदीदा बॉलीवुड गाना लगाना है?")),
       el("p", { class: "hint small" }, tr("Instagram lets you add almost any film song to a Reel, legally. Use the version without music:", "Instagram पर Reel में लगभग कोई भी फ़िल्मी गाना जोड़ सकते हैं, पूरी तरह क़ानूनी। बिना म्यूज़िक वाला वर्ज़न लीजिए:")),
@@ -558,7 +633,7 @@
         el("li", {}, tr("Tap the button below and save or share it to Instagram.", "नीचे का बटन दबाकर इसे सेव करें या Instagram पर शेयर करें।")),
         el("li", {}, tr("In Instagram, make it a Reel (tap + then Reel, and pick the video).", "Instagram में इसे Reel बनाइए (+ दबाकर Reel, फिर वीडियो चुनिए)।")),
         el("li", {}, tr("Tap the music button, search your song and pick the part you love.", "म्यूज़िक बटन दबाइए, गाना खोजिए और पसंदीदा हिस्सा चुनिए।"))),
-      btn,
+      btn, line,
       el("p", { class: "hint small" }, tr("For WhatsApp and family, keep using the version above: it has its own music.", "WhatsApp और परिवार के लिए ऊपर वाला वर्ज़न ही भेजिए: उसमें अपना म्यूज़िक है।")));
   }
 

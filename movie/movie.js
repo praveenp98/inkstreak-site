@@ -113,6 +113,8 @@
   // Each is { src, who }: who is "bride" or "groom" when it came from the guided photos, else "".
   let extra = (() => { try { return JSON.parse(localStorage.getItem(EXTRA) || "[]").slice(0, MAX_EXTRA).map((x) => (typeof x === "string" ? { src: x, who: "" } : x)); } catch { return []; } })();
   const saveExtra = () => { try { localStorage.setItem(EXTRA, JSON.stringify(extra)); } catch { try { localStorage.removeItem(EXTRA); } catch {} } };
+  /// A short fingerprint of something long (photos, a whole story), to see whether it changed.
+  const stamp = (x) => { const s = JSON.stringify(x); let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return `${s.length}.${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch { const { photos, ...rest } = state; try { localStorage.setItem(DRAFT, JSON.stringify(rest)); } catch {} } };
 
   async function setLang(l) {
@@ -272,7 +274,9 @@
   }
   // The code to send with a First Look: a creator gets one First Look per couple (the server checks the code).
   const lookCode = () => { if (state.code) return state.code; try { return JSON.parse(localStorage.getItem("sm-partner") || "{}").code || ""; } catch { return ""; } };
+  let codeLater = false, codeGone = ""; // couldn't be checked just now (bad internet), or stopped working since last time
   async function applyCode(code, quiet) {
+    codeLater = false;
     code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
     if (!code) return T("Type a code first.", "पहले कोड लिखें।", "Pehle code likhein.");
     try {
@@ -285,6 +289,8 @@
       track("movie_code_applied", { code: r.code });
       return "";
     } catch (e) {
+      // No internet or a busy server says nothing about the code: it's kept, tried again, and sent with the payment.
+      if (e.status !== undefined) { codeLater = true; if (quiet) state.code = code; return e.message; }
       codePrices = null; creatorOn = false; studioBar(); if (!quiet || state.code === code) { state.code = ""; save(); }
       return e.message || T("That code doesn't work.", "यह कोड काम नहीं कर रहा।", "Yeh code kaam nahi kar raha.");
     }
@@ -1336,7 +1342,7 @@
     const key = JSON.stringify([phone, emailOf(), state.remind, `${A.bride || ""}&${A.groom || ""}`]); // new names, new lead: a creator's next couple gets their own First Look
     if (state.leadFor === key && state.lead) return;
     try {
-      const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(ANNIV ? { kind: "anniversary" } : {}) } });
+      const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(CLIENT() ? { client: true, code: lookCode() } : {}), ...(ANNIV ? { kind: "anniversary" } : {}) } });
       if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie First Look" }, r.id); track("movie_lead", { lang: cur, gift: gift() }); }
     } catch {}
   }
@@ -1370,7 +1376,7 @@
       track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
     } catch (e) {
       const c = e.data?.code;
-      if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; track("movie_photo_check", { bride: e.data.bride, groom: e.data.groom }); }
+      if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; track("movie_photo_check", { why_b: e.data.bride || "ok", why_g: e.data.groom || "ok" }); }
       else if (c === "redo_failed" || (opts.redo && state.jhalak?.image)) { state.jhalak = { ...state.jhalak, status: "ok", redone: true, fb: "sent" }; toast(T("We couldn't fix it this time, sorry. Your film will follow your notes.", "इस बार ठीक नहीं हो पाया, माफ़ी। आपकी फ़िल्म आपकी बातों के हिसाब से बनेगी।", "Is baar theek nahi ho paya, sorry. Aapki film aapki baaton ke hisaab se banegi.")); }
       else if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "", ...(typeof e.data.redo === "boolean" ? { redone: !e.data.redo } : {}) }; track("movie_jhalak_limited", {}); }
       else if (c === "tries") { state.jhalak = { status: "failed", retry: false, used: true }; track("movie_jhalak_failed", { final: true }); }
@@ -1800,7 +1806,7 @@
         fits ? T(`Code ${state.code} applied.`, `कोड ${state.code} लग गया।`, `Code ${state.code} lag gaya.`)
           : T(`Code ${state.code} works on: ${which}.`, `कोड ${state.code} इन पर चलता है: ${which}।`, `Code ${state.code} in par chalta hai: ${which}.`), " ",
         el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; creatorOn = false; state.code = ""; studioBar(); save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
-      if (!open) return codeBox.replaceChildren(el("button", { type: "button", class: "linkbtn inline", onclick: () => drawCode(true) }, T("Have a discount code?", "डिस्काउंट कोड है?", "Discount code hai?")));
+      if (!open) return codeBox.replaceChildren(codeGone ? el("p", { class: "hint small" }, T(`Code ${codeGone} isn't working any more, so these are the normal prices.`, `कोड ${codeGone} अब काम नहीं कर रहा, इसलिए ये सामान्य कीमतें हैं।`, `Code ${codeGone} ab kaam nahi kar raha, isliye yeh normal prices hain.`), " ", el("a", { href: "mailto:shaadimovieai@gmail.com" }, "shaadimovieai@gmail.com")) : "", el("button", { type: "button", class: "linkbtn inline", onclick: () => drawCode(true) }, T("Have a discount code?", "डिस्काउंट कोड है?", "Discount code hai?")));
       const input = el("input", { type: "text", inputmode: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", maxlength: "24", value: typed, "aria-label": T("Discount code", "डिस्काउंट कोड", "Discount code"), placeholder: T("Code", "कोड", "Code") });
       const go = el("button", { type: "button", class: "btn ghost small" }, T("Apply", "लगाएँ", "Lagayein"));
       const apply = async () => {
@@ -1850,8 +1856,10 @@
     const drawTiersAll = drawTiersHere;
     drawTiersHere = () => { drawTiersAll(); drawStoryHint(); drawInvite(); };
     drawTiersHere();
+    let resent = false;
     async function pay(forFamily) {
       forFamily = forFamily === true;
+      let redo = false;
       status.replaceChildren();
       STEPS.forEach(compile); FUN.forEach(compile);
       const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
@@ -1872,14 +1880,20 @@
       }
       W.busy(payBtn, true, T("Saving your story…", "आपकी कहानी सेव हो रही है…", "Aapki kahani save ho rahi hai…"));
       try {
-        let mine = JSON.parse(localStorage.getItem(MINE) || "[]");
-        let order = state.orderFor === JSON.stringify([state.minutes]) && state.order ? state.order : null;
+        // Everything the film is made from, except its length and the invite's date and place (those have their own small
+        // call). If any of it changed since the order was saved, the order gets the new details before they pay.
+        const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE }, { weddingDate: d1, weddingCity: d2, venue: d3, ...told } = answers;
+        const contact = { phone: phoneOut(), email: emailOf() }, lenKey = JSON.stringify([state.minutes, d1 || "", d2 || "", d3 || ""]);
+        const more = [...(ANNIV && state.photos.then ? [{ src: state.photos.then, who: "then" }] : []), ...extra];
+        const print = stamp([told, state.photos.bride, state.photos.groom, more, state.format, state.lang, contact, gift()]);
+        let order = state.orderFor === lenKey && state.orderPrint === print && state.order ? state.order : null;
+        const edited = Boolean(state.order && state.orderPrint !== print);
         if (order && inviteOn()) { // the date and place may have been typed on this screen after the order was saved
           try { await W.api("movie", { body: { action: "length", id: order.id, key: order.key, minutes: state.minutes, answers: { weddingDate: A.weddingDate || "", weddingCity: A.weddingCity || "", venue: A.venue || "" } } }); }
           catch (e) { if (/already paid/.test(e.data?.error || "")) throw e; }
         }
-        if (!order && state.order) { // another length picked after the order was saved: change it, don't upload everything again
-          try { await W.api("movie", { body: { action: "length", id: state.order.id, key: state.order.key, minutes: state.minutes, answers: { weddingDate: A.weddingDate || "", weddingCity: A.weddingCity || "", venue: A.venue || "" } } }); order = state.order; state.orderFor = JSON.stringify([state.minutes]); save(); }
+        if (!order && state.order && !edited) { // another length picked after the order was saved: change it, don't upload everything again
+          try { await W.api("movie", { body: { action: "length", id: state.order.id, key: state.order.key, minutes: state.minutes, answers: { weddingDate: A.weddingDate || "", weddingCity: A.weddingCity || "", venue: A.venue || "" } } }); order = state.order; state.orderFor = lenKey; save(); }
           catch (e) {
             // Their video invite is paid: the film is a new order.
             if (/already paid/.test(e.data?.error || "") && state.inviteOrder?.id === state.order.id) { state.order = null; state.orderFor = ""; save(); }
@@ -1887,18 +1901,29 @@
           }
         }
         if (!order) {
-          const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE };
-          order = await W.api("movie", { body: { src: W.source(), device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(signedStudio() && state.picks.who === "client" ? { studio: signedStudio() } : {}), ...(ANNIV ? { kind: "anniversary" } : {}) } });
-          state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
+          const send = (was) => W.api("movie", { body: { ...(was ? { id: was.id, key: was.key } : {}), src: W.source(), device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(signedStudio() && state.picks.who === "client" ? { studio: signedStudio() } : {}), ...(ANNIV ? { kind: "anniversary" } : {}) } });
+          try { order = await send(state.order); }
+          catch (e) {
+            // The saved one is already paid for. Other names, or the invite: this is a new film. Otherwise they're shown theirs.
+            if (!/already paid/.test(e.data?.error || "") || ((state.orderNames || `${A.bride}&${A.groom}`) === `${A.bride}&${A.groom}` && state.inviteOrder?.id !== state.order?.id)) throw e;
+            order = await send(null);
+          }
+          state.order = { ...order, sent: 0 }; state.orderFor = lenKey; state.orderPrint = print; state.orderNames = `${A.bride}&${A.groom}`; save();
+          try {
+            const mine = JSON.parse(localStorage.getItem(MINE) || "[]").filter((x) => x.id !== order.id);
+            localStorage.setItem(MINE, JSON.stringify([{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10)));
+          } catch { /* phone full: the order itself is saved */ }
+        }
+        {
           // optional extra photos go one at a time (each request stays small); a failed one is simply skipped.
           // An anniversary film's wedding photo goes first, tagged "then".
-          const more = [...(ANNIV && state.photos.then ? [{ src: state.photos.then, who: "then" }] : []), ...extra];
-          for (let i = 0; i < more.length; i++) {
+          // If the page closes half way, the next tap on Pay carries on from the photo it had reached.
+          for (let i = state.order.sent ?? more.length; i < more.length; i++) {
             W.busy(payBtn, false); W.busy(payBtn, true, T(`Adding the photos ${i + 1}/${more.length}…`, `फ़ोटो जुड़ रही हैं ${i + 1}/${more.length}…`, `Photo add ho rahi hai ${i + 1}/${more.length}…`));
-            try { await W.api("movie", { body: { action: "photo", id: order.id, key: order.key, image: more[i].src, who: more[i].who || "" } }); } catch {}
+            const add = () => W.api("movie", { body: { action: "photo", id: order.id, key: order.key, image: more[i].src, who: more[i].who || "" } });
+            try { await add(); } catch (e) { if (!e.status) { await new Promise((ok) => setTimeout(ok, 1500)); await add().catch(() => {}); } }
+            state.order.sent = i + 1; save();
           }
-          mine = [{ id: order.id, key: order.key, names: `${A.bride} & ${A.groom}`, at: Date.now() }, ...mine].slice(0, 10);
-          localStorage.setItem(MINE, JSON.stringify(mine));
         }
         if (forFamily) return await sendFamilyLink(order);
         W.busy(payBtn, false); W.busy(payBtn, true, T("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…", "Secure payment khul raha hai…"));
@@ -1907,16 +1932,19 @@
         // After paying, the buyer lands on their film's private status page, which confirms the payment.
         const sku = tierOf(state.minutes).sku;
         track("movie_pay_split", { half: halfOn(), group: testGroup });
-        await W.buy(sku, { movie: order.id, key: order.key, ...(halfOn() ? { half: true } : {}), ...(state.code && codePrices?.[sku] ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
+        await W.buy(sku, { movie: order.id, key: order.key, ...(halfOn() ? { half: true } : {}), ...(state.code && (codePrices ? codePrices[sku] : codeLater) ? { code: state.code } : {}), back: `${W.MOVIE_BASE}/status/#id=${order.id}&key=${order.key}` });
       } catch (e) {
         if (e.cancelled && !forFamily) { // what stopped them: after the offer's "No thanks", or now if there is no offer
           const sku = tierOf(state.minutes).sku;
           if (!(await exitOffer(null, (off) => setTimeout(() => W.askWhy(sku, { offered: off }), 400)))) W.askWhy(sku);
         }
+        // Saved over four weeks ago: the photos on our side are gone, the ones on this phone aren't. Send them again, once.
+        if (e.data?.code === "photos" && !resent) { state.orderPrint = ""; save(); resent = true; redo = true; }
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
-        status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
+        if (!redo) status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
+      if (redo) return pay(forFamily);
     }
     // Family pays: the film's order is saved first (same as paying), then a payment-only link goes on WhatsApp.
     // That link opens a page with the names, length and a pay button: never the photos, story or film.
@@ -2510,10 +2538,13 @@
   if (ref || linkCode) { partner = { ref: ref || partner.ref || "", code: linkCode || (ref ? "" : partner.code || ""), at: Date.now() }; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
   if (ref) { state.ref = ref; save(); } else if (!state.ref && partner.ref) { state.ref = partner.ref; save(); }
   const startCode = linkCode || (urlQ.get("for") === "client" && signedStudio()?.code) || state.code || partner.code || "";
-  if (startCode) applyCode(startCode, true).then((err) => {
+  const tryCode = (n) => applyCode(startCode, true).then((err) => {
+    if (codeLater) { if (n < 4) setTimeout(() => { if (!codePrices && state.code === startCode.toUpperCase()) tryCode(n + 1); }, 3000 * n); return; }
+    if (err) codeGone = startCode;
     if (err && startCode === partner.code) { partner.code = ""; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
-    if (!err && (STEPS[at]?.id === "order" || (creatorOn && STEPS[at]?.id === "who")) && !document.getElementById("wizard").hidden) show(at); drawTiers();
+    if ((STEPS[at]?.id === "order" || (creatorOn && STEPS[at]?.id === "who")) && !document.getElementById("wizard").hidden) show(at); drawTiers();
   });
+  if (startCode) tryCode(1);
 
   cfg.prices = { movie_30s: { rupees: 1599 }, movie_45s: { rupees: 2000 }, movie_1: { rupees: 2999 }, movie_2: { rupees: 4500 }, movie_3: { rupees: 5999 }, movie_invite: { rupees: 999 } };
   // The page opens on the first question (or where the visitor left off); prices and details sit behind a link.

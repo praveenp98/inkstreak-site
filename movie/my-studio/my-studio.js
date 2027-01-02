@@ -14,7 +14,7 @@
 
   const LEN = { 0.25: ["Video invite", "वीडियो निमंत्रण"], 0.5: ["30 seconds", "30 सेकंड"], 0.75: ["45 seconds", "45 सेकंड"], 1: ["1 minute", "1 मिनट"], 2: ["2 minutes", "2 मिनट"], 3: ["3 minutes", "3 मिनट"] };
   const SKUS = [["movie_30s", 0.5], ["movie_45s", 0.75], ["movie_1", 1], ["movie_2", 2], ["movie_3", 3]];
-  const day = (ms) => new Date(ms).toLocaleDateString(W.uiLang() === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" });
+  const day = (ms) => new Date(ms).toLocaleDateString(({ hi: "hi-IN", mr: "mr-IN-u-nu-latn", bn: "bn-IN-u-nu-latn", ta: "ta-IN" })[W.uiLang()] || "en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long" });
   const filmLink = (f) => `${HOME}/status/#id=${encodeURIComponent(f.id)}&key=${encodeURIComponent(f.key)}`;
   const DAY = 86400000; // files are deleted 30 days after they're made (the privacy page), which can be a little before delivery: we say 28
 
@@ -23,9 +23,10 @@
     const open = tr("Open this film", "यह फ़िल्म खोलें");
     if (f.status === "refunded") return [tr("Refunded.", "पैसा लौटा दिया गया।"), "", false];
     if (f.status === "draft") return [tr("Saved, not paid yet.", "सेव है, पेमेंट बाकी है।"), tr("Finish and pay", "पूरा करें और पेमेंट करें"), false];
+    if (f.status === "photo") return [tr("The AI couldn't use one of the photos. Add another one and we carry on.", "AI एक फ़ोटो इस्तेमाल नहीं कर पाया। दूसरी जोड़ दें, हम आगे बढ़ जाएँगे।"), tr("Add a photo", "फ़ोटो जोड़ें"), true];
     if (f.status === "approval") return [tr("Check how your couple looks. We make the film after your OK.", "देखिए आपके कपल कैसे दिख रहे हैं। आपकी मंज़ूरी के बाद हम फ़िल्म बनाते हैं।"), tr("Check and approve", "जाँचें और मंज़ूर करें"), true];
     if (f.status === "changes") return [tr("We're making the changes you asked for.", "आपके बताए बदलाव किए जा रहे हैं।"), open, false];
-    if (f.status === "delivered" && f.due) return [tr(`Ready to watch. Pay the other ${rs(f.due)} to download it clean.`, `देखने के लिए तैयार। साफ़ फ़िल्म डाउनलोड करने के लिए बाकी ${rs(f.due)} दें।`), tr("Watch and pay the rest", "देखें और बाकी पेमेंट करें"), true];
+    if (f.status === "delivered" && f.due && (f.deliveredAt || Date.now()) + 30 * DAY > Date.now()) return [tr(`Ready to watch. Pay the other ${rs(f.due)} to download it clean.`, `देखने के लिए तैयार। साफ़ फ़िल्म डाउनलोड करने के लिए बाकी ${rs(f.due)} दें।`), tr("Watch and pay the rest", "देखें और बाकी पेमेंट करें"), true];
     if (f.status === "delivered") {
       const at = f.deliveredAt || Date.now(), until = at + 28 * DAY;
       if (at + 30 * DAY < Date.now()) return [tr("Delivered. The film was deleted after 30 days, as promised.", "डिलीवर हो गई। वादे के मुताबिक 30 दिन बाद फ़िल्म हटा दी गई।"), "", false];

@@ -16,6 +16,8 @@
     if (!res.ok) throw Object.assign(new Error(data.error || `Error ${res.status}`), { data });
     return data;
   }
+  // a null child would show as the word "null"
+  { const root = document.getElementById("app"), put = root.replaceChildren.bind(root); root.replaceChildren = (...kids) => put(...kids.filter((k) => k != null)); }
   const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
 
   function login(msg) {
@@ -35,7 +37,14 @@
     const { orders } = await call("movie-admin?list=1");
     // films the automatic check is still handling don't need anyone
     const autoBusy = (o) => ["check", "checking", "assembling"].includes(o.auto);
-    const waiting = orders.filter((o) => ["changes", "failed"].includes(o.status) || (["review", "ready"].includes(o.status) && !autoBusy(o))).length;
+    // what each paid film needs from you, most urgent first; the same things are emailed, but emails get lost
+    const DAY = 864e5, ago = (t) => { const d = Math.floor((Date.now() - t) / DAY); return d < 1 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+    const why = (o) => (!o.paidAt || o.refunded ? "" : o.refundReq ? `Asked for a refund ${ago(o.refundReq.at)}`
+      : o.status === "failed" ? "The film failed" : o.changes && o.status !== "delivered" ? `Asked for changes ${o.askedAt ? ago(o.askedAt) : ""}`
+      : ["review", "ready"].includes(o.status) && !autoBusy(o) ? "Held: look at it, then deliver" : o.photoAsk?.length ? "Waiting for another photo from them"
+      : o.status === "approval" && Date.now() - (o.approvalAt || Date.now()) > 2 * DAY ? `Hasn't approved the characters; they were ready ${ago(o.approvalAt)}`
+      : o.status === "delivered" && o.due > 0 && Date.now() - (o.deliveredAt || Date.now()) > 3 * DAY && Date.now() - o.deliveredAt < 30 * DAY ? `₹${o.due} still to come; delivered ${ago(o.deliveredAt)}` : "");
+    const needs = orders.map((o) => [o, why(o)]).filter(([, w]) => w), waiting = needs.length;
     const paid = orders.filter((o) => o.paidAt);
     const revenue = paid.reduce((sum, o) => sum + (o.amount || 0), 0) / 100;
     const refs = {};
@@ -50,12 +59,13 @@
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); photos(); } }, "Photos"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); where(); } }, "Where from"),
         " · ", el("a", { href: "#", onclick: (e) => { e.preventDefault(); health(); } }, "System check")),
+      needs.length ? el("div", { class: "notice bad" }, el("b", {}, "These need you"), ...needs.map(([o, w]) => el("div", { style: "margin-top:6px" }, el("a", { href: "#", style: "font-weight:700", onclick: (e) => { e.preventDefault(); detail(o.id); } }, o.names), ` · ${w}`))) : null,
       Object.keys(refs).length ? el("p", { class: "small muted" }, "Paid orders by partner link: ", Object.entries(refs).map(([r, n]) => `${r} ${n}`).join(" · ")) : null,
       orders.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Couple", "Status", "Length", "AI cost", "Ordered", "Paid", "Email", "WhatsApp", "Partner", "Ads OK"].map((t) => el("th", {}, t))),
         ...orders.map((o) => el("tr", { onclick: () => detail(o.id) },
           el("td", {}, o.names), el("td", {}, el("span", { class: `badge ${o.status}` }, o.status),
             o.auto === "held" ? el("div", { class: "small" }, "⚠ held by the automatic check") : autoBusy(o) && o.status !== "delivered" ? el("div", { class: "small muted" }, "finishing by itself") : o.auto === "delivered" && o.status === "delivered" ? el("div", { class: "small muted" }, "sent automatically") : null,
-            o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null, o.refundReq ? el("div", { class: "small over" }, `💸 refund asked: ${o.refundReq.reason}`) : null, o.approval && !o.approval.approvedAt && o.status === "approval" ? el("div", { class: "small muted" }, "waiting for them to approve the characters") : null),
+            o.note ? el("div", { class: "small muted" }, o.note) : null, o.changes ? el("div", { class: "small" }, "⚠ changes asked") : null, o.studio ? el("div", { class: "small muted" }, `📸 studio ${o.studio}`) : null, o.due > 0 ? el("div", { class: "small" }, `half paid, ₹${o.due} to come`) : null, o.refundReq ? el("div", { class: "small over" }, `💸 refund asked: ${o.refundReq.reason}`) : null, o.approval && !o.approval.approvedAt && o.status === "approval" ? el("div", { class: "small muted" }, "waiting for them to approve the characters") : null),
           el("td", {}, (o.minutes === 0.25 ? "💌 invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : `${o.minutes} min`)), el("td", { class: o.cost && o.cost.inr > o.cost.budgetInr ? "over" : "" }, o.cost ? `₹${o.cost.inr}` : ""), el("td", {}, when(o.created)), el("td", {}, o.paidAt ? when(o.paidAt) : "unpaid"), el("td", {}, o.email || ""), el("td", {}, o.phone || ""), el("td", {}, o.ref || "", o.creator ? el("div", { class: "small muted" }, `creator ${o.creator}${o.unbranded ? " · no end card" : ""}`) : null), el("td", {}, o.adsOk ? "✓ yes" : "no"))))
         : el("p", {}, "No orders yet."));
     timer = setTimeout(list, 60000);
@@ -598,14 +608,16 @@
     const waPhone = phone.length === 10 ? `91${phone}` : phone;
     const email = (o.contact?.email || "").trim();
     // Opens the team's own mail app with the link filled in (used until automatic emails are set up).
-    const mailto = email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Your Shaadi film, ${a.bride || ""} & ${a.groom || ""}`)}&body=${encodeURIComponent(`Hi ${a.bride || ""}!\n\nHere's the private page for your Shaadi film. It shows how it's going, and you'll watch, download and share the film there once it's ready:\n\n${statusLink}\n\nKeep this link to yourselves, it's only for you.\n\nShaadi Movie team`)}` : "";
+    const mailto = email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(o.studio ? `The film for ${a.bride || ""} & ${a.groom || ""}` : `Your Shaadi film, ${a.bride || ""} & ${a.groom || ""}`)}&body=${encodeURIComponent(o.studio ? `Hi!\n\nHere's the private page for the film you ordered for ${a.bride || ""} & ${a.groom || ""}. It shows how it's going, and you'll watch and download the film there once it's ready:\n\n${statusLink}\n\nShaadi Movie team` : `Hi ${a.bride || ""}!\n\nHere's the private page for your Shaadi film. It shows how it's going, and you'll watch, download and share the film there once it's ready:\n\n${statusLink}\n\nKeep this link to yourselves, it's only for you.\n\nShaadi Movie team`)}` : "";
 
     const head = el("div", {},
       el("button", { class: "btn small ghost", type: "button", onclick: list }, "← All orders"),
       el("h1", { style: "font-size:2rem;margin:12px 0 4px" }, `${a.bride} & ${a.groom}`),
       el("p", {}, el("span", { class: `badge ${o.status}` }, o.status), ` · ${o.minutes === 0.25 ? "💌 video invite" : o.minutes === 0.5 ? "30 sec" : o.minutes === 0.75 ? "45 sec" : o.minutes + " min"} · ${o.format} · ${o.lang} · ordered ${when(o.created)}`, o.paidAt ? ` · paid ${when(o.paidAt)} (order ${o.orderId || ""})` : " · NOT PAID"),
+      // a studio's film, or half still to come: you talk to the studio, and the clean film waits for the rest
+      o.studio || o.due > 0 ? el("p", { class: "small", style: "font-weight:700" }, [o.studio ? `📸 Made by a studio for its client (code ${o.studio}). The email is the studio's, not the couple's.` : "", o.due > 0 && o.paidAt ? `Half paid: ₹${Math.round(o.due / 100).toLocaleString("en-IN")} still to come. They see only the watermarked preview until then.` : ""].filter(Boolean).join(" ")) : null,
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
-      o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Offer a free fix first. If they still want the money back: refund it by hand in Razorpay, then press "Mark refunded" below (this switches off their film link).`) : null,
+      o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}${o.refundReq.settledAt ? ` (settled ${when(o.refundReq.settledAt)})` : ""}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Offer a free fix first. If they still want the money back: refund it by hand in Razorpay, then press "Mark refunded" below (this switches off their film link).`) : null,
       o.gate ? el("p", { class: "small muted" }, o.approvedAt ? `Characters approved ${when(o.approvedAt)}${(o.charChanges || []).length ? ` after ${o.charChanges.length} change(s)` : ""}.` : `Characters not approved yet${(o.charChanges || []).length ? ` (${o.charChanges.length} change(s) asked: ${o.charChanges.map((c) => [c.whose, ...(c.tags || []), c.note].filter(Boolean).join(" ")).join(" / ")})` : ""}.`) : null,
       el("p", { class: "small" }, o.adsOk?.ok ? `✓ OK to use in our ads and posts (said yes ${when(o.adsOk.at)}${o.adsOk.gift ? ", gift buyer confirmed the couple agrees" : ""})` : `✗ Not OK to use in ads or posts${o.adsOk?.changed ? ` (changed ${when(o.adsOk.at)})` : ""}`),
       ...(o.edits || []).map((e, n) => el("div", { class: `notice${e.doneAt ? "" : " bad"}` },
@@ -621,13 +633,14 @@
         o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
         // refunded, or sorted out with the couple another way: no "extra care" email to them, no late reminders to you
         o.paidAt && !o.refundedAt ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Only press this AFTER you've refunded them in Razorpay. It switches off their film link, and this couple can't use the money-back guarantee again. Continue?") && act(e.currentTarget, { action: "refunded" }, "Marked refunded: their film link is off") }, "Mark refunded") : null,
+        o.refundReq && !o.refundReq.settledAt && !o.refundedAt ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Press this if they're happy with a fix instead of the money. It stops the reminders; they can still ask again within the guarantee. Continue?") && act(e.currentTarget, { action: "settled" }, "Settled: no more reminders") }, "Refund request settled") : null,
         o.refundedAt ? el("p", { class: "small over" }, `Refunded ${when(o.refundedAt)}. Their film link is switched off.`) : null,
         o.paidAt && !o.deliveredAt && !o.lateOff ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Stop the late-film emails for this order (the couple's 'extra care' email and your reminders)? Use this if you refunded them or sorted it out another way.") && act(e.currentTarget, { action: "lateoff" }, "Late-film emails stopped") }, "Stop late-film emails") : null,
         o.lateOff ? el("span", { class: "small muted" }, "Late-film emails stopped") : null,
         el("a", { class: "btn small ghost", href: statusLink, target: "_blank", rel: "noopener" }, "Couple's page"),
         el("button", { class: "btn small ghost", type: "button", onclick: () => eraseData("film", o.id) }, "Delete their data"),
         mailto ? el("a", { class: "btn small", href: mailto }, `Email the link to ${email}`) : null,
-        waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
+        waPhone ? el("a", { class: "btn small wa", href: `https://wa.me/${waPhone}?text=${encodeURIComponent(o.studio ? `Hi! The page for ${a.bride || ""} & ${a.groom || ""}'s film: ${statusLink}` : `Hi ${a.bride || ""}! Your Shaadi Movie page: ${statusLink}`)}`, target: "_blank", rel: "noopener" }, `WhatsApp ${o.contact.phone}`) : null));
 
     const story = el("details", {}, el("summary", {}, "Their answers"), el("dl", { class: "kv" }, ...Object.entries(a).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
       el("div", { style: "display:flex;gap:10px;margin-top:10px" }, ...["bride", "groom"].map((r) => el("img", { src: o.photos?.[r], alt: r, style: "width:120px;border-radius:8px" }))),

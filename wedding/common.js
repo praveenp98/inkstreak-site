@@ -1,5 +1,14 @@
 /* Inkstreak Wedding: shared browser helpers (config, analytics, sharing, payments, language). */
 (function () {
+  // A browser that blocks storage (some private modes and in-app browsers) gets a stand-in that lasts while the page is
+  // open, so nothing here stops working because of it.
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try { if (window[name]) continue; } catch { /* blocked */ }
+    const kept = new Map(); window.__storageGone = true;
+    try { Object.defineProperty(window, name, { configurable: true, value: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => void kept.set(k, String(v)), removeItem: (k) => void kept.delete(k), clear: () => kept.clear(), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } } }); } catch { /* leave it */ }
+  }
+  /// Remember something that's nice to have: a full phone never stops what they're doing (paying, above all).
+  const put = (store, k, v) => { try { store.setItem(k, v); } catch { /* full */ } };
   const host = location.hostname;
   const API = (host === "localhost" || host === "127.0.0.1") ? "http://localhost:8081" : "https://print.inkstreak.app";
   // Shaadi Movie brand: on shaadimovie.com (and on the copies of the pages made for it, <html data-brand="sm">)
@@ -64,6 +73,7 @@
   const KEEP_OFF = "sm-keep-off", keepOff = () => { try { return Number(localStorage.getItem(KEEP_OFF)) || 0; } catch { return 0; } };
   const keepUntick = () => { keepOn = 0; try { localStorage.setItem(KEEP_OFF, String(Date.now())); } catch {} };
   const keepCode = (make) => {
+    if (window.__storageGone) return ""; // the stand-in forgets when the page closes, and with it the only way to take photos back
     try {
       let t = localStorage.getItem(KEEP) || "";
       if (!t && make) { t = [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(KEEP, t); if (localStorage.getItem(KEEP) !== t) t = ""; }
@@ -101,6 +111,18 @@
     return label;
   }
 
+  // The server answers in English; on a page in another language its line is looked up (movie/i18n/server.js). Code that
+  // decides on the answer reads e.data.error, which stays English.
+  async function said(en) {
+    const i = ["hi", "mr", "bn", "ta"].indexOf(uiLang());
+    if (!en || i < 0) return en;
+    if (!window.SM_SAID) await new Promise((ok) => { const t = document.createElement("script"); t.src = "/movie/i18n/server.js"; t.onload = t.onerror = ok; setTimeout(ok, 4000); document.head.append(t); });
+    const all = window.SM_SAID || {};
+    if (Object.prototype.hasOwnProperty.call(all, en)) return all[en][i];
+    const num = /\d+/.exec(en), k = num && en.replace(num[0], "{0}");
+    return k && Object.prototype.hasOwnProperty.call(all, k) ? all[k][i].replace("{0}", num[0]) : en;
+  }
+
   async function api(path, opts = {}) {
     const init = { method: opts.method || (opts.body ? "POST" : "GET"), headers: {} };
     if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(withKeep(path, opts.body)); }
@@ -111,7 +133,7 @@
     catch { throw Object.assign(new Error(tr("No internet connection. Check your network and try again.", "इंटरनेट नहीं मिल रहा। नेटवर्क देखकर फिर कोशिश करें।")), { status: 0 }); }
     finally { clearTimeout(slow); }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
+    if (!res.ok) throw Object.assign(new Error((await said(data.error)) || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
     return data;
   }
 
@@ -600,7 +622,7 @@
   // ---------- credits & payments (Razorpay pop-up; Dodo Payments or Creem hosted checkout as fallback) ----------
   const PKEY = "ink-wedding-pass";
   const getPass = () => localStorage.getItem(PKEY) || "";
-  const setPass = (p) => p && localStorage.setItem(PKEY, p);
+  const setPass = (p) => p && put(localStorage, PKEY, p);
 
   async function credits() {
     const pass = getPass();
@@ -640,7 +662,7 @@
     else if (order.shared && order.was > order.amount) toast(tr(`Your friend's code: ₹${order.was - order.amount} off.`, `आपके दोस्त का कोड: ₹${order.was - order.amount} की छूट।`), 5000);
     ads.event("InitiateCheckout", { content_name: sku, content_ids: [sku], content_type: "product", num_items: 1, currency: "INR", value: Number(order.amount || (cfg.prices[sku] || {}).rupees) || undefined }, order.orderId);
     if (order.pass) setPass(order.pass); // saved before paying, so a webhook top-up still lands here
-    sessionStorage.setItem(RKEY, JSON.stringify({ orderId: order.orderId, sku }));
+    put(sessionStorage, RKEY, JSON.stringify({ orderId: order.orderId, sku }));
     if (order.razorpay) return payInPage(order, back).catch((e) => {
       if (e.cancelled && !FILM_SKU.test(sku)) setTimeout(() => askWhy(sku), 500); // films ask after their own exit offer (movie.js)
       throw e;
@@ -722,7 +744,14 @@
           location.assign(target.pathname + target.search + target.hash); // finishPurchase() there shows the result
         },
         modal: {
-          ondismiss: () => reject(Object.assign(new Error(failed || tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।")), { cancelled: !failed })),
+          ondismiss: async () => {
+            // They may have paid in their UPI app before the window closed: ask Razorpay (through our server) first, so
+            // nobody who paid is told they didn't, or pays again.
+            const r = await Promise.race([api("verify", { quiet: true, body: { orderId: order.orderId } }).catch(() => null), new Promise((ok) => setTimeout(ok, 6000))]);
+            if (r?.ok) { put(sessionStorage, PAID_SEEN, order.orderId); return location.assign(target.pathname + target.search + target.hash); }
+            if (r?.trying) return reject(new Error(tr("Your payment isn't confirmed yet. If you approved it in your UPI app, don't pay again: wait a minute and refresh this page. If you didn't, you can try again.", "आपका पेमेंट अभी पक्का नहीं हुआ है। अगर आपने UPI ऐप में मंज़ूर कर दिया है तो दोबारा पेमेंट न करें: एक मिनट रुककर यह पेज रिफ़्रेश करें। अगर नहीं किया, तो फिर से कोशिश कर सकते हैं।")));
+            reject(Object.assign(new Error(failed || tr("Payment cancelled. Nothing was charged.", "पेमेंट रद्द। कोई पैसा नहीं कटा।")), { cancelled: !failed }));
+          },
         },
       });
       // A failed attempt keeps the pop-up open so the buyer can try another way; we show why if they close it.
@@ -811,7 +840,7 @@
           if (r.askEmail) { try { sessionStorage.setItem(RMKEY, JSON.stringify({ id: orderId, p: r.product })); } catch {} }
           track("wedding_purchase", { product: r.product });
           ads.event("Purchase", { value: r.value, currency: r.currency || "INR", content_name: r.sku, content_ids: [r.sku], content_type: "product", num_items: 1 }, orderId);
-          sessionStorage.setItem(MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
+          put(sessionStorage, MKEY, tr("Payment confirmed. Thank you!", "पेमेंट पक्का हो गया। धन्यवाद!"));
           setTimeout(() => location.reload(), pixelOn || adsOn() ? 1500 : 0); // give the ads event a moment to leave
           return r;
         }
