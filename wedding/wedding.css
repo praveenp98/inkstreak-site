@@ -43,6 +43,9 @@ p{margin:0 0 1em}
 .wtop .row{display:flex;align-items:center;gap:14px;height:60px}
 .wbrand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-family:var(--serif);font-weight:700;font-size:1.3rem}
 .wbrand .mark{width:30px;height:30px;border-radius:9px;background:var(--maroon);display:grid;place-items:center;color:var(--gold-2);font-size:1.05rem}
+.wbrand .mark{flex:none}
+/* on a phone the page's own heading says what it is; beside the language menu there is no room for it */
+@media (max-width:560px){.wtop:has(.lang-pick) .wbrand small{display:none}}
 .wbrand small{font-family:var(--sans);font-weight:500;font-size:.78rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
 .wnav{display:flex;gap:4px;margin-left:auto}
 .wnav a{padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--ink-2);font-weight:500;font-size:.95rem}
