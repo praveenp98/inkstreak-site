@@ -1,6 +1,7 @@
 // mr translations of the Shaadi Movie site, keyed by the English text (see wedding/common.js lx()). Machine-drafted; native review welcome.
 window.SM_I18N = window.SM_I18N || {};
 window.SM_I18N.mr = {
+"This film was deleted 30 days after we delivered it, as promised. Please don't pay anything more for it. Questions? Write to shaadimovieai@gmail.com.": "सांगितल्याप्रमाणे, डिलिव्हरीनंतर 30 दिवसांनी ही फिल्म हटवली आहे. कृपया यासाठी आणखी पैसे भरू नका. काही प्रश्न? shaadimovieai@gmail.com वर लिहा.",
 "Realistic": "खऱ्यासारखी",
 "Like a big wedding music video": "लग्नाच्या मोठ्या म्युझिक व्हिडिओसारखी",
 "3D animated": "3D ॲनिमेशन",

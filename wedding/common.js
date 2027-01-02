@@ -110,6 +110,18 @@
     return label;
   }
 
+  // The server answers in English; on a page in another language its line is looked up (movie/i18n/server.js). Code that
+  // decides on the answer reads e.data.error, which stays English.
+  async function said(en) {
+    const i = ["hi", "mr", "bn", "ta"].indexOf(uiLang());
+    if (!en || i < 0) return en;
+    if (!window.SM_SAID) await new Promise((ok) => { const t = document.createElement("script"); t.src = "/movie/i18n/server.js"; t.onload = t.onerror = ok; setTimeout(ok, 4000); document.head.append(t); });
+    const all = window.SM_SAID || {};
+    if (Object.prototype.hasOwnProperty.call(all, en)) return all[en][i];
+    const num = /\d+/.exec(en), k = num && en.replace(num[0], "{0}");
+    return k && Object.prototype.hasOwnProperty.call(all, k) ? all[k][i].replace("{0}", num[0]) : en;
+  }
+
   async function api(path, opts = {}) {
     const init = { method: opts.method || (opts.body ? "POST" : "GET"), headers: {} };
     if (opts.body) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(withKeep(path, opts.body)); }
@@ -120,7 +132,7 @@
     catch { throw Object.assign(new Error(tr("No internet connection. Check your network and try again.", "इंटरनेट नहीं मिल रहा। नेटवर्क देखकर फिर कोशिश करें।")), { status: 0 }); }
     finally { clearTimeout(slow); }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
+    if (!res.ok) throw Object.assign(new Error((await said(data.error)) || tr("Something went wrong. Try again.", "कुछ गड़बड़ हुई। फिर कोशिश करें।")), { status: res.status, data });
     return data;
   }
 

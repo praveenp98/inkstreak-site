@@ -283,6 +283,10 @@
       return root.replaceChildren(...parts.filter(Boolean));
     }
     if (m.status === "draft") { draftView(m, parts); return; }
+    if (m.gone) { // 30 days after delivery the files are deleted: no dead player, and nothing left to pay for
+      parts.push(el("div", { class: "notice" }, tr("This film was deleted 30 days after we delivered it, as promised. Please don't pay anything more for it. Questions? Write to shaadimovieai@gmail.com.", "वादे के मुताबिक, डिलीवरी के 30 दिन बाद यह फ़िल्म हटा दी गई है। कृपया इसके लिए और पैसे न दें। कोई सवाल? shaadimovieai@gmail.com पर लिखें।")));
+      return root.replaceChildren(...parts.filter(Boolean));
+    }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
       parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll email you when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही ईमेल करेंगे। आपकी अभी की फ़िल्म नीचे है।")),
