@@ -16,6 +16,8 @@
     if (!res.ok) throw Object.assign(new Error(data.error || `Error ${res.status}`), { data });
     return data;
   }
+  // a null child would show as the word "null"
+  { const root = document.getElementById("app"), put = root.replaceChildren.bind(root); root.replaceChildren = (...kids) => put(...kids.filter((k) => k != null)); }
   const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
 
   function login(msg) {
@@ -615,7 +617,7 @@
       // a studio's film, or half still to come: you talk to the studio, and the clean film waits for the rest
       o.studio || o.due > 0 ? el("p", { class: "small", style: "font-weight:700" }, [o.studio ? `📸 Made by a studio for its client (code ${o.studio}). The email is the studio's, not the couple's.` : "", o.due > 0 && o.paidAt ? `Half paid: ₹${Math.round(o.due / 100).toLocaleString("en-IN")} still to come. They see only the watermarked preview until then.` : ""].filter(Boolean).join(" ")) : null,
       o.note ? el("div", { class: "notice bad" }, o.note) : null,
-      o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Offer a free fix first. If they still want the money back: refund it by hand in Razorpay, then press "Mark refunded" below (this switches off their film link).`) : null,
+      o.refundReq ? el("p", { class: "small over" }, `💸 They asked for a refund ${when(o.refundReq.at)}${o.refundReq.settledAt ? ` (settled ${when(o.refundReq.settledAt)})` : ""}: ${({ faces: "the faces don't look like them", story: "the story isn't right", quality: "picture or sound quality", late: "it took too long", changed_mind: "changed their mind", other: "other" })[o.refundReq.reason] || o.refundReq.reason}${o.refundReq.note ? `. "${o.refundReq.note}"` : ""}. Offer a free fix first. If they still want the money back: refund it by hand in Razorpay, then press "Mark refunded" below (this switches off their film link).`) : null,
       o.gate ? el("p", { class: "small muted" }, o.approvedAt ? `Characters approved ${when(o.approvedAt)}${(o.charChanges || []).length ? ` after ${o.charChanges.length} change(s)` : ""}.` : `Characters not approved yet${(o.charChanges || []).length ? ` (${o.charChanges.length} change(s) asked: ${o.charChanges.map((c) => [c.whose, ...(c.tags || []), c.note].filter(Boolean).join(" ")).join(" / ")})` : ""}.`) : null,
       el("p", { class: "small" }, o.adsOk?.ok ? `✓ OK to use in our ads and posts (said yes ${when(o.adsOk.at)}${o.adsOk.gift ? ", gift buyer confirmed the couple agrees" : ""})` : `✗ Not OK to use in ads or posts${o.adsOk?.changed ? ` (changed ${when(o.adsOk.at)})` : ""}`),
       ...(o.edits || []).map((e, n) => el("div", { class: `notice${e.doneAt ? "" : " bad"}` },
@@ -631,6 +633,7 @@
         o.status === "failed" ? el("button", { class: "btn small", type: "button", onclick: (e) => act(e.currentTarget, { action: "retry" }, "Retrying") }, "Retry script") : null,
         // refunded, or sorted out with the couple another way: no "extra care" email to them, no late reminders to you
         o.paidAt && !o.refundedAt ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Only press this AFTER you've refunded them in Razorpay. It switches off their film link, and this couple can't use the money-back guarantee again. Continue?") && act(e.currentTarget, { action: "refunded" }, "Marked refunded: their film link is off") }, "Mark refunded") : null,
+        o.refundReq && !o.refundReq.settledAt && !o.refundedAt ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Press this if they're happy with a fix instead of the money. It stops the reminders; they can still ask again within the guarantee. Continue?") && act(e.currentTarget, { action: "settled" }, "Settled: no more reminders") }, "Refund request settled") : null,
         o.refundedAt ? el("p", { class: "small over" }, `Refunded ${when(o.refundedAt)}. Their film link is switched off.`) : null,
         o.paidAt && !o.deliveredAt && !o.lateOff ? el("button", { class: "btn small ghost", type: "button", onclick: (e) => confirm("Stop the late-film emails for this order (the couple's 'extra care' email and your reminders)? Use this if you refunded them or sorted it out another way.") && act(e.currentTarget, { action: "lateoff" }, "Late-film emails stopped") }, "Stop late-film emails") : null,
         o.lateOff ? el("span", { class: "small muted" }, "Late-film emails stopped") : null,
