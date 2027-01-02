@@ -1342,7 +1342,7 @@
     const key = JSON.stringify([phone, emailOf(), state.remind, `${A.bride || ""}&${A.groom || ""}`]); // new names, new lead: a creator's next couple gets their own First Look
     if (state.leadFor === key && state.lead) return;
     try {
-      const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(ANNIV ? { kind: "anniversary" } : {}) } });
+      const r = await W.api("movie-lead", { body: { src: W.source(), device: W.device(), phone, email: emailOf(), remind: Boolean(state.remind), names: `${A.bride || ""} & ${A.groom || ""}`, lang: cur, gift: gift(), ref: state.ref || "", ads: W.ads.payload(), ...(CLIENT() ? { client: true, code: lookCode() } : {}), ...(ANNIV ? { kind: "anniversary" } : {}) } });
       if (r.id) { state.lead = r.id; state.leadFor = key; save(); W.ads.event("Lead", { content_name: "Shaadi Movie First Look" }, r.id); track("movie_lead", { lang: cur, gift: gift() }); }
     } catch {}
   }
