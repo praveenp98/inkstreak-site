@@ -1856,8 +1856,10 @@
     const drawTiersAll = drawTiersHere;
     drawTiersHere = () => { drawTiersAll(); drawStoryHint(); drawInvite(); };
     drawTiersHere();
+    let resent = false;
     async function pay(forFamily) {
       forFamily = forFamily === true;
+      let redo = false;
       status.replaceChildren();
       STEPS.forEach(compile); FUN.forEach(compile);
       const bad = STEPS.find((s) => (!s.when || s.when()) && s.valid());
@@ -1936,10 +1938,13 @@
           const sku = tierOf(state.minutes).sku;
           if (!(await exitOffer(null, (off) => setTimeout(() => W.askWhy(sku, { offered: off }), 400)))) W.askWhy(sku);
         }
+        // Saved over four weeks ago: the photos on our side are gone, the ones on this phone aren't. Send them again, once.
+        if (e.data?.code === "photos" && !resent) { state.orderPrint = ""; save(); resent = true; redo = true; }
         if (e.data?.code === "bad_code") { codePrices = null; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); }
         if (e.data?.error && /already paid/.test(e.data.error)) { location.href = `${W.MOVIE_BASE}/status/#id=${state.order.id}&key=${state.order.key}`; return; }
-        status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
+        if (!redo) status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message));
       } finally { W.busy(payBtn, false); }
+      if (redo) return pay(forFamily);
     }
     // Family pays: the film's order is saved first (same as paying), then a payment-only link goes on WhatsApp.
     // That link opens a page with the names, length and a pay button: never the photos, story or film.

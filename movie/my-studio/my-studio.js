@@ -23,9 +23,10 @@
     const open = tr("Open this film", "यह फ़िल्म खोलें");
     if (f.status === "refunded") return [tr("Refunded.", "पैसा लौटा दिया गया।"), "", false];
     if (f.status === "draft") return [tr("Saved, not paid yet.", "सेव है, पेमेंट बाकी है।"), tr("Finish and pay", "पूरा करें और पेमेंट करें"), false];
+    if (f.status === "photo") return [tr("The AI couldn't use one of the photos. Add another one and we carry on.", "AI एक फ़ोटो इस्तेमाल नहीं कर पाया। दूसरी जोड़ दें, हम आगे बढ़ जाएँगे।"), tr("Add a photo", "फ़ोटो जोड़ें"), true];
     if (f.status === "approval") return [tr("Check how your couple looks. We make the film after your OK.", "देखिए आपके कपल कैसे दिख रहे हैं। आपकी मंज़ूरी के बाद हम फ़िल्म बनाते हैं।"), tr("Check and approve", "जाँचें और मंज़ूर करें"), true];
     if (f.status === "changes") return [tr("We're making the changes you asked for.", "आपके बताए बदलाव किए जा रहे हैं।"), open, false];
-    if (f.status === "delivered" && f.due) return [tr(`Ready to watch. Pay the other ${rs(f.due)} to download it clean.`, `देखने के लिए तैयार। साफ़ फ़िल्म डाउनलोड करने के लिए बाकी ${rs(f.due)} दें।`), tr("Watch and pay the rest", "देखें और बाकी पेमेंट करें"), true];
+    if (f.status === "delivered" && f.due && (f.deliveredAt || Date.now()) + 30 * DAY > Date.now()) return [tr(`Ready to watch. Pay the other ${rs(f.due)} to download it clean.`, `देखने के लिए तैयार। साफ़ फ़िल्म डाउनलोड करने के लिए बाकी ${rs(f.due)} दें।`), tr("Watch and pay the rest", "देखें और बाकी पेमेंट करें"), true];
     if (f.status === "delivered") {
       const at = f.deliveredAt || Date.now(), until = at + 28 * DAY;
       if (at + 30 * DAY < Date.now()) return [tr("Delivered. The film was deleted after 30 days, as promised.", "डिलीवर हो गई। वादे के मुताबिक 30 दिन बाद फ़िल्म हटा दी गई।"), "", false];

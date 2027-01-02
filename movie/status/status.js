@@ -306,6 +306,7 @@
     }
     const gate = Boolean(m.characters), making = gate && !m.characters.approved;
     if (m.status === "approval" && gate) { parts.push(charactersBox(m), refundBox(m)); return root.replaceChildren(...parts.filter(Boolean)); }
+    if (m.photoAsk && m.status === "filming") { parts.push(photoBox(m)); return root.replaceChildren(...parts.filter(Boolean)); }
     if (m.paid && m.status !== "failed") parts.push(payCard(true));
     // The running step shimmers; under it, one line at a time of what it's doing (filming shows the real count).
     const key = ["assembling", "ready", "review"].includes(m.status) ? "review" : m.status;
@@ -340,6 +341,21 @@
   }
 
 
+
+  // ---------- the AI couldn't use one of their photos: another one, right here ----------
+  function photoBox(m) {
+    const who = m.photoAsk[0], anniv = m.kind === "anniversary", name = m.names[who] || (who === "bride" ? (anniv ? tr("the wife", "पत्नी") : tr("the bride", "दुल्हन")) : anniv ? tr("the husband", "पति") : tr("the groom", "दूल्हा"));
+    const status = el("div", { role: "status" }), input = el("input", { type: "file", accept: "image/*", style: "position:absolute;opacity:0;width:1px;height:1px" });
+    const pick = el("label", { class: "btn block" }, tr(`Add a photo of ${name}`, `${name} की फ़ोटो जोड़ें`), input);
+    W.photoInput(input, async (image) => {
+      status.replaceChildren(el("p", { class: "hint" }, tr("Sending the photo…", "फ़ोटो भेजी जा रही है…")));
+      try { const r = await W.api("movie", { body: { action: "newphoto", id, key, who, image } }); W.track("movie_photo_replaced", {}); W.toast(tr("Thank you! We've carried on with your film.", "धन्यवाद! हम आपकी फ़िल्म पर आगे बढ़ गए हैं।"), 4000); drawn = JSON.stringify(r.movie); draw(r.movie); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
+    }, { maxSide: 1280, quality: 0.86 });
+    return el("div", { class: "chars" }, el("h2", {}, tr("We need one more photo", "हमें एक और फ़ोटो चाहिए")),
+      el("p", { class: "hint" }, tr(`The AI couldn't use the photo of ${name}. Please add another one: the face clear and close, looking at the camera, nobody else in it, no sunglasses. We carry on by ourselves right after.`, `AI ${name} की फ़ोटो इस्तेमाल नहीं कर पाया। कृपया दूसरी फ़ोटो जोड़ें: चेहरा साफ़ और पास से, कैमरे की तरफ़, कोई और न हो, धूप का चश्मा न हो। उसके बाद हम अपने आप आगे बढ़ जाएँगे।`)),
+      pick, status, el("p", { class: "hint small" }, tr("Your payment is safe and nothing more is charged.", "आपका पेमेंट सुरक्षित है और दोबारा कुछ नहीं कटेगा।")));
+  }
 
   // ---------- past the time we gave them: say so plainly, why (in general terms), and by when ----------
   // The server decides it's late (m.late) and the day it now promises, the same day as the "extra care" email.
