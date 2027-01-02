@@ -588,7 +588,7 @@ window.SM_I18N.bn = {
 "Our video invite": "আমাদের ভিডিও ইনভাইট",
 "This film was refunded, so its link has been switched off. Questions? Write to shaadimovieai@gmail.com.": "এই ফিল্মের টাকা ফেরত দেওয়া হয়েছে, তাই এর লিংক বন্ধ করে দেওয়া হয়েছে। কোনো প্রশ্ন? shaadimovieai@gmail.com-এ লিখুন।",
 "Go back to payment": "পেমেন্টে ফিরে যান",
-"We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.": "আপনার চাওয়া পরিবর্তনগুলো করা হচ্ছে। আমাদের টিমের একজন সেগুলো যাচাই করবেন, আর নতুন ভার্সন এলেই WhatsApp-এ জানাব। আপনার এখনকার ফিল্ম নিচে আছে।",
+"We're making the changes you asked for. A person on our team checks them, and we'll email you when the new version is here. Your current film is below.": "আপনার চাওয়া পরিবর্তনগুলো করা হচ্ছে। আমাদের টিমের একজন সেগুলো যাচাই করবেন, আর নতুন ভার্সন এলেই ইমেইলে জানাব। আপনার এখনকার ফিল্ম নিচে আছে।",
 "Download this version": "এই ভার্সনটা ডাউনলোড করুন",
 "Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.": "আপনাদের ছবি আর গল্প থেকে AI দিয়ে তৈরি, পাঠানোর আগে যাচাই করা। দয়া করে ডাউনলোড করে রাখুন: 30 দিন পর আপনার ফিল্ম আর ছবি মুছে ফেলা হয়।",
 "{0} of {1} scenes filmed": "{1}টার মধ্যে {0}টা সিন শুট হয়েছে",

@@ -12,7 +12,7 @@
   const root = document.getElementById("st");
   const h = new URLSearchParams(location.hash.slice(1));
   const id = h.get("id"), key = h.get("key"), payKey = h.get("pay"), linkCode = (h.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
-  let timer, hintTimer, lateSeen = false;
+  let timer, hintTimer, lateSeen = false, drawn = "", draftChecks = 0;
   const SHOW_REFUND_FORM = false;
   // What each step really does, shown one line at a time under the step that's running (no made-up progress).
   const HINTS = {
@@ -128,7 +128,12 @@
     let code = "", creator = false, was = 0, full = cfg?.prices?.[sku]?.rupees || 0;
     let kept = ""; try { kept = JSON.parse(localStorage.getItem("sm-partner") || "{}")?.code || ""; } catch {}
     const maybe = m.code || (draft.order?.id === id ? draft.code : "") || kept;
-    if (maybe && !invite) try { const r = await W.api(`code?code=${encodeURIComponent(maybe)}`), p = r.ok && r.prices[sku]; if (p) { code = r.code; creator = Boolean(r.creator); was = p.was; full = p.rupees; } } catch {}
+    let gone = "";
+    for (let i = 0; maybe && !invite && i < 3; i++) try {
+      const r = await W.api(`code?code=${encodeURIComponent(maybe)}`, { quiet: true }), p = r.ok && r.prices[sku];
+      if (p) { code = r.code; creator = Boolean(r.creator); was = p.was; full = p.rupees; } else if (m.code) gone = m.code;
+      break;
+    } catch { if (i < 2) await new Promise((ok) => setTimeout(ok, 1500)); else { code = maybe; creator = Boolean(m.code); } } // can't check it now: it still goes with the payment, and the server prices it
     const status = el("div");
     const pay = async (btn, half) => {
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
@@ -180,7 +185,8 @@
         el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
         invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
       liveLine(), fcBox, bonusLine(m, anniv, cfg),
-      code ? el("p", { class: "hint" }, creator ? tr(`Studio price with ${code}: `, `${code} के साथ स्टूडियो कीमत: `) : tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, rs(was)), ` ${rs(full)}`) : null,
+      gone ? el("p", { class: "hint" }, tr(`Code ${gone} isn't working any more, so this is the normal price. Write to shaadimovieai@gmail.com.`, `कोड ${gone} अब काम नहीं कर रहा, इसलिए यह सामान्य कीमत है। shaadimovieai@gmail.com पर लिखें।`)) : null,
+      code && was ? el("p", { class: "hint" }, creator ? tr(`Studio price with ${code}: `, `${code} के साथ स्टूडियो कीमत: `) : tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, rs(was)), ` ${rs(full)}`) : null,
       fullBtn, halfBtn, creator ? null : famBtn, status, // the family link would show a couple their studio's code and price
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
@@ -198,7 +204,7 @@
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
       W.track("movie_balance_pay", { rupees: m.due.rupees });
       try { await W.buy("movie_balance", { movie: id, key, back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
-      catch (e) { status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
+      catch (e) { if (/already fully paid/.test(e.data?.error || "")) return load(); status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
       finally { W.busy(btn, false); }
     };
     return el("div", { class: "notice due-box" },
@@ -220,11 +226,17 @@
     clearTimeout(timer);
     if (id && payKey && !key) return loadPay();
     if (!id || !key) return root.replaceChildren(el("h2", {}, tr("This link is incomplete", "यह लिंक अधूरा है")), el("p", { class: "hint" }, tr("Open the private link from your order or WhatsApp.", "ऑर्डर या WhatsApp वाला प्राइवेट लिंक खोलें।")));
-    let m;
-    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`); m = r.movie; if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
-    catch (e) { root.replaceChildren(el("div", { class: "notice bad" }, e.message)); timer = setTimeout(load, 30000); return; }
+    let m, same = false;
+    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`, drawn ? { quiet: true } : {}); m = r.movie; same = JSON.stringify(m) === drawn; drawn = JSON.stringify(m); if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
+    catch (e) { // the internet dropped for a moment: what's on the screen stays, and it tries again
+      if (!drawn) root.replaceChildren(el("div", { class: "notice bad" }, e.message));
+      timer = setTimeout(load, drawn ? 10000 : 30000); return;
+    }
     if (m.paid) rememberPaid(m);
-    draw(m);
+    // Nothing new: leave the page alone, so a note being typed or a film being watched isn't interrupted.
+    if (!same) draw(m);
+    // Not paid yet: a UPI payment can arrive a little after they come back, so look for it for ten minutes.
+    if (m.status === "draft" && draftChecks++ < 40) timer = setTimeout(load, 15000);
     if (m.status !== "delivered" && m.status !== "draft") timer = setTimeout(load, ["review", "changes", "approval"].includes(m.status) || m.final ? 60000 : 15000);
   }
 
@@ -273,7 +285,7 @@
     if (m.status === "draft") { draftView(m, parts); return; }
     if (m.final && m.status !== "delivered") {
       // changes are being made: they keep watching the film they already have
-      parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
+      parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll email you when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही ईमेल करेंगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
         el("a", { class: "btn block", href: m.final, download: fileName, target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox());
@@ -440,7 +452,7 @@
     const status = el("div");
     const post = async (body, btn) => {
       status.replaceChildren(); W.busy(btn, true, tr("Sending…", "भेजा जा रहा है…"));
-      try { const r = await W.api("movie", { body: { id, key, ...body } }); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      try { const r = await W.api("movie", { body: { id, key, ...body } }); drawn = JSON.stringify(r.movie); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
       catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
       finally { W.busy(btn, false); }
     };
