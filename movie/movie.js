@@ -35,13 +35,15 @@
   const K = (wedding, anniv) => (ANNIV ? anniv : wedding);
   const DRAFT = K("ink-movie-draft", "ink-anniv-draft");
   const MINE = "ink-movie-mine";
+  // A photographer or planner whose private link (from their approval email) was opened on this phone: my-studio/.
+  const signedStudio = () => { try { const s = JSON.parse(localStorage.getItem("sm-studio") || "null"); return s?.code && s?.key ? s : null; } catch { return null; } };
   // A film paid for on this phone (the status page records it once payment is confirmed): a bar under the
   // header leads back to its private page. Never shown before a payment.
   (() => {
     let paid = [];
     try { paid = JSON.parse(localStorage.getItem("ink-movie-paid") || "[]").filter((x) => x && x.id && x.key); } catch {}
     const top = document.querySelector("header.wtop");
-    if (!paid.length || !top) return;
+    if (!paid.length || !top || signedStudio()) return; // a studio's bar leads to all its films (studioBar)
     const f = paid[0];
     top.append(el("a", { class: "mine-bar", href: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(f.id)}&key=${encodeURIComponent(f.key)}` },
       el("span", { "aria-hidden": "true" }, "🎬"),
@@ -92,7 +94,8 @@
   // ---------- saved draft ----------
   // ?new=1 starts a fresh film (a creator making one for their next couple): only the email and number are kept.
   if (new URLSearchParams(location.search).get("new") === "1") {
-    try { const old = JSON.parse(localStorage.getItem(DRAFT) || "{}"); localStorage.setItem(DRAFT, JSON.stringify({ contact: old.contact || { cc: "+91" } })); localStorage.removeItem(K("ink-movie-extra", "ink-anniv-extra")); } catch {}
+    try { const old = JSON.parse(localStorage.getItem(DRAFT) || "{}"); const s = old.picks?.who === "client" ? { picks: { who: "client" }, answers: { forWhom: old.answers?.forWhom, ...(old.answers?.giftFrom ? { giftFrom: old.answers.giftFrom } : {}) }, half: Boolean(old.half) } : {}; // a studio's next couple: still a client's film, still from their studio
+      localStorage.setItem(DRAFT, JSON.stringify({ contact: old.contact || { cc: "+91" }, ...s })); localStorage.removeItem(K("ink-movie-extra", "ink-anniv-extra")); } catch {}
     try { const u = new URL(location.href); u.searchParams.delete("new"); history.replaceState(null, "", u); } catch {}
   }
   const state = Object.assign({ answers: {}, picks: {}, notes: {}, photos: {}, crop: {}, minutes: 0.75, format: "vertical", lang: "", contact: { cc: "+91" }, consent: false, jhalak: null },
@@ -152,6 +155,7 @@
   // Every event carries who the film is for (couple, sibling, parents…) and which page, so drop-offs can be split by audience.
   function track(event, data) { W.track(event, { ...(data || {}), who: state.picks?.who || "", kind: ANNIV ? "anniversary" : "wedding" }); }
   const OWN = ["us", "usdone"];
+  const CLIENT = () => state.picks.who === "client"; // a studio's film for its client
   const gift = () => Boolean(state.picks.who) && !OWN.includes(state.picks.who);
   const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   // Has the wedding already happened? Then nothing may speak of "the day" as still to come (and no invite or guest
@@ -254,6 +258,18 @@
     use.focus();
     return true;
   }
+  // A studio sees on every step that its price is on, with a way back to all its films.
+  function studioBar() {
+    const top = document.querySelector("header.wtop"), on = creatorOn && state.code;
+    document.querySelector(".studio-bar")?.remove();
+    if (!on || !top) return;
+    const mine = signedStudio()?.code === state.code, off = Math.round((1 - codePrices.movie_1.rupees / codePrices.movie_1.was) * 100);
+    top.querySelector(".mine-bar")?.remove();
+    top.append(el(mine ? "a" : "div", { class: "mine-bar studio-bar", ...(mine ? { href: "/my-studio/" } : {}) },
+      el("span", { "aria-hidden": "true" }, "📸"), el("span", { class: "mine-t", "data-hi": `स्टूडियो कीमत चालू: ${off}% छूट`, "data-hg": `Studio price on: ${off}% off` }, `Studio price on: ${off}% off`),
+      mine ? el("span", { class: "mine-go" }, el("span", { "data-hi": "मेरी फ़िल्में", "data-hg": "Meri films" }, "My films"), " →") : null));
+    W.applyLang();
+  }
   // The code to send with a First Look: a creator gets one First Look per couple (the server checks the code).
   const lookCode = () => { if (state.code) return state.code; try { return JSON.parse(localStorage.getItem("sm-partner") || "{}").code || ""; } catch { return ""; } };
   async function applyCode(code, quiet) {
@@ -265,10 +281,11 @@
       codePrices = r.prices; state.code = r.code; creatorOn = Boolean(r.creator); save();
       // A creator's code (shaadimovie.com/creators/) stays on this phone for every film they make.
       if (r.creator) try { localStorage.setItem("sm-partner", JSON.stringify({ ...JSON.parse(localStorage.getItem("sm-partner") || "{}"), code: r.code, at: Date.now() })); } catch {}
+      studioBar();
       track("movie_code_applied", { code: r.code });
       return "";
     } catch (e) {
-      codePrices = null; creatorOn = false; if (!quiet || state.code === code) { state.code = ""; save(); }
+      codePrices = null; creatorOn = false; studioBar(); if (!quiet || state.code === code) { state.code = ""; save(); }
       return e.message || T("That code doesn't work.", "यह कोड काम नहीं कर रहा।", "Yeh code kaam nahi kar raha.");
     }
   }
@@ -1417,7 +1434,7 @@
   const yearsTogether = () => { const y = Number((A.weddingYear || "").trim()); return y >= 1930 && y <= new Date().getFullYear() ? new Date().getFullYear() - y : 0; };
   const posterTitle = () => (!ANNIV ? T("OUR SHAADI FILM", "हमारी शादी फ़िल्म", "HAMARI SHAADI FILM")
     : yearsTogether() >= 1 ? T(`${yearsTogether()} YEARS TOGETHER`, `${yearsTogether()} साल साथ`, `${yearsTogether()} SAAL SAATH`) : T("AN ANNIVERSARY FILM", "सालगिरह की फ़िल्म", "SAALGIRAH KI FILM"));
-  const shareText = () => (ANNIV ? T("An anniversary film is coming soon 🎬 shaadimovie.com/anniversary", "सालगिरह की फ़िल्म जल्द आ रही है 🎬 shaadimovie.com/anniversary", "Saalgirah ki film jald aa rahi hai 🎬 shaadimovie.com/anniversary")
+  const shareText = () => (CLIENT() ? T(`A first look at your wedding film 🎬 ${coupleNames()}`, `आपकी शादी की फ़िल्म की पहली झलक 🎬 ${coupleNames()}`, `Aapki shaadi ki film ki pehli jhalak 🎬 ${coupleNames()}`) : ANNIV ? T("An anniversary film is coming soon 🎬 shaadimovie.com/anniversary", "सालगिरह की फ़िल्म जल्द आ रही है 🎬 shaadimovie.com/anniversary", "Saalgirah ki film jald aa rahi hai 🎬 shaadimovie.com/anniversary")
     : T("Our Shaadi film is coming soon 🎬 shaadimovie.com", "हमारी शादी फ़िल्म जल्द आ रही है 🎬 shaadimovie.com", "Hamari Shaadi film jald aa rahi hai 🎬 shaadimovie.com"));
   function jhalakPoster(src) {
     const key = `${src}|${coupleNames()}|${state.lang}|${posterTitle()}`;
@@ -1564,8 +1581,8 @@
   const seenLooks = new Set(); // First Looks already counted as seen on this page load
   function renderJhalak() {
     const j = state.jhalak || {};
-    const out = [...H(T("Your free First Look", "आपकी मुफ़्त पहली झलक", "Aapki free Pehli Jhalak"),
-      ANNIV ? ["One still of the two of them, in the feel you picked. Free, once per email.", "उन दोनों की एक झलक, आपके चुने अंदाज़ में। मुफ़्त, हर ईमेल पर एक बार।", "Un dono ki ek jhalak, aapke chune andaaz mein. Free, har email pe ek baar."] :
+    const out = [...H(CLIENT() ? T("The free First Look", "मुफ़्त पहली झलक", "Free Pehli Jhalak") : T("Your free First Look", "आपकी मुफ़्त पहली झलक", "Aapki free Pehli Jhalak"),
+      CLIENT() ? ["One still of your couple, in the style you picked. Free, one for each couple, so you can show them before you pay.", "आपके कपल की एक झलक, आपके चुने लुक में। मुफ़्त, हर कपल के लिए एक, ताकि पेमेंट से पहले उन्हें दिखा सकें।", "Aapke couple ki ek jhalak, aapke chune look mein. Free, har couple ke liye ek, taaki payment se pehle unhe dikha sako."] : ANNIV ? ["One still of the two of them, in the feel you picked. Free, once per email.", "उन दोनों की एक झलक, आपके चुने अंदाज़ में। मुफ़्त, हर ईमेल पर एक बार।", "Un dono ki ek jhalak, aapke chune andaaz mein. Free, har email pe ek baar."] :
       ["One still of the two of you, in the style you picked. Free, once per email.", "आप दोनों की एक झलक, आपके चुने लुक में। मुफ़्त, हर ईमेल पर एक बार।", "Aap dono ki ek jhalak, aapke chune look mein. Free, har email pe ek baar."])];
     const slot = el("div", { class: "jhalak" });
     const cont = el("button", { type: "button", class: "btn ghost block", onclick: toStory }, T("Continue to my film", "मेरी फ़िल्म की ओर", "Meri film ki taraf"));
@@ -1661,7 +1678,7 @@
       if (j.fb === "liked") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Lovely! Your film is made the same way 💛", "बढ़िया! आपकी फ़िल्म भी ऐसे ही बनेगी 💛", "Badhiya! Aapki film bhi aise hi banegi 💛")));
       if (j.fb === "sent") return box.replaceChildren(el("p", { class: "likeask-done" }, T("Thanks, noted for your film.", "धन्यवाद, आपकी फ़िल्म के लिए नोट कर लिया।", "Thanks, aapki film ke liye note kar liya.")));
       if (j.fb !== "fixing") {
-        return box.replaceChildren(el("p", { class: "likeask-q" }, ANNIV ? T("Do they look like the two of them?", "क्या वे दोनों उनके जैसे दिख रहे हैं?", "Kya woh dono unke jaise dikh rahe hain?") : T("Do they look like you two?", "क्या ये आप दोनों जैसे दिख रहे हैं?", "Kya yeh aap dono jaise dikh rahe hain?")),
+        return box.replaceChildren(el("p", { class: "likeask-q" }, ANNIV || CLIENT() ? T("Do they look like the two of them?", "क्या वे दोनों उनके जैसे दिख रहे हैं?", "Kya woh dono unke jaise dikh rahe hain?") : T("Do they look like you two?", "क्या ये आप दोनों जैसे दिख रहे हैं?", "Kya yeh aap dono jaise dikh rahe hain?")),
           el("div", { class: "likeask-row" },
             el("button", { type: "button", class: "btn", onclick: async () => {
               j.fb = "liked"; save(); draw(); track("movie_jhalak_like", { redone: Boolean(j.redone) });
@@ -1781,7 +1798,7 @@
       if (state.code && codePrices) return codeBox.replaceChildren(el("p", { class: "hint small code-on" },
         fits ? T(`Code ${state.code} applied.`, `कोड ${state.code} लग गया।`, `Code ${state.code} lag gaya.`)
           : T(`Code ${state.code} works on: ${which}.`, `कोड ${state.code} इन पर चलता है: ${which}।`, `Code ${state.code} in par chalta hai: ${which}.`), " ",
-        el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; creatorOn = false; state.code = ""; save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
+        el("button", { type: "button", class: "linkbtn inline", onclick: () => { codePrices = null; creatorOn = false; state.code = ""; studioBar(); save(); drawTiersHere(); payBtn.textContent = payLabel(); drawCode(); } }, T("Remove", "हटाएँ", "Hatayein"))));
       if (!open) return codeBox.replaceChildren(el("button", { type: "button", class: "linkbtn inline", onclick: () => drawCode(true) }, T("Have a discount code?", "डिस्काउंट कोड है?", "Discount code hai?")));
       const input = el("input", { type: "text", inputmode: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", maxlength: "24", value: typed, "aria-label": T("Discount code", "डिस्काउंट कोड", "Discount code"), placeholder: T("Code", "कोड", "Code") });
       const go = el("button", { type: "button", class: "btn ghost small" }, T("Apply", "लगाएँ", "Lagayein"));
@@ -1870,7 +1887,7 @@
         }
         if (!order) {
           const answers = { ...A, vibe: A.vibe || DEFAULT_VIBE };
-          order = await W.api("movie", { body: { src: W.source(), device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(ANNIV ? { kind: "anniversary" } : {}) } });
+          order = await W.api("movie", { body: { src: W.source(), device: W.device(), answers, bride: state.photos.bride, groom: state.photos.groom, minutes: state.minutes, format: state.format, lang: state.lang, contact: { phone: phoneOut(), email: emailOf() }, consent: true, gift: gift(), lead: state.lead || "", ref: state.ref || "", ...(signedStudio() && state.picks.who === "client" ? { studio: signedStudio() } : {}), ...(ANNIV ? { kind: "anniversary" } : {}) } });
           state.order = order; state.orderFor = JSON.stringify([state.minutes]); save();
           // optional extra photos go one at a time (each request stays small); a failed one is simply skipped.
           // An anniversary film's wedding photo goes first, tagged "then".
@@ -1979,7 +1996,7 @@
       el("p", {}, state.picks.who === "client" ? T("We send the film to you, and you give it to your couple. Add your studio's name below if you like.", "फ़िल्म हम आपको भेजते हैं, और आप अपने कपल को देते हैं। चाहें तो नीचे अपने स्टूडियो का नाम लिखें।", "Film hum aapko bhejte hain, aur aap apne couple ko dete hain. Chahein toh neeche apne studio ka naam likhein.")
         : T("We send the film to you, so you can surprise them with it.", "फ़िल्म हम आपको भेजते हैं, ताकि आप उन्हें सरप्राइज़ दे सकें।", "Film hum aapko bhejte hain, taaki aap unhe surprise de sakein.")),
       field(["From (written on the last scene, optional)", "किसकी ओर से (आख़िरी सीन पर लिखा होगा, वैकल्पिक)", "Kiski taraf se (aakhri scene pe likha hoga, optional)"], "giftFrom",
-        { ph: ANNIV ? ["Rahul, Priya and family", "राहुल, प्रिया और परिवार", "Rahul, Priya aur parivaar"] : ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"], max: 40 })) : null;
+        { ph: CLIENT() ? ["Your studio's name", "आपके स्टूडियो का नाम", "Aapke studio ka naam"] : ANNIV ? ["Rahul, Priya and family", "राहुल, प्रिया और परिवार", "Rahul, Priya aur parivaar"] : ["Mummy-Papa", "मम्मी-पापा", "Mummy-Papa"], max: 40 })) : null;
     // Real counts from our server (First Looks made, films ordered): shown only when the numbers are big enough.
     const liveBox = el("div", { class: "live-line" });
     W.api("config?live=1").then((c) => {
@@ -2491,7 +2508,7 @@
   const linkCode = (urlQ.get("code") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
   if (ref || linkCode) { partner = { ref: ref || partner.ref || "", code: linkCode || (ref ? "" : partner.code || ""), at: Date.now() }; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
   if (ref) { state.ref = ref; save(); } else if (!state.ref && partner.ref) { state.ref = partner.ref; save(); }
-  const startCode = linkCode || state.code || partner.code || "";
+  const startCode = linkCode || (urlQ.get("for") === "client" && signedStudio()?.code) || state.code || partner.code || "";
   if (startCode) applyCode(startCode, true).then((err) => {
     if (err && startCode === partner.code) { partner.code = ""; try { localStorage.setItem(PARTNER, JSON.stringify(partner)); } catch {} }
     if (!err && (STEPS[at]?.id === "order" || (creatorOn && STEPS[at]?.id === "who")) && !document.getElementById("wizard").hidden) show(at); drawTiers();
@@ -2507,6 +2524,7 @@
   // already has names keeps its own answer.
   // ("someone" was called "other" before, which clashed with "write your own"; old links and drafts still work)
   if (ANNIV && state.picks.who === OTHER) { state.picks.who = "someone"; save(); }
+  if (urlQ.get("for") === "client" && signedStudio()) creatorOn = true; // "My client's wedding" is a choice before the code is checked again
   const forWho = ((w) => (ANNIV && w === "other" ? "someone" : w))((urlQ.get("for") || "").toLowerCase());
   const whoStep = STEPS.find((x) => x.id === "who");
   let forStart = "";

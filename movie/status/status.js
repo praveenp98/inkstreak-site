@@ -40,6 +40,11 @@
   const GATE_HINTS = [["Making the two of you as you'll look in your film", "आप दोनों को वैसा बनाया जा रहा है जैसे आप फ़िल्म में दिखेंगे"], ["Making two sample scenes", "दो नमूना सीन बन रहे हैं"]];
 
   // ---------- family payment link (#id=...&pay=...): pay for the couple's film; nothing else of theirs is shown ----------
+  // A studio's film for its client (server creators.js): the page speaks to the studio, and nothing on it advertises us.
+  let client = false, fileName = "our-shaadi-movie.mp4";
+  const me = (en, hi, sEn, sHi) => (client ? tr(sEn, sHi) : tr(en, hi));
+  const signedStudio = () => { try { const x = JSON.parse(localStorage.getItem("sm-studio") || "null"); return x?.code && x?.key ? x : null; } catch { return null; } };
+  const allFilms = () => (client && signedStudio() ? el("a", { class: "linkbtn studio-back", href: "/my-studio/" }, tr("← All my films", "← मेरी सारी फ़िल्में")) : null);
   const PRICE = { 0.25: ["movie_invite", "20-second", "20 सेकंड की"], 0.5: ["movie_30s", "30-second", "30 सेकंड की"], 0.75: ["movie_45s", "45-second", "45 सेकंड की"], 1: ["movie_1", "1-minute", "1 मिनट की"], 2: ["movie_2", "2-minute", "2 मिनट की"], 3: ["movie_3", "3-minute", "3 मिनट की"] };
   async function loadPay() {
     let p;
@@ -114,22 +119,27 @@
     let draft = {};
     try { draft = JSON.parse(localStorage.getItem(anniv ? "ink-anniv-draft" : "ink-movie-draft") || "{}") || {}; } catch {}
     const fl = draft.jhalak?.image && ["ok", "limit"].includes(draft.jhalak.status) ? draft.jhalak.image : "";
-    const gift = Boolean(draft.picks?.who) && draft.picks.who !== "us";
+    const gift = m.client || (Boolean(draft.picks?.who) && draft.picks.who !== "us");
     const cfg = await W.config().catch(() => ({}));
     const [sku, en, hi] = PRICE[m.minutes] || PRICE[1];
-    const full = cfg?.prices?.[sku]?.rupees || 0;
     const invite = Boolean(m.invite);
+    // The code this film was saved with (the studio's own, from the server; else the one typed on this phone): the
+    // price here must be the price they saw on the order screen. The server prices it again.
+    let code = "", creator = false, was = 0, full = cfg?.prices?.[sku]?.rupees || 0;
+    let kept = ""; try { kept = JSON.parse(localStorage.getItem("sm-partner") || "{}")?.code || ""; } catch {}
+    const maybe = m.code || (draft.order?.id === id ? draft.code : "") || kept;
+    if (maybe && !invite) try { const r = await W.api(`code?code=${encodeURIComponent(maybe)}`), p = r.ok && r.prices[sku]; if (p) { code = r.code; creator = Boolean(r.creator); was = p.was; full = p.rupees; } } catch {}
     const status = el("div");
     const pay = async (btn, half) => {
       status.replaceChildren(); W.busy(btn, true, tr("Opening secure payment…", "सुरक्षित पेमेंट खुल रहा है…"));
       W.track("movie_draft_pay", { half: Boolean(half) });
-      try { await W.buy(sku, { movie: id, key, ...(half ? { half: true } : {}), back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
+      try { await W.buy(sku, { movie: id, key, ...(half ? { half: true } : {}), ...(code ? { code } : {}), back: `${W.MOVIE_BASE}/status/#id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}` }); }
       catch (e) { if (/already paid/.test(e.data?.error || "")) return load(); if (e.data?.error && /credit|code/.test(e.data.code || "")) location.href = `${W.MOVIE_BASE}/#order`; status.replaceChildren(el("div", { class: `notice${e.cancelled ? "" : " bad"}` }, e.message)); }
       finally { W.busy(btn, false); }
     };
-    const fullBtn = el("button", { class: "btn block", type: "button" }, full ? (invite ? tr(`Pay ${rs(full)} and start my invite`, `${rs(full)} देकर मेरा निमंत्रण शुरू करें`) : tr(`Pay ${rs(full)} and start my film`, `${rs(full)} देकर मेरी फ़िल्म शुरू करें`)) : tr("Pay and start", "पेमेंट करके शुरू करें"));
+    const fullBtn = el("button", { class: "btn block", type: "button" }, full ? (invite ? tr(`Pay ${rs(full)} and start my invite`, `${rs(full)} देकर मेरा निमंत्रण शुरू करें`) : me(`Pay ${rs(full)} and start my film`, `${rs(full)} देकर मेरी फ़िल्म शुरू करें`, `Pay ${rs(full)} and start the film`, `${rs(full)} देकर फ़िल्म शुरू करें`)) : tr("Pay and start", "पेमेंट करके शुरू करें"));
     fullBtn.onclick = () => pay(fullBtn, false);
-    const canHalf = !invite && full && testGroup() === "a" && cfg?.paymentProvider === "razorpay";
+    const canHalf = !invite && full && (testGroup() === "a" || creator) && cfg?.paymentProvider === "razorpay";
     const half = Math.ceil(full / 2);
     const halfBtn = canHalf ? el("button", { class: "btn ghost block", type: "button" }, tr(`Pay half now (${rs(half)}), the rest after you watch`, `अभी आधा (${rs(half)}), बाकी देखने के बाद`)) : null;
     if (halfBtn) halfBtn.onclick = () => pay(halfBtn, true);
@@ -138,7 +148,7 @@
       W.busy(famBtn, true);
       try {
         const r = await W.api("movie", { body: { action: "paylink", id, key } });
-        const link = `${location.origin}${W.MOVIE_BASE}/status/#id=${r.id}&pay=${r.pay}`;
+        const link = `${location.origin}${W.MOVIE_BASE}/status/#id=${r.id}&pay=${r.pay}${code ? `&code=${code}` : ""}`;
         W.track("movie_pay_link_share", { from: "draft" });
         location.href = W.waLink(tr(`Our love story is becoming a film 🎬 You can pay for it here: ${link}`, `हमारी प्रेम कहानी फ़िल्म बन रही है 🎬 यहाँ पेमेंट कर सकते हैं: ${link}`));
       } catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
@@ -146,7 +156,7 @@
     };
     // Film credit (server filmcredit.js): what they paid before for anything else comes off the film, never below ₹999.
     const fcBox = el("div");
-    if (!invite && full) W.filmCredit({ film: { id, key } }).then((r) => {
+    if (!invite && full && !code) W.filmCredit({ film: { id, key } }).then((r) => {
       const off = Math.max(0, Math.min(r?.rupees || 0, full - Math.min(full, r?.floor || 999)));
       if (!off) return;
       const now = full - off;
@@ -161,16 +171,17 @@
     sample.muted = true;
     parts.push(
       el("div", { class: "draft-hero" }, fl ? el("img", { src: fl, alt: tr("Your First Look", "आपकी पहली झलक"), class: "draft-fl" }) : null,
-        el("div", {}, el("b", {}, invite ? tr("Your invite is saved. One step left.", "आपका निमंत्रण सेव है। बस एक कदम बाकी।") : tr("Your film is saved. One step left.", "आपकी फ़िल्म सेव है। बस एक कदम बाकी।")),
-          el("p", { class: "hint" }, gift ? tr("Your gift is ready to be made, from their photos and story.", "आपका तोहफ़ा उनकी फ़ोटो और कहानी से बनने के लिए तैयार है।")
+        el("div", {}, el("b", {}, invite ? tr("Your invite is saved. One step left.", "आपका निमंत्रण सेव है। बस एक कदम बाकी।") : me("Your film is saved. One step left.", "आपकी फ़िल्म सेव है। बस एक कदम बाकी।", "This film is saved. One step left.", "यह फ़िल्म सेव है। बस एक कदम बाकी।")),
+          el("p", { class: "hint" }, m.client ? tr("Everything you told us about your couple is kept. Pay, and we start making it right away.", "आपने अपने कपल के बारे में जो बताया सब सेव है। पेमेंट कीजिए, हम तुरंत बनाना शुरू करेंगे।") : gift ? tr("Your gift is ready to be made, from their photos and story.", "आपका तोहफ़ा उनकी फ़ोटो और कहानी से बनने के लिए तैयार है।")
             : tr("Everything you told us is kept. Pay, and we start making it right away.", "आपने जो बताया सब सेव है। पेमेंट कीजिए, हम तुरंत बनाना शुरू करेंगे।")))),
       el("ul", { class: "trust draft-list" },
-        el("li", {}, invite ? tr("Your video invite, made from your photos", "आपकी फ़ोटो से बना वीडियो निमंत्रण") : tr(`A ${en} film, made from your photos and story`, `आपकी फ़ोटो और कहानी से बनी ${hi} फ़िल्म`)),
+        el("li", {}, invite ? tr("Your video invite, made from your photos", "आपकी फ़ोटो से बना वीडियो निमंत्रण") : me(`A ${en} film, made from your photos and story`, `आपकी फ़ोटो और कहानी से बनी ${hi} फ़िल्म`, `A ${en} film, made from their photos and story`, `उनकी फ़ोटो और कहानी से बनी ${hi} फ़िल्म`)),
         invite ? null : el("li", {}, tr("You see and approve how the two of them look before the film is made", "फ़िल्म बनने से पहले आप देखकर मंज़ूर करते हैं कि दोनों कैसे दिखेंगे")),
         el("li", {}, tr(`In your email about ${hrs} hours after you pay`, `पेमेंट के लगभग ${hrs} घंटे बाद आपके ईमेल पर`)),
         invite ? null : el("li", {}, tr("One round of changes free after you watch it", "देखने के बाद एक राउंड बदलाव मुफ़्त"))),
       liveLine(), fcBox, bonusLine(m, anniv, cfg),
-      fullBtn, halfBtn, famBtn, status,
+      code ? el("p", { class: "hint" }, creator ? tr(`Studio price with ${code}: `, `${code} के साथ स्टूडियो कीमत: `) : tr(`Price with code ${code}: `, `कोड ${code} के साथ कीमत: `), el("s", {}, rs(was)), ` ${rs(full)}`) : null,
+      fullBtn, halfBtn, creator ? null : famBtn, status, // the family link would show a couple their studio's code and price
       el("a", { class: "linkbtn", href: `${W.MOVIE_BASE}${anniv ? "/anniversary" : ""}/#order` }, tr("Change the length or details", "लंबाई या जानकारी बदलें")),
       el("h3", { class: "draft-h" }, tr("What a film looks like", "फ़िल्म कैसी दिखती है")), sample,
       el("p", { class: "hint small" }, tr("A sample film.", "एक नमूना फ़िल्म।")),
@@ -239,15 +250,18 @@
   }
   // Share and earn: their own code (made once, kept on the page as it redraws).
   let shareBox = null;
-  const shareMine = () => (shareBox ||= W.shareCard({ kind: "film", id, key }));
+  const shareMine = () => (client ? null : shareBox ||= W.shareCard({ kind: "film", id, key }));
 
   function draw(m) {
     inviteMode = Boolean(m.invite);
     const n = ORDER[m.status];
     const names = `${m.names.bride} & ${m.names.groom}`;
     const link = location.href;
+    client = Boolean(m.client);
+    if (client) fileName = `${names.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "couple"}-wedding-film.mp4`;
     const parts = m.invite ? [el("span", { class: "eyebrow" }, W.tr("Our video invite", "हमारा वीडियो निमंत्रण")), el("h1", {}, names)] : [
-      el("span", { class: "eyebrow" }, tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")),
+      allFilms(),
+      el("span", { class: "eyebrow" }, client ? tr("Your couple's film", "आपके कपल की फ़िल्म") : tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")),
       el("h1", {}, m.title || names),
       m.tagline ? el("p", { class: "hint" }, m.tagline) : null,
     ];
@@ -261,7 +275,7 @@
       // changes are being made: they keep watching the film they already have
       parts.push(el("div", { class: "notice" }, tr("We're making the changes you asked for. A person on our team checks them, and we'll message you on WhatsApp when the new version is here. Your current film is below.", "आपके बताए बदलाव किए जा रहे हैं। हमारी टीम उन्हें जाँचेगी, और नया वर्ज़न तैयार होते ही WhatsApp पर बताएँगे। आपकी अभी की फ़िल्म नीचे है।")),
         el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        el("a", { class: "btn block", href: m.final, download: "our-shaadi-movie.mp4", target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
+        el("a", { class: "btn block", href: m.final, download: fileName, target: "_blank", rel: "noopener" }, tr("Download this version", "यह वर्ज़न डाउनलोड करें")),
         adsBox());
       return root.replaceChildren(...parts.filter(Boolean));
     }
@@ -272,7 +286,7 @@
     }
     if (m.status === "delivered" && m.final) {
       parts.push(el("video", { src: m.final, controls: true, playsinline: true, preload: "metadata" }),
-        shareRow(m, names), hdPosters(m), shareMine(), m.silent && !m.invite ? songBox(m) : null, filmOffer(m),
+        shareRow(m, names), hdPosters(m), shareMine(), m.silent && !m.invite ? songBox(m) : null, client ? null : filmOffer(m),
         el("p", { class: "hint small", style: "margin-top:14px" }, tr("Made with AI from your photos and story, and checked before it was sent. Please download it: your film and photos are deleted after 30 days.", "आपकी फ़ोटो और कहानी से AI द्वारा बनी, भेजने से पहले जाँची गई। कृपया डाउनलोड कर लें: 30 दिन बाद फ़िल्म और फ़ोटो मिट जाएँगी।")));
       parts.push(changesBox(m), adsBox(), refundBox(m));
       W.track("movie_watch");
@@ -305,7 +319,7 @@
     if (m.late) parts.push(lateBox(m));
     if (m.status === "failed") parts.push(el("div", { class: "notice bad" }, tr("Something went wrong while writing your film. Our team has been alerted and will fix it, or refund you in full.", "फ़िल्म बनाते समय दिक्कत आई। हमारी टीम इसे ठीक करेगी, या पूरा पैसा लौटाएगी।")));
     if (m.peek.length && !making) parts.push(el("p", { class: "label" }, tr("A sneak peek", "एक झलक")), el("div", { class: `peek${m.format === "wide" ? " wide" : ""}` }, m.peek.map((u) => el("img", { src: u, alt: "", loading: "lazy" }))));
-    parts.push(making ? el("p", { class: "hint small" }, tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
+    parts.push(making ? el("p", { class: "hint small" }, making && client ? tr("In about an hour you'll see the couple here (we'll email you too). Approve them, or ask for a change, free; we make the film only once you're happy.", "लगभग एक घंटे में कपल यहाँ दिखेंगे (हम ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; फ़िल्म तभी बनती है जब आप ख़ुश हों।") : tr("Keep this page's link: it's private to you. In about an hour you'll see the two of you here (we'll email you too). Approve them, or ask for a change, free; we make the video only once you're happy.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। लगभग एक घंटे में आप दोनों यहाँ दिखेंगे (ईमेल भी करेंगे)। मंज़ूर करें या मुफ़्त बदलाव माँगें; वीडियो तभी बनता है जब आप ख़ुश हों।")) : el("p", { class: "hint small" }, m.late ? tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे।") : tr("Keep this page's link: it's private to you. We'll also email you the link when the film is ready. Most films are ready within a few hours; late-night orders by the next morning.", "इस पेज का लिंक संभाल कर रखें, यह सिर्फ़ आपका है। फ़िल्म तैयार होने पर लिंक ईमेल भी करेंगे। ज़्यादातर फ़िल्में कुछ ही घंटों में तैयार, रात के ऑर्डर अगली सुबह तक।")),
       el("button", { class: "btn ghost block", type: "button", onclick: () => W.copy(link).then(() => W.toast(tr("Link copied", "लिंक कॉपी हुआ"))) }, tr("Copy my private link", "मेरा प्राइवेट लिंक कॉपी करें")));
     if (m.paid && m.status !== "failed") parts.push(m.invite ? filmOffer(m) : extrasBox(m), hdPosters(m), shareMine(), adsBox());
     if (m.paid) parts.push(refundBox(m));
@@ -375,7 +389,7 @@
       buy.textContent = tr(`Add our song · ₹${r.toLocaleString("en-IN")}`, `हमारा गाना जोड़ें · ₹${r.toLocaleString("en-IN")}`);
       box.hidden = false;
     }).catch(() => {});
-    box.append(el("h3", {}, tr("Add a song about the two of you", "आप दोनों के बारे में एक गाना जोड़ें")),
+    box.append(el("h3", {}, me("Add a song about the two of you", "आप दोनों के बारे में एक गाना जोड़ें", "Add a song about your couple", "आपके कपल के बारे में एक गाना जोड़ें")),
       el("p", { class: "hint small" }, tr("Instead of background music, your film gets an original song with singing. We write the lyrics from your story, and the song is made with AI to build with your film and peak at the end. It isn't a famous song or a real singer, and it's made only for you.",
         "बैकग्राउंड म्यूज़िक की जगह, आपकी फ़िल्म में गायन वाला एक नया गाना होगा। बोल हम आपकी कहानी से लिखते हैं, और गाना AI से बनता है, फ़िल्म के साथ बढ़ता हुआ और अंत में सबसे ऊँचा। यह कोई मशहूर गाना या असली गायक नहीं है, और सिर्फ़ आपके लिए बनता है।")),
       buy);
@@ -431,13 +445,13 @@
       finally { W.busy(btn, false); }
     };
     const yes = el("button", { class: "btn block", type: "button", onclick: () => { W.track("movie_characters_ok", { changes: c.changes }); post({ action: "approve" }, yes); } },
-      tr("Yes, that's us: make my film", "हाँ, ये हम हैं: मेरी फ़िल्म बनाइए"));
+      me("Yes, that's us: make my film", "हाँ, ये हम हैं: मेरी फ़िल्म बनाइए", "Yes, that's them: make the film", "हाँ, ये वही हैं: फ़िल्म बनाइए"));
     const ask = el("button", { class: "btn ghost block", type: "button", onclick: () => wrap.replaceChildren(...form()) }, tr("Request a change", "बदलाव माँगें"));
-    wrap.append(el("h2", {}, tr("Is this the two of you?", "क्या ये आप दोनों हैं?")),
-      el("p", { class: "hint" }, tr("This is how you'll look in your film. If they look like you, approve them and we make your film: it's ready a few hours later. If something's off, ask for a change, free. We make the video only once you're happy.",
+    wrap.append(el("h2", {}, me("Is this the two of you?", "क्या ये आप दोनों हैं?", "Does this look like your couple?", "क्या ये आपके कपल जैसे दिख रहे हैं?")),
+      el("p", { class: "hint" }, client ? tr("This is how they'll look in the film. If it's right, approve and we make the film: it's ready a few hours later. You can show your couple first. If something's off, ask for a change, free.", "वे फ़िल्म में ऐसे दिखेंगे। सही लगे तो मंज़ूर करें, फिर हम फ़िल्म बनाते हैं: कुछ घंटों में तैयार। चाहें तो पहले अपने कपल को दिखा लें। कुछ अलग लगे तो बदलाव माँगें, मुफ़्त।") : tr("This is how you'll look in your film. If they look like you, approve them and we make your film: it's ready a few hours later. If something's off, ask for a change, free. We make the video only once you're happy.",
         "आप फ़िल्म में ऐसे दिखेंगे। अगर ये आप जैसे दिखें तो मंज़ूर करें, फिर हम आपकी फ़िल्म बनाते हैं: कुछ घंटों में तैयार। कुछ अलग लगे तो मुफ़्त बदलाव माँगें। वीडियो तभी बनता है जब आप ख़ुश हों।")),
       pics, ...scenes, yes, c.changesLeft > 0 ? ask : el("p", { class: "hint small" }, tr("You've used the free changes. Still not right? Write to shaadimovieai@gmail.com and we'll help.", "मुफ़्त बदलाव इस्तेमाल हो चुके। फिर भी ठीक नहीं? shaadimovieai@gmail.com पर लिखिए, हम मदद करेंगे।")), status,
-      el("p", { class: "hint small" }, tr("Made with AI from your photos: like a film version of you, not a photograph.", "आपकी फ़ोटो से AI द्वारा बने: आपका फ़िल्मी रूप, फ़ोटो नहीं।")), extrasBox(m) || "");
+      el("p", { class: "hint small" }, me("Made with AI from your photos: like a film version of you, not a photograph.", "आपकी फ़ोटो से AI द्वारा बने: आपका फ़िल्मी रूप, फ़ोटो नहीं।", "Made with AI from their photos: like a film version of them, not a photograph.", "उनकी फ़ोटो से AI द्वारा बने: उनका फ़िल्मी रूप, फ़ोटो नहीं।")), extrasBox(m) || "");
     return wrap;
 
     function form() {
@@ -464,7 +478,7 @@
   // fetched in the background first and a tap shares it at once.
   let filmFile = null, filmFetch = null;
   const getFilm = (url) => (filmFetch ||= fetch(url).then((r) => { if (!r.ok) throw new Error("fetch"); return r.blob(); })
-    .then((b) => (filmFile = new File([b], inviteMode ? "our-wedding-invite.mp4" : "our-shaadi-movie.mp4", { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
+    .then((b) => (filmFile = new File([b], inviteMode ? "our-wedding-invite.mp4" : fileName, { type: "video/mp4" }))).catch((e) => { filmFetch = null; throw e; }));
   const canShareFiles = () => { try { return Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "x.mp4", { type: "video/mp4" })] })); } catch { return false; } };
   const ICONS = {
     whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>',
@@ -474,11 +488,11 @@
   };
   function shareRow(m, names) {
     const text = m.invite ? W.tr(`You're invited to our wedding 💌 ${names}`, `आप हमारी शादी में सादर आमंत्रित हैं 💌 ${names}`)
-      : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
+      : client ? tr(`Your wedding film is ready 🎬 ${names}`, `आपकी शादी की फ़िल्म तैयार है 🎬 ${names}`) : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
     const files = canShareFiles();
     if (files) getFilm(m.final).catch(() => {});
     const saveFile = async () => {
-      try { W.download(filmFile || (await getFilm(m.final)), m.invite ? "our-wedding-invite.mp4" : "our-shaadi-movie.mp4"); }
+      try { W.download(filmFile || (await getFilm(m.final)), m.invite ? "our-wedding-invite.mp4" : fileName); }
       catch { window.open(m.final, "_blank", "noopener"); }
     };
     const go = async (to, btn) => {
@@ -507,7 +521,7 @@
       return b;
     };
     return el("div", { class: "share-box" },
-      el("p", { class: "label" }, tr("Share your film", "अपनी फ़िल्म शेयर करें")),
+      el("p", { class: "label" }, me("Share your film", "अपनी फ़िल्म शेयर करें", "Send the film to your couple", "फ़िल्म अपने कपल को भेजें")),
       el("div", { class: "share-row" }, tile("whatsapp", "WhatsApp"), tile("instagram", "Instagram"), tile("more", tr("More", "और")), tile("save", tr("Save", "सेव करें"))));
   }
 
@@ -552,6 +566,7 @@
   /// so it shows on their profile and ours. Nothing is posted for them; they choose, and can remove us any time.
   const IG = "shaadimovie";
   function adsBox() {
+    if (client) return null; // their client's film isn't ours to post
     return el("div", { class: "ads-ask" },
       el("b", {}, tr(`Post it on Instagram with us 💛`, `Instagram पर हमारे साथ पोस्ट करें 💛`)),
       el("p", { class: "small" }, tr(`Share your film as a Reel and invite @${IG} as a collaborator. It shows on your profile and ours, so more people get to see your story.`,

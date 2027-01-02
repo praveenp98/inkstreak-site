@@ -77,16 +77,17 @@
   <h2>How it works</h2>
   <ol class="cr-steps">
     <li><b>Apply below.</b> Tell us a little about your work. A real person reads every application.</li>
-    <li><b>Get your code.</b> If it's a fit, we email you your own creator code, usually within 2 working days.</li>
-    <li><b>Make a film.</b> On shaadimovie.com, add your couple's two photos and answer the story questions for them. They get a free First Look poster before you pay.</li>
-    <li><b>Order with your code.</b> Type your code at the order step, and the 40% comes off. It stays saved on your phone for your next films. You get the film link and the download, and you deliver it to your couple.</li>
-    <li><b>Next couple?</b> Start their film fresh from <a href="/?new=1">shaadimovie.com/?new=1</a> (or <a href="/anniversary/?new=1">/anniversary/?new=1</a>). Each couple gets their own free First Look.</li>
+    <li><b>Get your code and your studio page.</b> If it's a fit, we email you your own creator code, usually within 2 working days, with a private link to your studio page. Open it once on your phone and your 40% off stays on.</li>
+    <li><b>Start a film.</b> Tap "Start your first couple's film", add your couple's two photos and answer the story questions for them. They get a free First Look poster before you pay.</li>
+    <li><b>Order, check, deliver.</b> Pay in full, or half now and half after you watch it. You check how the couple looks before we make the film, then you download it and give it to them.</li>
+    <li><b>Next couple?</b> Your studio page keeps every couple's film and shows what each one needs next. Each couple gets their own free First Look.</li>
   </ol>
 
   <h2>Your brand or ours</h2>
-  <p>Every film ends with a 2-second card showing the Shaadi Movie logo and website. If you'd like your films without it, tick the box when you apply, or email us later. Once we switch it on for you, every film paid with your code is made without our card. The film stays the same length.</p>
+  <p>Every film ends with a 2-second card showing the Shaadi Movie logo and website. If you'd like your films without it, tick the box when you apply, or ask on your studio page later. Once we switch it on for you, every film paid with your code is made without our card. The film stays the same length.</p>
 
   <h2 id="apply">Apply</h2>
+  <p>Already have a code? <a href="/my-studio/">Open your studio page</a>.</p>
   <div class="cr-box">
     <form id="crform" novalidate>
       <label class="field"><span>Your name or studio name</span><input type="text" name="name" maxlength="80" autocomplete="organization" required></label>
@@ -137,7 +138,7 @@
       const res = await fetch(`${window.Wedding.API}/api/wedding/creator`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...d, unbranded: f.unbranded.checked }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Couldn't send that. Please try again, or email us.");
-      f.replaceChildren(Object.assign(document.createElement("p"), { className: "cr-msg ok", textContent: "Thank you! We've got your application. We'll email you within 2 working days." }));
+      f.replaceChildren(Object.assign(document.createElement("p"), { className: "cr-msg ok", textContent: "Thank you! We've got your application. We'll email you within 2 working days. Look in spam too." }));
       try { window.umami && window.umami.track("creator-apply"); } catch {}
     } catch (err) { say(err.message); go.disabled = false; go.textContent = "Send application"; }
   });

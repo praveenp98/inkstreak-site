@@ -328,13 +328,13 @@
   }
 
   // Creators (wholesale): applications from shaadimovie.com/creators/ and approved creators. Approving makes the
-  // creator's own code (40% off films). Nothing is sent to them: write to them yourself with the code.
+  // creator's own code (40% off films) and emails it to them with the private link to their studio page (/my-studio/).
   async function creators(data) {
     clearTimeout(timer);
     if (!data) { app.replaceChildren(el("p", {}, "Loading…")); data = await call("movie-admin?creators=1"); }
     const { pct, apps, creators: list } = data;
     const rs = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
-    const act = async (body, btn) => { if (btn) btn.disabled = true; try { creators(await call("movie-admin", body)); toast("Saved."); } catch (e) { if (btn) btn.disabled = false; toast(e.message); } };
+    const act = async (body, btn) => { if (btn) btn.disabled = true; try { const r = await call("movie-admin", body); creators(r); toast(r.mailed === true ? "Saved, and the email is sent." : r.mailed === false ? "Saved, but the email didn't go. Use \"Write it yourself\"." : "Saved."); } catch (e) { if (btn) btn.disabled = false; toast(e.message); } };
     const contact = (x) => el("div", { class: "small" }, x.email, x.phone ? ` · ${x.phone}` : "", x.insta ? " · " : "", x.insta ? (/^@?[A-Za-z0-9._]+$/.test(x.insta) ? el("a", { href: `https://www.instagram.com/${x.insta.replace(/^@/, "")}/`, target: "_blank", rel: "noopener" }, x.insta) : x.insta) : "");
     const mailTo = (c) => `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Your Shaadi Movie creator code")}&body=${encodeURIComponent(`Hi ${c.name},\n\nThanks for applying. Your creator code is ${c.code}: it takes ${pct}% off every Shaadi Movie film.\n\nOpen this link once on your phone and the code stays saved: https://shaadimovie.com/?code=${c.code}\nFor each new couple, start fresh here: https://shaadimovie.com/?new=1\n${c.unbranded ? "\nYour films will be made without the Shaadi Movie end card.\n" : ""}\nPlease don't post the code publicly.\n\nShaadi Movie`)}`;
     const pending = apps.filter((a) => !a.code);
@@ -354,10 +354,12 @@
       el("td", {}, String(c.films)), el("td", {}, rs(c.rupees)),
       el("td", {}, el("label", { class: "small" }, el("input", { type: "checkbox", checked: Boolean(c.unbranded), onchange: (e) => act({ action: "creatorset", code: c.code, unbranded: e.target.checked }) }), " films without our end card")),
       el("td", {}, el("label", { class: "small" }, el("input", { type: "checkbox", checked: c.active !== false, onchange: (e) => { if (e.target.checked || confirm(`Switch off ${c.code}? It stops working at once.`)) act({ action: "creatorset", code: c.code, active: e.target.checked }); else e.target.checked = true; } }), " code works")),
-      el("td", {}, el("a", { class: "small", href: mailTo(c) }, "Write the code email")));
+      el("td", {}, c.logoAsked && !c.unbranded ? el("div", { class: "small over" }, "asks for films without our end card") : null,
+        el("button", { class: "btn small", type: "button", onclick: (e) => { if (confirm(`Email ${c.code} and the studio page link to ${c.email}?`)) act({ action: "creatormail", code: c.code }, e.currentTarget); } }, c.mailedAt ? "Email their page again" : "Email their code and page"),
+        el("div", { class: "small muted" }, c.mailedAt ? `emailed ${when(c.mailedAt)}` : "not emailed yet"), el("a", { class: "small", href: mailTo(c) }, "Write it yourself")));
     app.replaceChildren(el("p", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); list(); } }, "← Orders")),
       el("h1", { style: "font-size:2rem" }, "Creators"),
-      el("p", { class: "muted" }, `Applications from shaadimovie.com/creators/. Approving makes the creator's own code: ${pct}% off every film length (not the video invite). Nothing is sent to them: use "Write the code email" to send it yourself. "Films without our end card" applies to films paid after you switch it on.`),
+      el("p", { class: "muted" }, `Applications from shaadimovie.com/creators/. Approving makes the creator's own code: ${pct}% off every film length (not the video invite). They get the code and their studio page by email the moment you approve. "Films without our end card" applies to films paid after you switch it on.`),
       el("h2", {}, `Applications (${pending.filter((a) => a.status !== "declined").length} waiting)`),
       pending.length ? el("table", { class: "a-list" }, el("tr", {}, ...["Who", "Films a month", "Branding", "Approve"].map((t) => el("th", {}, t))), ...pending.map(appRow)) : el("p", {}, "No applications waiting."),
       el("h2", {}, `Approved creators (${list.length})`),
