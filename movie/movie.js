@@ -1376,7 +1376,7 @@
       track("movie_jhalak_ready", { seconds: Math.round((Date.now() - jStart) / 1000), ...(opts.redo ? { redo: true } : {}) });
     } catch (e) {
       const c = e.data?.code;
-      if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; track("movie_photo_check", { bride: e.data.bride, groom: e.data.groom }); }
+      if (c === "photo_check") { state.jhalak = { status: "check", bride: e.data.bride || "ok", groom: e.data.groom || "ok" }; track("movie_photo_check", { why_b: e.data.bride || "ok", why_g: e.data.groom || "ok" }); }
       else if (c === "redo_failed" || (opts.redo && state.jhalak?.image)) { state.jhalak = { ...state.jhalak, status: "ok", redone: true, fb: "sent" }; toast(T("We couldn't fix it this time, sorry. Your film will follow your notes.", "इस बार ठीक नहीं हो पाया, माफ़ी। आपकी फ़िल्म आपकी बातों के हिसाब से बनेगी।", "Is baar theek nahi ho paya, sorry. Aapki film aapki baaton ke hisaab se banegi.")); }
       else if (c === "limit") { state.jhalak = { status: "limit", image: e.data.image || state.jhalak?.image || "", ...(typeof e.data.redo === "boolean" ? { redone: !e.data.redo } : {}) }; track("movie_jhalak_limited", {}); }
       else if (c === "tries") { state.jhalak = { status: "failed", retry: false, used: true }; track("movie_jhalak_failed", { final: true }); }
