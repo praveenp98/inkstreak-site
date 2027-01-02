@@ -2014,5 +2014,8 @@ window.SM_I18N.ta = {
 "Yes, that's them: make the film": "ஆம், இவர்கள்தான்: படத்தை உருவாக்கு",
 "Does this look like your couple?": "இவர்கள் உங்கள் couple போல இருக்கிறார்களா?",
 "Made with AI from their photos: like a film version of them, not a photograph.": "அவர்களின் photo-க்களிலிருந்து AI உருவாக்கியது: photo அல்ல, அவர்களின் சினிமா வடிவம்.",
-"Send the film to your couple": "படத்தை உங்கள் couple-க்கு அனுப்பு"
+"Send the film to your couple": "படத்தை உங்கள் couple-க்கு அனுப்பு",
+"The result comes straight back to your phone. With a paid pack it is also kept on your private order page for 1 year, so you can download it again.": "முடிவு நேராக உங்கள் phone-க்கு வரும். கட்டண pack உடன் அது உங்கள் தனிப்பட்ட order பக்கத்திலும் 1 வருடம் வைக்கப்படும், எனவே மீண்டும் download செய்யலாம்.",
+"⏱ Ready in minutes · email when done": "⏱ சில நிமிடங்களில் தயார் · முடிந்ததும் email",
+"Sangeet video guide": "Sangeet video வழிகாட்டி"
 };

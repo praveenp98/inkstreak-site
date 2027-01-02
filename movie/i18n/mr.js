@@ -2014,5 +2014,8 @@ window.SM_I18N.mr = {
 "Yes, that's them: make the film": "हो, हेच ते: फिल्म बनवा",
 "Does this look like your couple?": "हे तुमच्या कपलसारखे दिसतात का?",
 "Made with AI from their photos: like a film version of them, not a photograph.": "त्यांच्या फोटोंवरून AI ने बनवलेले: फोटो नाही, तर त्यांचं फिल्ममधलं रूप.",
-"Send the film to your couple": "फिल्म तुमच्या कपलला पाठवा"
+"Send the film to your couple": "फिल्म तुमच्या कपलला पाठवा",
+"The result comes straight back to your phone. With a paid pack it is also kept on your private order page for 1 year, so you can download it again.": "निकाल थेट तुमच्या फोनवर येतो. पैसे भरलेल्या पॅकसोबत तो तुमच्या खाजगी ऑर्डर पेजवरही 1 वर्ष ठेवला जातो, म्हणजे तुम्ही तो पुन्हा डाउनलोड करू शकता.",
+"⏱ Ready in minutes · email when done": "⏱ काही मिनिटांत तयार · झाल्यावर ईमेल",
+"Sangeet video guide": "संगीत व्हिडिओ गाइड"
 };

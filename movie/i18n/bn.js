@@ -2014,5 +2014,8 @@ window.SM_I18N.bn = {
 "Yes, that's them: make the film": "হ্যাঁ, এঁরাই: ফিল্ম বানান",
 "Does this look like your couple?": "এঁদের কি আপনার কাপলের মতো লাগছে?",
 "Made with AI from their photos: like a film version of them, not a photograph.": "তাঁদের ছবি থেকে AI দিয়ে তৈরি: ফটো নয়, তাঁদের ফিল্মের রূপ।",
-"Send the film to your couple": "ফিল্ম আপনার কাপলকে পাঠান"
+"Send the film to your couple": "ফিল্ম আপনার কাপলকে পাঠান",
+"The result comes straight back to your phone. With a paid pack it is also kept on your private order page for 1 year, so you can download it again.": "ফলাফল সরাসরি আপনার ফোনে আসে। পেইড প্যাকের সঙ্গে সেটা আপনার ব্যক্তিগত অর্ডার পেজেও 1 বছর রাখা থাকে, তাই আবার ডাউনলোড করতে পারবেন।",
+"⏱ Ready in minutes · email when done": "⏱ কয়েক মিনিটে তৈরি · হলে ইমেল",
+"Sangeet video guide": "সঙ্গীত ভিডিও গাইড"
 };
