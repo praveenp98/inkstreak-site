@@ -1,6 +1,10 @@
 // ta translations of the Shaadi Movie site, keyed by the English text (see wedding/common.js lx()). Machine-drafted; native review welcome.
 window.SM_I18N = window.SM_I18N || {};
 window.SM_I18N.ta = {
+"Getting your film: {0}%. Keep this page open.": "படம் வருகிறது: {0}%. இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள்.",
+"Getting your film. Keep this page open.": "படம் வருகிறது. இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள்.",
+"It didn't come through. Check your internet and tap Save again, or": "படம் வரவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் சேமி என்பதைத் தட்டவும், அல்லது",
+"open the film and save it from there": "படத்தைத் திறந்து அங்கிருந்து சேமிக்கவும்",
 "This film was deleted 30 days after we delivered it, as promised. Please don't pay anything more for it. Questions? Write to shaadimovieai@gmail.com.": "சொன்னபடி, டெலிவரிக்கு 30 நாட்களுக்குப் பிறகு இந்தப் படம் நீக்கப்பட்டது. இதற்காக இனி பணம் செலுத்த வேண்டாம். கேள்விகள்? shaadimovieai@gmail.com-க்கு எழுதுங்கள்.",
 "Realistic": "நிஜம் போல",
 "Like a big wedding music video": "பெரிய கல்யாண மியூசிக் வீடியோ மாதிரி",

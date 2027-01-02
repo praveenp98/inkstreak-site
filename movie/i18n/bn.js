@@ -1,6 +1,10 @@
 // bn translations of the Shaadi Movie site, keyed by the English text (see wedding/common.js lx()). Machine-drafted; native review welcome.
 window.SM_I18N = window.SM_I18N || {};
 window.SM_I18N.bn = {
+"Getting your film: {0}%. Keep this page open.": "ফিল্ম আসছে: {0}%। এই পেজ খোলা রাখুন।",
+"Getting your film. Keep this page open.": "ফিল্ম আসছে। এই পেজ খোলা রাখুন।",
+"It didn't come through. Check your internet and tap Save again, or": "ফিল্ম আসেনি। ইন্টারনেট দেখে আবার সেভ চাপুন, অথবা",
+"open the film and save it from there": "ফিল্ম খুলে সেখান থেকে সেভ করুন",
 "This film was deleted 30 days after we delivered it, as promised. Please don't pay anything more for it. Questions? Write to shaadimovieai@gmail.com.": "কথামতো, ডেলিভারির 30 দিন পরে এই ফিল্ম মুছে দেওয়া হয়েছে। দয়া করে এর জন্য আর টাকা দেবেন না। কোনো প্রশ্ন? shaadimovieai@gmail.com-এ লিখুন।",
 "Realistic": "একদম আসলের মতো",
 "Like a big wedding music video": "বিয়ের বড় মিউজিক ভিডিওর মতো",
