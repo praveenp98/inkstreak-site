@@ -4,7 +4,7 @@
   // open, so nothing here stops working because of it.
   for (const name of ["localStorage", "sessionStorage"]) {
     try { if (window[name]) continue; } catch { /* blocked */ }
-    const kept = new Map();
+    const kept = new Map(); window.__storageGone = true;
     try { Object.defineProperty(window, name, { configurable: true, value: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => void kept.set(k, String(v)), removeItem: (k) => void kept.delete(k), clear: () => kept.clear(), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } } }); } catch { /* leave it */ }
   }
   /// Remember something that's nice to have: a full phone never stops what they're doing (paying, above all).
@@ -73,6 +73,7 @@
   const KEEP_OFF = "sm-keep-off", keepOff = () => { try { return Number(localStorage.getItem(KEEP_OFF)) || 0; } catch { return 0; } };
   const keepUntick = () => { keepOn = 0; try { localStorage.setItem(KEEP_OFF, String(Date.now())); } catch {} };
   const keepCode = (make) => {
+    if (window.__storageGone) return ""; // the stand-in forgets when the page closes, and with it the only way to take photos back
     try {
       let t = localStorage.getItem(KEEP) || "";
       if (!t && make) { t = [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(KEEP, t); if (localStorage.getItem(KEEP) !== t) t = ""; }

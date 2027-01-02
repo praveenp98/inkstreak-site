@@ -222,12 +222,15 @@
     } catch {}
   }
 
+  // What is on the screen: the film, the language, and whether that language's words have arrived yet.
+  const seen = (m) => `${W.uiLang()}${window.SM_I18N?.[W.uiLang()] ? 1 : 0}${JSON.stringify(m)}`;
   async function load() {
     clearTimeout(timer);
     if (id && payKey && !key) return loadPay();
     if (!id || !key) return root.replaceChildren(el("h2", {}, tr("This link is incomplete", "यह लिंक अधूरा है")), el("p", { class: "hint" }, tr("Open the private link from your order or WhatsApp.", "ऑर्डर या WhatsApp वाला प्राइवेट लिंक खोलें।")));
     let m, same = false;
-    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`, drawn ? { quiet: true } : {}); m = r.movie; same = JSON.stringify(m) === drawn; drawn = JSON.stringify(m); if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
+    try { const r = await W.api(`movie?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`, drawn ? { quiet: true } : {}); m = r.movie; const now = seen(m); same = now === drawn; drawn = now;
+      if (r.bonus) m.bonusUntil = Date.now() + (r.bonus.until - r.bonus.now); if (r.bonusLead) m.bonusLead = r.bonusLead; }
     catch (e) { // the internet dropped for a moment: what's on the screen stays, and it tries again
       if (!drawn) root.replaceChildren(el("div", { class: "notice bad" }, e.message));
       timer = setTimeout(load, drawn ? 10000 : 30000); return;
@@ -353,7 +356,7 @@
     const pick = el("label", { class: "btn block" }, tr(`Add a photo of ${name}`, `${name} की फ़ोटो जोड़ें`), input);
     W.photoInput(input, async (image) => {
       status.replaceChildren(el("p", { class: "hint" }, tr("Sending the photo…", "फ़ोटो भेजी जा रही है…")));
-      try { const r = await W.api("movie", { body: { action: "newphoto", id, key, who, image } }); W.track("movie_photo_replaced", {}); W.toast(tr("Thank you! We've carried on with your film.", "धन्यवाद! हम आपकी फ़िल्म पर आगे बढ़ गए हैं।"), 4000); drawn = JSON.stringify(r.movie); draw(r.movie); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      try { const r = await W.api("movie", { body: { action: "newphoto", id, key, who, image } }); W.track("movie_photo_replaced", {}); W.toast(tr("Thank you! We've carried on with your film.", "धन्यवाद! हम आपकी फ़िल्म पर आगे बढ़ गए हैं।"), 4000); drawn = seen(r.movie); draw(r.movie); clearTimeout(timer); timer = setTimeout(load, 15000); }
       catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
     }, { maxSide: 1280, quality: 0.86 });
     return el("div", { class: "chars" }, el("h2", {}, tr("We need one more photo", "हमें एक और फ़ोटो चाहिए")),
@@ -472,7 +475,7 @@
     const status = el("div");
     const post = async (body, btn) => {
       status.replaceChildren(); W.busy(btn, true, tr("Sending…", "भेजा जा रहा है…"));
-      try { const r = await W.api("movie", { body: { id, key, ...body } }); drawn = JSON.stringify(r.movie); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
+      try { const r = await W.api("movie", { body: { id, key, ...body } }); drawn = seen(r.movie); draw(r.movie); window.scrollTo({ top: 0, behavior: "smooth" }); clearTimeout(timer); timer = setTimeout(load, 15000); }
       catch (e) { status.replaceChildren(el("div", { class: "notice bad" }, e.message)); }
       finally { W.busy(btn, false); }
     };
