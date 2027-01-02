@@ -258,7 +258,7 @@
     const names = `${m.names.bride} & ${m.names.groom}`;
     const link = location.href;
     client = Boolean(m.client);
-    if (client) fileName = `${names.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "couple"}-wedding-film.mp4`;
+    if (client) fileName = `${names.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "couple"}-film.mp4`;
     const parts = m.invite ? [el("span", { class: "eyebrow" }, W.tr("Our video invite", "हमारा वीडियो निमंत्रण")), el("h1", {}, names)] : [
       allFilms(),
       el("span", { class: "eyebrow" }, client ? tr("Your couple's film", "आपके कपल की फ़िल्म") : tr("Our Shaadi Movie", "हमारी शादी की फ़िल्म")),
@@ -488,7 +488,7 @@
   };
   function shareRow(m, names) {
     const text = m.invite ? W.tr(`You're invited to our wedding 💌 ${names}`, `आप हमारी शादी में सादर आमंत्रित हैं 💌 ${names}`)
-      : client ? tr(`Your wedding film is ready 🎬 ${names}`, `आपकी शादी की फ़िल्म तैयार है 🎬 ${names}`) : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
+      : client ? tr(`Your film is ready 🎬 ${names}`, `आपकी फ़िल्म तैयार है 🎬 ${names}`) : tr(`Our love story, as a movie 🎬 ${names}\nMake yours: https://shaadimovie.com/`, `हमारी प्रेम कहानी, एक फ़िल्म 🎬 ${names}\nअपनी बनाइए: https://shaadimovie.com/`);
     const files = canShareFiles();
     if (files) getFilm(m.final).catch(() => {});
     const saveFile = async () => {

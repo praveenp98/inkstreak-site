@@ -354,7 +354,7 @@
       child: T("A gift for your son or daughter's wedding 🎁", "बेटे या बेटी की शादी का तोहफ़ा 🎁", "Bete ya beti ki shaadi ka tohfa 🎁"),
       sibling: T("A gift for your brother or sister's wedding 🎁", "भाई या बहन की शादी का तोहफ़ा 🎁", "Bhai ya behen ki shaadi ka tohfa 🎁"),
       friend: T("A gift for your friend's wedding 🎁", "दोस्त की शादी का तोहफ़ा 🎁", "Dost ki shaadi ka tohfa 🎁"),
-      client: T("For your client's wedding 📸", "आपके क्लाइंट की शादी के लिए 📸", "Aapke client ki shaadi ke liye 📸"),
+      client: ANNIV ? T("For your client's anniversary 📸", "आपके क्लाइंट की सालगिरह के लिए 📸", "Aapke client ki saalgirah ke liye 📸") : T("For your client's wedding 📸", "आपके क्लाइंट की शादी के लिए 📸", "Aapke client ki shaadi ke liye 📸"),
       parents: T("A gift for Mummy-Papa's anniversary 🎁", "मम्मी-पापा की सालगिरह का तोहफ़ा 🎁", "Mummy-Papa ki saalgirah ka tohfa 🎁"),
       grandparents: T("A gift for your grandparents' anniversary 🎁", "दादी-दादा या नानी-नाना की सालगिरह का तोहफ़ा 🎁", "Dadi-Dada ya Nani-Nana ki saalgirah ka tohfa 🎁"),
     };
@@ -551,12 +551,13 @@
   if (ANNIV) {
     Object.assign(STEPS[0], {
       title: () => T("Whose anniversary film is this?", "किसकी सालगिरह की फ़िल्म है?", "Kiski saalgirah ki film hai?"),
-      opts: [
+      opts: () => [
+        ...(creatorOn || state.picks.who === "client" ? [["client", "📸", "My client's anniversary", "मेरे क्लाइंट की सालगिरह के लिए", "Mere client ki saalgirah ke liye"]] : []),
         ["parents", "👪", "Mummy-Papa", "मम्मी-पापा", "Mummy-Papa", "A gift", "तोहफ़ा", "Gift"],
         ["grandparents", "👵", "Dadi-Dada or Nani-Nana", "दादी-दादा या नानी-नाना", "Dadi-Dada ya Nani-Nana", "A gift", "तोहफ़ा", "Gift"],
         ["us", "💑", "Our own anniversary", "हमारी अपनी सालगिरह", "Hamari apni saalgirah"],
         ["someone", "🎁", "Someone else", "किसी और के लिए", "Kisi aur ke liye", "A gift", "तोहफ़ा", "Gift"]],
-      answer: { parents: "Their son or daughter, as a gift", grandparents: "A grandchild, as a gift", us: "The couple themselves", someone: "A relative or friend, as a gift" },
+      answer: { client: "A photographer or planner, for the couple", parents: "Their son or daughter, as a gift", grandparents: "A grandchild, as a gift", us: "The couple themselves", someone: "A relative or friend, as a gift" },
     });
     const their = () => (gift() ? T("their", "उनके", "unke") : T("your", "आपके", "aapke"));
     const ANNIV_STORY = [
@@ -1434,7 +1435,7 @@
   const yearsTogether = () => { const y = Number((A.weddingYear || "").trim()); return y >= 1930 && y <= new Date().getFullYear() ? new Date().getFullYear() - y : 0; };
   const posterTitle = () => (!ANNIV ? T("OUR SHAADI FILM", "हमारी शादी फ़िल्म", "HAMARI SHAADI FILM")
     : yearsTogether() >= 1 ? T(`${yearsTogether()} YEARS TOGETHER`, `${yearsTogether()} साल साथ`, `${yearsTogether()} SAAL SAATH`) : T("AN ANNIVERSARY FILM", "सालगिरह की फ़िल्म", "SAALGIRAH KI FILM"));
-  const shareText = () => (CLIENT() ? T(`A first look at your wedding film 🎬 ${coupleNames()}`, `आपकी शादी की फ़िल्म की पहली झलक 🎬 ${coupleNames()}`, `Aapki shaadi ki film ki pehli jhalak 🎬 ${coupleNames()}`) : ANNIV ? T("An anniversary film is coming soon 🎬 shaadimovie.com/anniversary", "सालगिरह की फ़िल्म जल्द आ रही है 🎬 shaadimovie.com/anniversary", "Saalgirah ki film jald aa rahi hai 🎬 shaadimovie.com/anniversary")
+  const shareText = () => (CLIENT() && ANNIV ? T(`A first look at your anniversary film 🎬 ${coupleNames()}`, `आपकी सालगिरह की फ़िल्म की पहली झलक 🎬 ${coupleNames()}`, `Aapki saalgirah ki film ki pehli jhalak 🎬 ${coupleNames()}`) : CLIENT() ? T(`A first look at your wedding film 🎬 ${coupleNames()}`, `आपकी शादी की फ़िल्म की पहली झलक 🎬 ${coupleNames()}`, `Aapki shaadi ki film ki pehli jhalak 🎬 ${coupleNames()}`) : ANNIV ? T("An anniversary film is coming soon 🎬 shaadimovie.com/anniversary", "सालगिरह की फ़िल्म जल्द आ रही है 🎬 shaadimovie.com/anniversary", "Saalgirah ki film jald aa rahi hai 🎬 shaadimovie.com/anniversary")
     : T("Our Shaadi film is coming soon 🎬 shaadimovie.com", "हमारी शादी फ़िल्म जल्द आ रही है 🎬 shaadimovie.com", "Hamari Shaadi film jald aa rahi hai 🎬 shaadimovie.com"));
   function jhalakPoster(src) {
     const key = `${src}|${coupleNames()}|${state.lang}|${posterTitle()}`;

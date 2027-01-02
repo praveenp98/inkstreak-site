@@ -69,7 +69,7 @@
       el("h2", {}, tr("What you pay", "आपकी कीमत")),
       el("table", { class: "su-price" }, el("tbody", {}, ...SKUS.filter(([k]) => data.prices[k]).map(([k, m]) => el("tr", {}, el("td", {}, tr(...LEN[m])), el("td", {}, el("s", {}, rs(data.prices[k].was)), rs(data.prices[k].rupees)))))),
       el("p", { class: "hint small" }, tr("What you charge your couple is up to you. You can pay half now and the rest after you watch the film.", "अपने कपल से कितना लेना है, यह आप तय करें। अभी आधा और फ़िल्म देखने के बाद बाकी दे सकते हैं।")),
-      el("div", { class: "su-foot" }, el("a", { class: "linkbtn", href: `${HOME}/anniversary/?new=1` }, tr("Make an anniversary film", "सालगिरह की फ़िल्म बनाएँ")), el("a", { class: "linkbtn", href: "/creators/" }, tr("How it works", "यह कैसे काम करता है")), el("a", { class: "linkbtn", href: "/quote/" }, tr("A quote for 10 or more films", "10 या ज़्यादा फ़िल्मों का कोट")),
+      el("div", { class: "su-foot" }, el("a", { class: "linkbtn", href: `${HOME}/anniversary/?new=1&for=client` }, tr("Make an anniversary film", "सालगिरह की फ़िल्म बनाएँ")), el("a", { class: "linkbtn", href: "/creators/" }, tr("How it works", "यह कैसे काम करता है")), el("a", { class: "linkbtn", href: `mailto:shaadimovieai@gmail.com?subject=${encodeURIComponent(`Ten or more films, studio code ${s.code}`)}` }, tr("Ask about 10 or more films", "10 या ज़्यादा फ़िल्मों के बारे में पूछें")),
         el("button", { class: "linkbtn", type: "button", onclick: signOut }, tr("Sign out on this phone", "इस फ़ोन से साइन आउट करें"))),
     ].filter(Boolean));
   }
